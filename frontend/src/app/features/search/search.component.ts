@@ -21,7 +21,9 @@ const MAP_MAX = 200;
   template: `
   <div class="srch">
     <!-- Colonne de filtres (blanche, pleine hauteur) -->
-    <aside class="srch-side">
+    <!-- Sur mobile, seuls la recherche, « Près de moi » et le bouton Filtres restent visibles :
+         les autres réglages (classe m-fold, groupes et interrupteurs) se replient. -->
+    <aside class="srch-side" [class.f-open]="filtersOpen">
       <h1 class="srch-title">Résultats de recherche</h1>
       <div class="srch-q">
         <app-icon name="search" [size]="18" />
@@ -30,7 +32,7 @@ const MAP_MAX = 200;
       <div class="divider"></div>
 
       <!-- Près de moi -->
-      <h2 class="srch-sub">Près de moi</h2>
+      <h2 class="srch-sub m-fold">Près de moi</h2>
       <div class="near">
         @if (near) {
           <div class="near-on">
@@ -52,17 +54,24 @@ const MAP_MAX = 200;
           <button class="btn btn-secondary btn-block" (click)="locate()" [disabled]="locating">
             <app-icon name="myLocation" [size]="18" /> {{ locating ? 'Localisation…' : 'Utiliser ma position' }}
           </button>
-          <div class="near-or">ou autour de</div>
-          <select [ngModel]="null" (ngModelChange)="nearCity($event)" aria-label="Rechercher autour d’une ville">
+          <div class="near-or m-fold">ou autour de</div>
+          <select class="m-fold" [ngModel]="null" (ngModelChange)="nearCity($event)" aria-label="Rechercher autour d’une ville">
             <option [ngValue]="null" disabled>Choisir une ville…</option>
             @for (c of cities; track c.id) { <option [ngValue]="c">{{ c.name }}</option> }
           </select>
           @if (geoError) { <p class="error small">{{ geoError }}</p> }
         }
       </div>
-      <div class="divider"></div>
+      <button type="button" class="btn btn-secondary btn-block srch-ftoggle" (click)="filtersOpen = !filtersOpen"
+              [attr.aria-expanded]="filtersOpen">
+        <app-icon name="filter" [size]="18" />
+        {{ filtersOpen ? 'Masquer les filtres' : 'Filtres' }}
+        @if (!filtersOpen && activeFilters) { <span class="f-count">{{ activeFilters }}</span> }
+        <app-icon [name]="filtersOpen ? 'chevronUp' : 'chevronDown'" [size]="16" />
+      </button>
+      <div class="divider m-fold"></div>
 
-      <h2 class="srch-sub">Filtres</h2>
+      <h2 class="srch-sub m-fold">Filtres</h2>
       <div class="f-group">
         <div class="f-label"><app-icon name="wrench" [size]="18" /> Métier</div>
         <select [(ngModel)]="tradeId" (change)="load()">
@@ -193,6 +202,11 @@ const MAP_MAX = 200;
       overflow-y: auto; background: #fff; box-shadow: 1px 0 2px rgba(0,0,0,.1); padding: 16px 8px;
     }
     .srch-title { font-size: 24px; font-weight: 700; margin: 0 8px 12px; }
+    .srch-ftoggle { display: none; }
+    .f-count {
+      min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--blue); color: #fff;
+      font-size: 12px; line-height: 20px; text-align: center;
+    }
     .srch-q { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding-left: 12px; background: var(--bg); border-radius: 20px; color: var(--placeholder); }
     .srch-q input { padding-left: 0; }
     .srch-sub { font-size: 17px; font-weight: 600; margin: 12px 8px 8px; }
@@ -242,7 +256,13 @@ const MAP_MAX = 200;
 
     @media (max-width: 900px) {
       .srch { grid-template-columns: 1fr; }
-      .srch-side { position: static; height: auto; box-shadow: var(--shadow); }
+      .srch-side { position: static; height: auto; box-shadow: var(--shadow); padding: 12px 8px; }
+      .srch-title { font-size: 20px; margin-bottom: 10px; }
+      /* Filtres repliés par défaut : la liste ou la carte est visible sans défiler. */
+      .srch-ftoggle { display: flex; width: auto; margin: 8px 8px 0; }
+      .srch-side:not(.f-open) .m-fold,
+      .srch-side:not(.f-open) .f-group,
+      .srch-side:not(.f-open) .f-toggle { display: none; }
     }
     @media (max-width: 560px) {
       .res-card { flex-wrap: wrap; }
@@ -262,6 +282,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   availableNow = false; urgent = false; topRated = false; loading = false;
   hasMore = false;
   view: 'list' | 'map' = 'list';
+  /** Mobile : panneau des filtres déplié. */
+  filtersOpen = false;
 
   near: { lat: number; lng: number; label: string } | null = null;
   radiusKm: number | null = 25;
@@ -290,6 +312,16 @@ export class SearchComponent implements OnInit, OnDestroy {
   ) {}
 
   isSelf(a: ArtisanCard) { return this.auth.userId === a.userId; }
+
+  /** Nombre de filtres actifs, affiché sur le bouton Filtres replié (mobile). */
+  get activeFilters(): number {
+    return [
+      this.tradeId != null,
+      !this.near && this.cityId != null,
+      !!this.near && this.radiusKm !== 25,
+      this.availableNow, this.urgent, this.topRated
+    ].filter(Boolean).length;
+  }
 
   toggleFollow(a: ArtisanCard) {
     if (!this.auth.isLoggedIn()) { this.router.navigate(['/login']); return; }

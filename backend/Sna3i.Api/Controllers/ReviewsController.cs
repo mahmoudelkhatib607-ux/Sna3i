@@ -65,13 +65,7 @@ public class ReviewsController : ControllerBase
 
         // Recalcul de la note moyenne mise en cache.
         await _db.SaveChangesAsync();
-        var stats = await _db.Reviews.Where(r => r.ArtisanId == id && !r.IsHidden)
-            .GroupBy(r => 1)
-            .Select(g => new { Avg = g.Average(r => (double)r.Rating), Count = g.Count() })
-            .FirstAsync();
-        profile.AverageRating = Math.Round(stats.Avg, 2);
-        profile.ReviewsCount = stats.Count;
-        await _db.SaveChangesAsync();
+        await ReviewStats.RecomputeAsync(_db, id);
 
         await _notify.PushAsync(id, NotificationType.Review, "Nouvel avis",
             $"Note : {dto.Rating}/5", $"/artisans/{id}");

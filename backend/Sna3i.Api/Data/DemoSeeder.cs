@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Sna3i.Api.Enums;
 using Sna3i.Api.Models;
+using Sna3i.Api.Services;
 
 namespace Sna3i.Api.Data;
 
@@ -228,6 +229,146 @@ public static class DemoSeeder
 
         Console.WriteLine($"[DemoSeeder] Terminé : {count} comptes créés en {sw.Elapsed.TotalSeconds:0.0}s " +
                           $"(mot de passe commun : {DemoPassword}).");
+
+        // Les notes tirées ci-dessus ne sont que des cibles : on crée les avis correspondants.
+        await BackfillReviewsAsync(db);
+    }
+
+    // Commentaires d'avis par note (index 0 = 1★ … 4 = 5★), formulés sans genre.
+    private static readonly string[][] ReviewComments =
+    {
+        new[]
+        {
+            "Très déçu, le travail n'a pas été terminé.",
+            "Aucune nouvelle après le premier rendez-vous.",
+            "Travail bâclé, j'ai dû faire appel à quelqu'un d'autre."
+        },
+        new[]
+        {
+            "Travail moyen, les délais n'ont pas été respectés.",
+            "Finitions décevantes pour le prix demandé.",
+            "Communication difficile, résultat juste passable."
+        },
+        new[]
+        {
+            "Bon travail dans l'ensemble, un peu de retard au démarrage.",
+            "Résultat correct, quelques finitions à reprendre.",
+            "Prestation correcte, mais il a fallu relancer plusieurs fois."
+        },
+        new[]
+        {
+            "Sérieux et compétent, je recommande.",
+            "Travail propre et bonne communication.",
+            "Prix correct et travail bien fait.",
+            "Bon travail, juste un petit retard sur la fin du chantier."
+        },
+        new[]
+        {
+            "Travail impeccable, je recommande vivement.",
+            "Très professionnel, ponctuel et soigneux.",
+            "Excellent travail, rapide et propre. Merci !",
+            "Je referai appel à ses services sans hésiter.",
+            "Résultat parfait, au-delà de mes attentes.",
+            "Très bon rapport qualité-prix, travail soigné."
+        }
+    };
+
+    /// <summary>
+    /// Met les avis en accord avec les notes affichées : pour chaque artisan dont le nombre
+    /// d'avis annoncé dépasse les avis réellement visibles, crée les avis manquants (clients de
+    /// démo tirés au hasard, notes autour de la moyenne annoncée), puis recalcule note et nombre
+    /// d'avis à partir des avis réels. Sans effet s'il n'y a plus d'écart.
+    /// Lancé à la fin de <see cref="SeedAsync"/>, ou seul : dotnet run -- seedreviews.
+    /// </summary>
+    public static async Task BackfillReviewsAsync(AppDbContext db)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+
+        var targets = await db.ArtisanProfiles
+            .Select(p => new
+            {
+                p.UserId,
+                p.ReviewsCount,
+                p.AverageRating,
+                Visible = db.Reviews.Count(r => r.ArtisanId == p.UserId && !r.IsHidden)
+            })
+            .Where(p => p.ReviewsCount > p.Visible)
+            .ToListAsync();
+
+        var clientIds = await db.Users
+            .Where(u => u.Email!.StartsWith("client") && u.Email.EndsWith("@" + DemoDomain))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        if (targets.Count > 0 && clientIds.Count > 0)
+        {
+            // Un client ne peut laisser qu'un avis par artisan (index unique).
+            var taken = (await db.Reviews.Select(r => new { r.ArtisanId, r.ClientId }).ToListAsync())
+                .Select(r => (r.ArtisanId, r.ClientId))
+                .ToHashSet();
+
+            var rng = new Random(2027);
+            var pending = new List<Review>(5000);
+            var created = 0;
+
+            foreach (var t in targets)
+            {
+                var missing = Math.Min(t.ReviewsCount - t.Visible, clientIds.Count);
+                var avg = t.AverageRating > 0 ? t.AverageRating : 4.0;
+                var maxTries = missing * 20; // garde-fou contre les tirages en double
+                for (var tries = 0; missing > 0 && tries < maxTries; tries++)
+                {
+                    var clientId = clientIds[rng.Next(clientIds.Count)];
+                    if (clientId == t.UserId || !taken.Add((t.UserId, clientId))) continue;
+
+                    var rating = RatingAround(avg, rng);
+                    var comments = ReviewComments[rating - 1];
+                    pending.Add(new Review
+                    {
+                        ArtisanId = t.UserId,
+                        ClientId = clientId,
+                        Rating = rating,
+                        Comment = rng.NextDouble() < 0.7 ? comments[rng.Next(comments.Length)] : null,
+                        // Dans l'appli, tout avis suit un devis accepté : la démo affiche donc des avis vérifiés.
+                        IsVerified = true,
+                        CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(1, 365)).AddMinutes(-rng.Next(0, 1440))
+                    });
+                    missing--;
+
+                    if (pending.Count >= 5000)
+                    {
+                        created += await FlushReviewsAsync(db, pending);
+                        Console.WriteLine($"[DemoSeeder] {created} avis créés… ({sw.Elapsed.TotalSeconds:0.0}s)");
+                    }
+                }
+            }
+            if (pending.Count > 0) created += await FlushReviewsAsync(db, pending);
+            Console.WriteLine($"[DemoSeeder] {created} avis créés pour {targets.Count} artisans.");
+        }
+
+        var updated = await ReviewStats.RecomputeAllAsync(db);
+        Console.WriteLine($"[DemoSeeder] Notes recalculées sur {updated} profils ({sw.Elapsed.TotalSeconds:0.0}s).");
+    }
+
+    private static async Task<int> FlushReviewsAsync(AppDbContext db, List<Review> pending)
+    {
+        db.Reviews.AddRange(pending);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var n = pending.Count;
+        pending.Clear();
+        return n;
+    }
+
+    /// <summary>Note entière 1..5 dont l'espérance vaut à peu près <paramref name="avg"/>.</summary>
+    private static int RatingAround(double avg, Random rng)
+    {
+        var low = (int)Math.Floor(avg);
+        var rating = low + (rng.NextDouble() < avg - low ? 1 : 0);
+        // Un peu de dispersion pour ne pas avoir que deux notes différentes.
+        if (rng.NextDouble() < 0.12) rating += rng.Next(0, 2) == 0 ? -1 : 1;
+        return Math.Clamp(rating, 1, 5);
     }
 
     private static async Task FlushAsync(

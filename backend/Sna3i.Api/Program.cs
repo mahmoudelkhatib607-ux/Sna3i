@@ -150,4 +150,12 @@ if (args.Any(a => a.Equals("seeddemo", StringComparison.OrdinalIgnoreCase)))
     return; // on ne démarre pas le serveur web
 }
 
+// Met les avis des comptes démo en accord avec leurs notes : dotnet run -- seedreviews
+if (args.Any(a => a.Equals("seedreviews", StringComparison.OrdinalIgnoreCase)))
+{
+    using var scope = app.Services.CreateScope();
+    await DemoSeeder.BackfillReviewsAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    return;
+}
+
 app.Run();

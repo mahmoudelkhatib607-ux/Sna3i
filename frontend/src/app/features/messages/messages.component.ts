@@ -2,7 +2,6 @@ import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewC
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -20,6 +19,7 @@ import { RouterLink } from '@angular/router';
 import { QuoteCardComponent } from './quote-card.component';
 import { QuoteBuilderComponent } from './quote-builder.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
+import { StaticMapComponent } from '../../shared/static-map.component';
 
 /** Taille d'une page d'historique. */
 const PAGE = 50;
@@ -28,7 +28,7 @@ const PAGE = 50;
   selector: 'app-messages',
   standalone: true,
   imports: [FormsModule, DatePipe, RouterLink, VoiceMessageComponent, IconComponent, AvatarComponent, PostLinkCardComponent,
-    QuoteCardComponent, QuoteBuilderComponent, JobLinkCardComponent],
+    QuoteCardComponent, QuoteBuilderComponent, JobLinkCardComponent, StaticMapComponent],
   template: `
   <div class="messenger">
     <aside class="m-list">
@@ -139,8 +139,10 @@ const PAGE = 50;
                       }
                       @case ('location') {
                         <div class="m-loc">
-                          <iframe class="m-loc-map" [src]="locEmbed(item.msg!.attachmentUrl!)"
-                                  loading="lazy" referrerpolicy="no-referrer"></iframe>
+                          <a class="m-loc-map" [href]="locLink(item.msg!.attachmentUrl!)" target="_blank" rel="noopener"
+                             aria-label="Ouvrir la position sur OpenStreetMap">
+                            <app-static-map [coords]="item.msg!.attachmentUrl!" />
+                          </a>
                           <a class="m-loc-link" [href]="locLink(item.msg!.attachmentUrl!)" target="_blank" rel="noopener">
                             <app-icon name="place" [size]="16" /> Voir la position
                           </a>
@@ -341,7 +343,7 @@ const PAGE = 50;
     .m-tool.disabled { opacity: .5; pointer-events: none; }
     .m-photo, .m-mic, .m-locbtn, .m-quotebtn { background: none; color: var(--blue); }
     .m-loc { width: 260px; max-width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
-    .m-loc-map { width: 100%; height: 160px; border: 0; display: block; }
+    .m-loc-map { display: block; width: 100%; height: 160px; }
     .m-loc-link {
       display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--blue);
       background: #fff;
@@ -426,7 +428,6 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private rt = inject(RealtimeService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private sanitizer = inject(DomSanitizer);
   calls = inject(CallService);
 
   /** Appeler l'interlocuteur de la discussion ouverte. */
@@ -670,7 +671,6 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   // --- Partage de position (géolocalisation du navigateur) ---
-  private locEmbedCache = new Map<string, SafeResourceUrl>();
 
   shareLocation() {
     if (!this.activeId || this.sendingImage) return;
@@ -692,20 +692,6 @@ export class MessagesComponent implements OnInit, OnDestroy {
       () => { this.sendingImage = false; alert('Position indisponible ou autorisation refusée.'); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }
-
-  /** URL d'intégration OpenStreetMap (mise en cache pour ne pas recharger l'iframe). */
-  locEmbed(coords: string): SafeResourceUrl {
-    let v = this.locEmbedCache.get(coords);
-    if (!v) {
-      const [lat, lng] = coords.split(',');
-      const d = 0.006;
-      const bbox = `${(+lng - d).toFixed(6)},${(+lat - d).toFixed(6)},${(+lng + d).toFixed(6)},${(+lat + d).toFixed(6)}`;
-      const url = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
-      v = this.sanitizer.bypassSecurityTrustResourceUrl(url);
-      this.locEmbedCache.set(coords, v);
-    }
-    return v;
   }
 
   locLink(coords: string): string {

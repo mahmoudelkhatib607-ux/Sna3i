@@ -117,6 +117,8 @@ public class AdminController : ControllerBase
         if (r is null) return NotFound();
         r.IsHidden = true;
         await _db.SaveChangesAsync();
+        // Un avis masqué ne compte plus dans la note ni dans le nombre d'avis.
+        await ReviewStats.RecomputeAsync(_db, r.ArtisanId);
         return NoContent();
     }
 

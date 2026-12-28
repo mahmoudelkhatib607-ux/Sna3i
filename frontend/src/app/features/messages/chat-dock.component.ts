@@ -8,6 +8,7 @@ import { Contact } from '../../core/models/models';
 import { ChatPopupComponent, OpenChat } from './chat-popup.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Gère les fenêtres de chat flottantes ouvertes (max 3) et les contacts (bulles). */
 @Injectable({ providedIn: 'root' })
@@ -46,7 +47,7 @@ export class ChatDockService {
 @Component({
   selector: 'app-chat-dock',
   standalone: true,
-  imports: [ChatPopupComponent, AvatarComponent, IconComponent],
+  imports: [ChatPopupComponent, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="dock" [class.with-heads]="showHeads">
     @for (c of dock.openChats(); track c.convId) {
@@ -57,11 +58,11 @@ export class ChatDockService {
   @if (showHeads) {
     <div class="heads">
       @for (c of dock.contacts().slice(0, 6); track c.userId) {
-        <button class="head" (click)="dock.openWith(c.userId, c.fullName, c.avatarUrl)" [attr.data-name]="c.fullName + (presence.label(c.userId) ? ' · ' + presence.label(c.userId) : '')" [attr.aria-label]="'Discuter avec ' + c.fullName">
+        <button class="head" (click)="dock.openWith(c.userId, c.fullName, c.avatarUrl)" [attr.data-name]="c.fullName + (presence.label(c.userId) ? ' · ' + presence.label(c.userId) : '')" [attr.aria-label]="'Discuter avec {name}' | t: { name: c.fullName }">
           <app-avatar [name]="c.fullName" [src]="c.avatarUrl" [size]="48" [online]="presence.isOnline(c.userId)" [recent]="presence.recent(c.userId)" />
         </button>
       }
-      <button class="head compose" (click)="newMessage()" data-name="Nouveau message" aria-label="Nouveau message">
+      <button class="head compose" (click)="newMessage()" [attr.data-name]="'Nouveau message' | t" [attr.aria-label]="'Nouveau message' | t">
         <app-icon name="edit" [size]="22" />
       </button>
     </div>
@@ -69,13 +70,13 @@ export class ChatDockService {
   `,
   styles: [`
     .dock {
-      position: fixed; right: 16px; bottom: 0; z-index: 900;
+      position: fixed; inset-inline-end: 16px; bottom: 0; z-index: 900;
       display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
     }
-    .dock.with-heads { right: 88px; }
+    .dock.with-heads { inset-inline-end: 88px; }
 
     .heads {
-      position: fixed; right: 16px; bottom: 16px; z-index: 901;
+      position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 901;
       display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
     .head {
@@ -87,16 +88,16 @@ export class ChatDockService {
     .head:hover { transform: scale(1.06); }
     .head.compose { color: var(--ink); background: #fff; }
     .head.compose:hover { background: var(--hover); }
-    /* Nom au survol, à gauche de la bulle */
+    /* Nom au survol, à gauche de la bulle (à droite en arabe) */
     .head:hover::before {
-      content: attr(data-name); position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+      content: attr(data-name); position: absolute; inset-inline-end: calc(100% + 10px); top: 50%; transform: translateY(-50%);
       background: rgba(0,0,0,.8); color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap;
       padding: 6px 10px; border-radius: 8px; pointer-events: none;
     }
     @media (max-width: 520px) {
-      .dock { right: 8px; left: 8px; justify-content: flex-end; }
-      .dock.with-heads { right: 72px; left: 8px; }
-      .heads { right: 8px; bottom: 8px; }
+      .dock { inset-inline: 8px; justify-content: flex-end; }
+      .dock.with-heads { inset-inline-end: 72px; inset-inline-start: 8px; }
+      .heads { inset-inline-end: 8px; bottom: 8px; }
     }
   `]
 })

@@ -4,37 +4,38 @@ import { ApiService } from '../../core/services/api.service';
 import { Post } from '../../core/models/models';
 import { PostCardComponent } from './post-card.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Publications enregistrées (« Enregistrements »). */
 @Component({
   selector: 'app-saved',
   standalone: true,
-  imports: [RouterLink, PostCardComponent, IconComponent],
+  imports: [RouterLink, PostCardComponent, IconComponent, I18N],
   template: `
   <div class="sv">
-    <h1 class="sv-title"><span class="sv-ic"><app-icon name="bookmark" [size]="22" /></span> Enregistrements</h1>
+    <h1 class="sv-title"><span class="sv-ic"><app-icon name="bookmark" [size]="22" /></span> {{ 'Enregistrements' | t }}</h1>
     @if (loading && !posts.length) {
-      <p class="muted">Chargement…</p>
+      <p class="muted">{{ 'Chargement…' | t }}</p>
     }
     @for (p of posts; track p.id) {
       @if (p.savedByMe) {
         <app-post-card [post]="p" [showQuote]="true" (removed)="drop(p)" />
       } @else {
         <div class="card sv-removed">
-          <span>Publication retirée de vos enregistrements.</span>
+          <span>{{ 'Publication retirée de vos enregistrements.' | t }}</span>
         </div>
       }
     }
     @if (!loading && !posts.length) {
       <div class="card empty-state">
         <div class="empty-ic"><app-icon name="bookmark" [size]="36" /></div>
-        <h3>Aucun élément enregistré</h3>
-        <p>Enregistrez les réalisations qui vous plaisent avec le menu « ··· » d’une publication pour les retrouver ici.</p>
-        <a routerLink="/feed" class="btn btn-primary">Parcourir le fil</a>
+        <h3>{{ 'Aucun élément enregistré' | t }}</h3>
+        <p>{{ 'Enregistrez les réalisations qui vous plaisent avec le menu « ··· » d’une publication pour les retrouver ici.' | t }}</p>
+        <a routerLink="/feed" class="btn btn-primary">{{ 'Parcourir le fil' | t }}</a>
       </div>
     }
     @if (hasMore) {
-      <button class="btn btn-secondary btn-block" (click)="more()" [disabled]="loading">{{ loading ? 'Chargement…' : 'Voir plus' }}</button>
+      <button class="btn btn-secondary btn-block" (click)="more()" [disabled]="loading">{{ (loading ? 'Chargement…' : 'Voir plus') | t }}</button>
     }
   </div>
   `,

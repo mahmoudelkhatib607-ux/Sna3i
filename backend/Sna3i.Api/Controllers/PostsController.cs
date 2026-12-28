@@ -130,9 +130,9 @@ public class PostsController : ControllerBase
         var name = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync();
         if (original.AuthorId != me && !await SocialRules.IsBlockedEitherWayAsync(_db, me, original.AuthorId))
             await _notify.PushAsync(original.AuthorId, NotificationType.Social,
-                $"{name} a partagé votre publication", null, $"/publications/{share.Id}");
+                Loc.T("{0} a partagé votre publication", name), null, $"/publications/{share.Id}");
         await SocialRules.NotifyMentionsAsync(_db, _notify, me, name, text,
-            "dans une publication", $"/publications/{share.Id}");
+            Loc.T("dans une publication"), $"/publications/{share.Id}");
         return Ok(new { share.Id, original.SharesCount });
     }
 
@@ -228,7 +228,7 @@ public class PostsController : ControllerBase
         {
             var name = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync();
             await _notify.PushAsync(post.AuthorId, NotificationType.Social,
-                $"{name} a réagi à votre publication", ReactionLabel(reaction!.Value), $"/publications/{id}");
+                Loc.T("{0} a réagi à votre publication", name), ReactionLabel(reaction!.Value), $"/publications/{id}");
         }
 
         var top = await TopReactionsAsync(new[] { id });
@@ -241,7 +241,7 @@ public class PostsController : ControllerBase
         });
     }
 
-    private static string ReactionLabel(ReactionType r) => r switch
+    private static LocText ReactionLabel(ReactionType r) => r switch
     {
         ReactionType.Love => "J'adore",
         ReactionType.Bravo => "Bravo",
@@ -339,8 +339,8 @@ public class PostsController : ControllerBase
         var link = $"/publications/{id}";
         if (post.AuthorId != me && !SocialRules.ParseMentions(body).Contains(post.AuthorId))
             await _notify.PushAsync(post.AuthorId, NotificationType.Social,
-                $"{user.FullName} a commenté votre publication", Excerpt(SocialRules.Plain(body)), link);
-        await SocialRules.NotifyMentionsAsync(_db, _notify, me, user.FullName, body, "dans un commentaire", link);
+                Loc.T("{0} a commenté votre publication", user.FullName), Excerpt(SocialRules.Plain(body)), link);
+        await SocialRules.NotifyMentionsAsync(_db, _notify, me, user.FullName, body, Loc.T("dans un commentaire"), link);
 
         return new CommentDto(c.Id, me, user.FullName, c.Body, c.CreatedAt) { UserAvatarUrl = user.AvatarUrl };
     }

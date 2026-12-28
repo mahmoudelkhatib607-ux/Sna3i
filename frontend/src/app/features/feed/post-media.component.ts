@@ -1,5 +1,7 @@
 import { Component, HostListener, Input } from '@angular/core';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { IS_RTL } from '../../core/i18n/i18n';
 
 /**
  * Grille média façon Facebook (1 à 5+), images ET vidéos, avec visionneuse
@@ -8,7 +10,7 @@ import { IconComponent } from '../../shared/icon.component';
 @Component({
   selector: 'app-post-media',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, I18N],
   template: `
   @if (media.length) {
     <div class="pm-grid" [attr.data-count]="displayCount">
@@ -30,8 +32,8 @@ import { IconComponent } from '../../shared/icon.component';
 
   @if (lightboxIndex !== null) {
     <div class="lb-overlay" (click)="closeLightbox()">
-      <button class="lb-close" (click)="closeLightbox()" aria-label="Fermer">×</button>
-      <button class="lb-arrow lb-left" (click)="prev(); $event.stopPropagation()" aria-label="Précédent">‹</button>
+      <button class="lb-close" (click)="closeLightbox()" [attr.aria-label]="'Fermer' | t">×</button>
+      <button class="lb-arrow lb-left" (click)="prev(); $event.stopPropagation()" [attr.aria-label]="'Précédent' | t">‹</button>
 
       <div class="lb-stage" (click)="$event.stopPropagation()">
         @if (isVideo(media[lightboxIndex])) {
@@ -42,7 +44,7 @@ import { IconComponent } from '../../shared/icon.component';
         <div class="lb-counter">{{ lightboxIndex + 1 }} / {{ media.length }}</div>
       </div>
 
-      <button class="lb-arrow lb-right" (click)="next(); $event.stopPropagation()" aria-label="Suivant">›</button>
+      <button class="lb-arrow lb-right" (click)="next(); $event.stopPropagation()" [attr.aria-label]="'Suivant' | t">›</button>
     </div>
   }
   `,
@@ -87,7 +89,7 @@ import { IconComponent } from '../../shared/icon.component';
     .lb-stage { position: relative; max-width: 92vw; max-height: 92vh; display: flex; }
     .lb-media { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: 8px; background: #000; }
     .lb-close {
-      position: absolute; top: 16px; right: 20px; z-index: 2; background: rgba(255,255,255,.15);
+      position: absolute; top: 16px; inset-inline-end: 20px; z-index: 2; background: rgba(255,255,255,.15);
       border: none; color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; cursor: pointer;
     }
     .lb-arrow {
@@ -127,6 +129,7 @@ export class PostMediaComponent {
   }
 
   @HostListener('document:keydown.escape') onEsc() { if (this.lightboxIndex !== null) this.closeLightbox(); }
-  @HostListener('document:keydown.arrowleft') onLeft() { if (this.lightboxIndex !== null) this.prev(); }
-  @HostListener('document:keydown.arrowright') onRight() { if (this.lightboxIndex !== null) this.next(); }
+  // De droite à gauche, le média suivant est à gauche.
+  @HostListener('document:keydown.arrowleft') onLeft() { if (this.lightboxIndex !== null) { if (IS_RTL) this.next(); else this.prev(); } }
+  @HostListener('document:keydown.arrowright') onRight() { if (this.lightboxIndex !== null) { if (IS_RTL) this.prev(); else this.next(); } }
 }

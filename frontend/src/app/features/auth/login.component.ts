@@ -2,33 +2,37 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
+import { LangSwitchComponent } from '../../shared/lang-switch.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, I18N, LangSwitchComponent],
   template: `
   <div class="landing">
     <div class="landing-inner">
       <section class="brand">
         <h1 class="wordmark">sna3i</h1>
-        <p class="tagline">Avec Sna3i, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.</p>
+        <p class="tagline">{{ 'Avec Sna3i, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.' | t }}</p>
       </section>
 
       <section class="auth">
         <form class="auth-card" (ngSubmit)="submit()">
-          <input type="email" name="email" [(ngModel)]="email" placeholder="Adresse e-mail" autocomplete="email" required autofocus />
-          <input type="password" name="password" [(ngModel)]="password" placeholder="Mot de passe" autocomplete="current-password" required />
+          <input type="email" name="email" [(ngModel)]="email" [placeholder]="'Adresse e-mail' | t" autocomplete="email" required autofocus />
+          <input type="password" name="password" [(ngModel)]="password" [placeholder]="'Mot de passe' | t" autocomplete="current-password" required />
           @if (error) { <div class="error">{{ error }}</div> }
           <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="loading">
-            {{ loading ? 'Connexion…' : 'Se connecter' }}
+            {{ (loading ? 'Connexion…' : 'Se connecter') | t }}
           </button>
-          <a class="forgot-link" routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-          <a class="demo-link" (click)="fillDemo()">Utiliser un compte de démonstration</a>
+          <a class="forgot-link" routerLink="/mot-de-passe-oublie">{{ 'Mot de passe oublié ?' | t }}</a>
+          <a class="demo-link" (click)="fillDemo()">{{ 'Utiliser un compte de démonstration' | t }}</a>
           <div class="sep"></div>
-          <a routerLink="/register" class="btn btn-green create">Créer nouveau compte</a>
+          <a routerLink="/register" class="btn btn-green create">{{ 'Créer nouveau compte' | t }}</a>
         </form>
-        <p class="below"><strong>Vous êtes artisan ?</strong> Créez votre vitrine et recevez des demandes de devis.</p>
+        <p class="below" [innerHTML]="'<strong>Vous êtes artisan ?</strong> Créez votre vitrine et recevez des demandes de devis.' | thtml"></p>
+        <app-lang-switch class="langs" />
       </section>
     </div>
   </div>
@@ -41,7 +45,7 @@ import { AuthService } from '../../core/services/auth.service';
     }
     .brand { flex: 1; max-width: 520px; padding-bottom: 80px; }
     .wordmark {
-      margin: 0 0 0 -4px; color: var(--blue); font-size: 64px; font-weight: 800; letter-spacing: -2px; line-height: 1;
+      margin: 0; margin-inline-start: -4px; color: var(--blue); font-size: 64px; font-weight: 800; letter-spacing: -2px; line-height: 1;
     }
     .tagline { font-size: 26px; line-height: 32px; margin: 16px 0 0; color: var(--ink); font-weight: 400; }
 
@@ -58,6 +62,7 @@ import { AuthService } from '../../core/services/auth.service';
     .sep { height: 1px; background: #DADDE1; margin: 8px 0 12px; }
     .create { align-self: center; height: 48px; padding: 0 16px; font-size: 17px; }
     .below { font-size: 14px; margin-top: 28px; color: var(--ink); }
+    .langs { display: block; margin-top: 20px; }
 
     @media (max-width: 900px) {
       .landing { align-items: flex-start; padding-top: 32px; }
@@ -83,13 +88,14 @@ export class LoginComponent {
   }
 
   submit() {
-    if (!this.email || !this.password) { this.error = 'Saisissez votre e-mail et votre mot de passe.'; return; }
+    if (!this.email || !this.password) { this.error = t('Saisissez votre e-mail et votre mot de passe.'); return; }
     this.error = ''; this.loading = true;
     this.auth.login(this.email, this.password).subscribe({
       next: () => this.router.navigate(['/feed']),
       error: (e) => {
-        const msg = typeof e?.error === 'string' ? e.error : null;
-        this.error = msg ?? 'E-mail ou mot de passe incorrect.';
+        // Message de l'API (en français) traduit s'il figure dans le dictionnaire (i18n/*/api.ts).
+        const msg = typeof e?.error === 'string' ? t(e.error) : null;
+        this.error = msg ?? t('E-mail ou mot de passe incorrect.');
         this.loading = false;
       }
     });

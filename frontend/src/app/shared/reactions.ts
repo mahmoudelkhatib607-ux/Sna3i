@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { ReactionType } from '../core/models/models';
 import { IconComponent } from './icon.component';
+import { t } from '../core/i18n/i18n';
 
 export interface ReactionMeta { type: ReactionType; label: string; icon: string; color: string; bg: string; face: boolean; }
 
-/** Réactions (icônes Fluent dans des pastilles colorées : dessin original, pas celui de Facebook). */
+/**
+ * Réactions (icônes Fluent dans des pastilles colorées : dessin original, pas celui de Facebook).
+ * Libellés lus à la demande (getter) : traduits dans la langue de la page.
+ */
 export const REACTIONS: ReactionMeta[] = [
-  { type: 0, label: 'J’aime', icon: 'like', color: '#1877F2', bg: 'linear-gradient(180deg,#3FA0FF,#0866FF)', face: false },
-  { type: 1, label: 'J’adore', icon: 'heart', color: '#F02849', bg: 'linear-gradient(180deg,#FF6B81,#E41E3F)', face: false },
-  { type: 2, label: 'Bravo', icon: 'trophy', color: '#E07B00', bg: 'linear-gradient(180deg,#FFB547,#F08A00)', face: false },
-  { type: 3, label: 'Haha', icon: 'laugh', color: '#E8A300', bg: '#5C3A00', face: true },
-  { type: 4, label: 'Wouah', icon: 'surprise', color: '#E8A300', bg: '#5C3A00', face: true },
-  { type: 5, label: 'Triste', icon: 'sad', color: '#E8A300', bg: '#5C3A00', face: true }
+  { type: 0, get label() { return t('J’aime'); }, icon: 'like', color: '#1877F2', bg: 'linear-gradient(180deg,#3FA0FF,#0866FF)', face: false },
+  { type: 1, get label() { return t('J’adore'); }, icon: 'heart', color: '#F02849', bg: 'linear-gradient(180deg,#FF6B81,#E41E3F)', face: false },
+  { type: 2, get label() { return t('Bravo'); }, icon: 'trophy', color: '#E07B00', bg: 'linear-gradient(180deg,#FFB547,#F08A00)', face: false },
+  { type: 3, get label() { return t('Haha'); }, icon: 'laugh', color: '#E8A300', bg: '#5C3A00', face: true },
+  { type: 4, get label() { return t('Wouah'); }, icon: 'surprise', color: '#E8A300', bg: '#5C3A00', face: true },
+  { type: 5, get label() { return t('Triste'); }, icon: 'sad', color: '#E8A300', bg: '#5C3A00', face: true }
 ];
 
 export function reactionMeta(t: ReactionType | null | undefined): ReactionMeta {

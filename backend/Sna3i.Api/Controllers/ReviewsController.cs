@@ -68,7 +68,7 @@ public class ReviewsController : ControllerBase
         await ReviewStats.RecomputeAsync(_db, id);
 
         await _notify.PushAsync(id, NotificationType.Review, "Nouvel avis",
-            $"Note : {dto.Rating}/5", $"/artisans/{id}");
+            Loc.T("Note : {0}/5", dto.Rating), $"/artisans/{id}");
 
         var name = (await _db.Users.FindAsync(me))!.FullName;
         return new ReviewDto(review.Id, me, name, review.Rating, review.Comment, review.CreatedAt) { IsVerified = true };

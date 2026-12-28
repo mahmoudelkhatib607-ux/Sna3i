@@ -5,30 +5,32 @@ import { BlockedUser } from '../../core/models/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ToastService } from '../../shared/toast.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** Paramètres › Personnes bloquées. */
 @Component({
   selector: 'app-blocked',
   standalone: true,
-  imports: [DatePipe, AvatarComponent, IconComponent],
+  imports: [DatePipe, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="bk">
     <div class="card bk-card">
-      <h1><span class="bk-ic"><app-icon name="block" [size]="22" /></span> Personnes bloquées</h1>
-      <p class="muted">Une personne bloquée ne peut plus voir vos publications ni votre profil, vous écrire, vous appeler ni vous mentionner. Vous ne voyez plus son contenu non plus.</p>
+      <h1><span class="bk-ic"><app-icon name="block" [size]="22" /></span> {{ 'Personnes bloquées' | t }}</h1>
+      <p class="muted">{{ 'Une personne bloquée ne peut plus voir vos publications ni votre profil, vous écrire, vous appeler ni vous mentionner. Vous ne voyez plus son contenu non plus.' | t }}</p>
       @if (loading) {
-        <p class="muted">Chargement…</p>
+        <p class="muted">{{ 'Chargement…' | t }}</p>
       } @else if (!users.length) {
-        <p class="bk-empty">Vous n’avez bloqué personne.</p>
+        <p class="bk-empty">{{ 'Vous n’avez bloqué personne.' | t }}</p>
       }
       @for (u of users; track u.id) {
         <div class="bk-row">
           <app-avatar [name]="u.fullName" [src]="u.avatarUrl" [size]="44" />
           <div class="bk-main">
             <strong>{{ u.fullName }}</strong>
-            <small class="muted">Bloqué(e) le {{ u.blockedAt | date:'d MMMM y' }}</small>
+            <small class="muted">{{ 'Bloqué(e) le {date}' | t: { date: (u.blockedAt | date:'d MMMM y') } }}</small>
           </div>
-          <button class="btn btn-secondary btn-sm" [disabled]="busy[u.id]" (click)="unblock(u)">Débloquer</button>
+          <button class="btn btn-secondary btn-sm" [disabled]="busy[u.id]" (click)="unblock(u)">{{ 'Débloquer' | t }}</button>
         </div>
       }
     </div>
@@ -61,8 +63,8 @@ export class BlockedComponent implements OnInit {
   unblock(u: BlockedUser) {
     this.busy[u.id] = true;
     this.api.unblockUser(u.id).subscribe({
-      next: () => { this.users = this.users.filter(x => x.id !== u.id); this.toast.show(`${u.fullName} est débloqué(e).`); },
-      error: () => { this.busy[u.id] = false; this.toast.show('Action impossible.'); }
+      next: () => { this.users = this.users.filter(x => x.id !== u.id); this.toast.show(t('{name} est débloqué(e).', { name: u.fullName })); },
+      error: () => { this.busy[u.id] = false; this.toast.show(t('Action impossible.')); }
     });
   }
 }

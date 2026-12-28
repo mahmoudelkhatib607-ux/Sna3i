@@ -19,6 +19,10 @@ public class CallRegistry
         /// <summary>Connexion (onglet) de l'appelé qui a décroché ; null tant que ça sonne.</summary>
         public string? CalleeConnection { get; set; }
         public DateTime? AcceptedAt { get; set; }
+        /// <summary>Affichage de l'appel entrant (renvoyé à l'appelé quand il ouvre l'appli depuis la notification).</summary>
+        public string CallerName { get; init; } = "";
+        public string? CallerAvatarUrl { get; init; }
+        public DateTime StartedAt { get; init; } = DateTime.UtcNow;
     }
 
     private readonly object _lock = new();
@@ -73,6 +77,12 @@ public class CallRegistry
     public Call? Remove(string connectionId)
     {
         lock (_lock) return RemoveUnsafe(connectionId);
+    }
+
+    /// <summary>Appel qui sonne pour cet utilisateur (personne n'a encore décroché), sinon null.</summary>
+    public Call? RingingFor(Guid calleeId)
+    {
+        lock (_lock) return _byConnection.Values.FirstOrDefault(c => c.CalleeId == calleeId && c.CalleeConnection is null);
     }
 
     /// <summary>Connexion de l'autre participant d'un appel décroché, sinon null.</summary>

@@ -80,7 +80,7 @@ public class FollowController : ControllerBase
 
             var meName = (await _db.Users.FindAsync(me))!.FullName;
             await _notify.PushAsync(artisanId, NotificationType.Follow,
-                "Nouvel abonné", $"{meName} vous suit.", $"/artisans/{artisanId}");
+                "Nouvel abonné", Loc.T("{0} vous suit.", meName), $"/artisans/{artisanId}");
         }
         return NoContent();
     }

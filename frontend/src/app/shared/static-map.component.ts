@@ -25,7 +25,8 @@ const TILE = 256;
     <span class="sm-attr">© OpenStreetMap</span>
   `,
   styles: [`
-    :host { position: relative; display: block; height: 100%; overflow: hidden; background: #e8e4dc; }
+    /* Carte : positionnement physique (tuiles, repère, crédit en bas à droite), jamais inversé en arabe. */
+    :host { position: relative; display: block; height: 100%; overflow: hidden; background: #e8e4dc; direction: ltr; }
     .sm-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; }
     .sm-pin {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%);

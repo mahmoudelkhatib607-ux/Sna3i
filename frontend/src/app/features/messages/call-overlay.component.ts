@@ -3,6 +3,8 @@ import { CallService } from '../../core/services/call.service';
 import { ApiService } from '../../core/services/api.service';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** Attache un MediaStream à un <video>/<audio> (srcObject n'est pas bindable directement). */
 @Directive({ selector: 'video[appStream],audio[appStream]', standalone: true })
@@ -27,11 +29,11 @@ export class MediaStreamDirective implements OnChanges {
 @Component({
   selector: 'app-call-overlay',
   standalone: true,
-  imports: [AvatarComponent, IconComponent, MediaStreamDirective],
+  imports: [AvatarComponent, IconComponent, MediaStreamDirective, I18N],
   template: `
   @if (call.phase() === 'incoming' && call.peer(); as p) {
     <div class="ic-backdrop">
-      <div class="ic-card" role="alertdialog" aria-live="assertive" [attr.aria-label]="'Appel entrant de ' + p.name">
+      <div class="ic-card" role="alertdialog" aria-live="assertive" [attr.aria-label]="'Appel entrant de {name}' | t: { name: p.name }">
         <div class="ic-av">
           <span class="ring r1"></span><span class="ring r2"></span>
           <app-avatar [name]="p.name" [src]="p.avatarUrl" [size]="96" />
@@ -39,18 +41,18 @@ export class MediaStreamDirective implements OnChanges {
         <h3>{{ p.name }}</h3>
         <p class="ic-kind">
           <app-icon [name]="isVideo() ? 'video' : 'phone'" [size]="16" />
-          {{ isVideo() ? 'Appel vidéo entrant…' : 'Appel vocal entrant…' }}
+          {{ (isVideo() ? 'Appel vidéo entrant…' : 'Appel vocal entrant…') | t }}
         </p>
         <div class="ic-actions">
           <div class="act">
-            <button class="cbtn red" (click)="call.decline()" aria-label="Refuser l'appel"><app-icon name="callEnd" [size]="28" /></button>
-            <span>Refuser</span>
+            <button class="cbtn red" (click)="call.decline()" [attr.aria-label]="'Refuser l’appel' | t"><app-icon name="callEnd" [size]="28" /></button>
+            <span>{{ 'Refuser' | t }}</span>
           </div>
           <div class="act">
-            <button class="cbtn green shake" (click)="call.accept()" aria-label="Accepter l'appel">
+            <button class="cbtn green shake" (click)="call.accept()" [attr.aria-label]="'Accepter l’appel' | t">
               <app-icon [name]="isVideo() ? 'video' : 'phone'" [size]="28" />
             </button>
-            <span>Accepter</span>
+            <span>{{ 'Accepter' | t }}</span>
           </div>
         </div>
       </div>
@@ -72,15 +74,15 @@ export class MediaStreamDirective implements OnChanges {
             <strong>{{ p.name }}</strong>
             <small>{{ status() }}</small>
           </div>
-          <button class="sbtn" [class.off]="!call.micOn()" (click)="call.toggleMic()" [attr.aria-label]="call.micOn() ? 'Couper le micro' : 'Activer le micro'">
+          <button class="sbtn" [class.off]="!call.micOn()" (click)="call.toggleMic()" [attr.aria-label]="(call.micOn() ? 'Couper le micro' : 'Activer le micro') | t">
             <app-icon [name]="call.micOn() ? 'mic' : 'micOff'" [size]="18" />
           </button>
-          <button class="sbtn red" (click)="call.hangUp()" aria-label="Raccrocher"><app-icon name="callEnd" [size]="18" /></button>
-          <button class="sbtn" (click)="minimized.set(false)" aria-label="Agrandir"><app-icon name="chevronUp" [size]="20" /></button>
+          <button class="sbtn red" (click)="call.hangUp()" [attr.aria-label]="'Raccrocher' | t"><app-icon name="callEnd" [size]="18" /></button>
+          <button class="sbtn" (click)="minimized.set(false)" [attr.aria-label]="'Agrandir' | t"><app-icon name="chevronUp" [size]="20" /></button>
         </div>
       </div>
     } @else {
-      <div class="cs" role="dialog" [attr.aria-label]="'Appel avec ' + p.name">
+      <div class="cs" role="dialog" [attr.aria-label]="'Appel avec {name}' | t: { name: p.name }">
         @if (remoteVisible()) {
           <video #remoteVideo class="cs-full" [appStream]="call.remoteStream()" autoplay playsinline muted></video>
         } @else if (localAsBackground()) {
@@ -94,12 +96,12 @@ export class MediaStreamDirective implements OnChanges {
             <div class="cs-top-id">
               <strong>{{ p.name }}</strong>
               <span>{{ status() }}</span>
-              @if (!call.remoteMicOn()) { <span class="badge-off"><app-icon name="micOff" [size]="14" /> Micro coupé</span> }
+              @if (!call.remoteMicOn()) { <span class="badge-off"><app-icon name="micOff" [size]="14" /> {{ 'Micro coupé' | t }}</span> }
             </div>
           }
           <span class="cs-spacer"></span>
           @if (call.phase() !== 'ended') {
-            <button class="sbtn glass" (click)="minimized.set(true)" aria-label="Réduire" data-tip="Réduire">
+            <button class="sbtn glass" (click)="minimized.set(true)" [attr.aria-label]="'Réduire' | t" [attr.data-tip]="'Réduire' | t">
               <app-icon name="chevronDown" [size]="22" />
             </button>
           }
@@ -113,10 +115,10 @@ export class MediaStreamDirective implements OnChanges {
             <h2>{{ p.name }}</h2>
             <p class="cs-status">{{ status() }}</p>
             @if (call.phase() === 'connected' && !call.remoteMicOn()) {
-              <span class="badge-off"><app-icon name="micOff" [size]="14" /> Micro coupé</span>
+              <span class="badge-off"><app-icon name="micOff" [size]="14" /> {{ 'Micro coupé' | t }}</span>
             }
             @if (call.phase() === 'connected' && isVideo() && call.remoteHasVideo() && !call.remoteCamOn()) {
-              <span class="badge-off"><app-icon name="videoOff" [size]="14" /> Caméra désactivée</span>
+              <span class="badge-off"><app-icon name="videoOff" [size]="14" /> {{ 'Caméra désactivée' | t }}</span>
             }
           </div>
         }
@@ -132,55 +134,55 @@ export class MediaStreamDirective implements OnChanges {
           @if (call.phase() === 'ended') {
             @if (call.canRedial()) {
               <div class="act">
-                <button class="cbtn green" (click)="call.redial()" aria-label="Rappeler"><app-icon [name]="isVideo() ? 'video' : 'phone'" [size]="26" /></button>
-                <span>Rappeler</span>
+                <button class="cbtn green" (click)="call.redial()" [attr.aria-label]="'Rappeler' | t"><app-icon [name]="isVideo() ? 'video' : 'phone'" [size]="26" /></button>
+                <span>{{ 'Rappeler' | t }}</span>
               </div>
             }
             <div class="act">
-              <button class="cbtn glass" (click)="call.dismiss()" aria-label="Fermer"><app-icon name="close" [size]="26" /></button>
-              <span>Fermer</span>
+              <button class="cbtn glass" (click)="call.dismiss()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="26" /></button>
+              <span>{{ 'Fermer' | t }}</span>
             </div>
           } @else {
             @if (call.localVideo()) {
               <div class="act">
-                <button class="cbtn glass" [class.off]="!call.camOn()" (click)="call.toggleCam()" [attr.aria-label]="call.camOn() ? 'Désactiver la caméra' : 'Activer la caméra'">
+                <button class="cbtn glass" [class.off]="!call.camOn()" (click)="call.toggleCam()" [attr.aria-label]="(call.camOn() ? 'Désactiver la caméra' : 'Activer la caméra') | t">
                   <app-icon [name]="call.camOn() ? 'video' : 'videoOff'" [size]="26" />
                 </button>
-                <span>Caméra</span>
+                <span>{{ 'Caméra' | t }}</span>
               </div>
               @if (call.canSwitchCamera()) {
                 <div class="act">
-                  <button class="cbtn glass" (click)="call.switchCamera()" aria-label="Changer de caméra">
+                  <button class="cbtn glass" (click)="call.switchCamera()" [attr.aria-label]="'Changer de caméra' | t">
                     <app-icon name="cameraSwitch" [size]="26" />
                   </button>
-                  <span>Retourner</span>
+                  <span>{{ 'Retourner' | t }}</span>
                 </div>
               }
             } @else if (call.phase() === 'connected') {
               <div class="act">
-                <button class="cbtn glass" (click)="call.enableVideo()" aria-label="Passer en vidéo">
+                <button class="cbtn glass" (click)="call.enableVideo()" [attr.aria-label]="'Passer en vidéo' | t">
                   <app-icon name="video" [size]="26" />
                 </button>
-                <span>Vidéo</span>
+                <span>{{ 'Vidéo' | t }}</span>
               </div>
             }
             @if (canSnapshot()) {
               <div class="act">
-                <button class="cbtn glass" (click)="snapshot()" [disabled]="snapBusy()" aria-label="Prendre une photo et l'envoyer dans la discussion">
+                <button class="cbtn glass" (click)="snapshot()" [disabled]="snapBusy()" [attr.aria-label]="'Prendre une photo et l’envoyer dans la discussion' | t">
                   <app-icon name="screenshot" [size]="26" />
                 </button>
-                <span>Photo</span>
+                <span>{{ 'Photo' | t }}</span>
               </div>
             }
             <div class="act">
-              <button class="cbtn glass" [class.off]="!call.micOn()" (click)="call.toggleMic()" [attr.aria-label]="call.micOn() ? 'Couper le micro' : 'Activer le micro'">
+              <button class="cbtn glass" [class.off]="!call.micOn()" (click)="call.toggleMic()" [attr.aria-label]="(call.micOn() ? 'Couper le micro' : 'Activer le micro') | t">
                 <app-icon [name]="call.micOn() ? 'mic' : 'micOff'" [size]="26" />
               </button>
-              <span>{{ call.micOn() ? 'Micro' : 'Muet' }}</span>
+              <span>{{ (call.micOn() ? 'Micro' : 'Muet') | t }}</span>
             </div>
             <div class="act">
-              <button class="cbtn red" (click)="call.hangUp()" aria-label="Raccrocher"><app-icon name="callEnd" [size]="28" /></button>
-              <span>{{ call.phase() === 'outgoing' ? 'Annuler' : 'Raccrocher' }}</span>
+              <button class="cbtn red" (click)="call.hangUp()" [attr.aria-label]="'Raccrocher' | t"><app-icon name="callEnd" [size]="28" /></button>
+              <span>{{ (call.phase() === 'outgoing' ? 'Annuler' : 'Raccrocher') | t }}</span>
             </div>
           }
         </div>
@@ -279,7 +281,7 @@ export class MediaStreamDirective implements OnChanges {
       background: rgba(0,0,0,.45); padding: 4px 10px; border-radius: 12px; margin-top: 4px;
     }
     .cs-self {
-      position: absolute; z-index: 2; right: 20px; bottom: 120px; width: 220px; aspect-ratio: 16/10;
+      position: absolute; z-index: 2; inset-inline-end: 20px; bottom: 120px; width: 220px; aspect-ratio: 16/10;
       border-radius: 12px; overflow: hidden; background: #242526;
       box-shadow: 0 4px 16px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.15);
     }
@@ -295,7 +297,7 @@ export class MediaStreamDirective implements OnChanges {
 
     /* ---------- Mode réduit ---------- */
     .mini {
-      position: fixed; left: 16px; bottom: 16px; z-index: 3000; width: 320px; max-width: calc(100vw - 32px);
+      position: fixed; inset-inline-start: 16px; bottom: 16px; z-index: 3000; width: 320px; max-width: calc(100vw - 32px);
       background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-pop, 0 12px 28px rgba(0,0,0,.25));
       animation: pop .15s ease-out;
     }
@@ -318,7 +320,7 @@ export class MediaStreamDirective implements OnChanges {
       20%, 40% { transform: rotate(12deg); }
     }
     @media (max-width: 600px) {
-      .cs-self { width: 112px; aspect-ratio: 3/4; right: 12px; bottom: 124px; }
+      .cs-self { width: 112px; aspect-ratio: 3/4; inset-inline-end: 12px; bottom: 124px; }
       .cs-controls { gap: 18px; }
       .ic-actions { gap: 40px; }
     }
@@ -366,7 +368,7 @@ export class CallOverlayComponent {
     const peer = this.call.peer();
     const useRemote = this.remoteVisible();
     const v = (useRemote ? this.remoteVideo : this.selfVideo)?.nativeElement;
-    if (!peer || !v || !v.videoWidth) { this.call.note('Aucune image à capturer pour le moment.'); return; }
+    if (!peer || !v || !v.videoWidth) { this.call.note(t('Aucune image à capturer pour le moment.')); return; }
     const canvas = document.createElement('canvas');
     canvas.width = v.videoWidth;
     canvas.height = v.videoHeight;
@@ -376,13 +378,13 @@ export class CallOverlayComponent {
     this.flash.set(true);
     setTimeout(() => this.flash.set(false), 300);
     const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.9));
-    if (!blob) { this.call.note('Capture impossible.'); return; }
+    if (!blob) { this.call.note(t('Capture impossible.')); return; }
     const file = new File([blob], `appel-${Date.now()}.jpg`, { type: 'image/jpeg' });
     this.snapBusy.set(true);
-    const fail = () => { this.snapBusy.set(false); this.call.note('La photo n’a pas pu être envoyée.'); };
+    const fail = () => { this.snapBusy.set(false); this.call.note(t('La photo n’a pas pu être envoyée.')); };
     this.api.uploadFiles([file]).subscribe({
       next: res => this.api.sendMessage(peer.conversationId, '', res.urls[0], 'image').subscribe({
-        next: () => { this.snapBusy.set(false); this.call.note('Photo envoyée dans la discussion.'); },
+        next: () => { this.snapBusy.set(false); this.call.note(t('Photo envoyée dans la discussion.')); },
         error: fail
       }),
       error: fail
@@ -391,9 +393,9 @@ export class CallOverlayComponent {
 
   status = computed(() => {
     switch (this.call.phase()) {
-      case 'outgoing': return this.call.ringing() ? 'Sonnerie…' : 'Appel…';
-      case 'connecting': return 'Connexion…';
-      case 'connected': return this.call.reconnecting() ? 'Reconnexion…' : this.duration(this.call.seconds());
+      case 'outgoing': return this.call.ringing() ? t('Sonnerie…') : t('Appel…');
+      case 'connecting': return t('Connexion…');
+      case 'connected': return this.call.reconnecting() ? t('Reconnexion…') : this.duration(this.call.seconds());
       case 'ended': return this.call.endMessage();
       default: return '';
     }

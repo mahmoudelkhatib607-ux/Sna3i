@@ -12,6 +12,8 @@ import { RichTextComponent } from '../../shared/rich-text.component';
 import { REACTIONS, ReactionIconComponent, reactionMeta } from '../../shared/reactions';
 import { DialogService } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t, tn } from '../../core/i18n/i18n';
 
 export const POST_BACKGROUNDS: Record<string, string> = {
   bg1: 'linear-gradient(135deg,#1877F2,#0a4fb5)',
@@ -30,7 +32,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
   selector: 'app-post-card',
   standalone: true,
   imports: [RouterLink, DatePipe, PostMediaComponent, PostCommentsComponent, IconComponent, AvatarComponent,
-    RichTextComponent, ReactionIconComponent],
+    RichTextComponent, ReactionIconComponent, I18N],
   template: `
   <article class="post">
     <header class="post-header">
@@ -43,20 +45,20 @@ export const POST_BACKGROUNDS: Record<string, string> = {
             {{ post.authorName }}
             @if (post.authorVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
           </a>
-          @if (post.sharedPost) { <span class="pk-shared-note">a partagé une publication.</span> }
+          @if (post.sharedPost) { <span class="pk-shared-note">{{ 'a partagé une publication.' | t }}</span> }
         </div>
         <div class="post-sub">
-          <a class="pk-time" [routerLink]="['/publications', post.id]" [title]="post.createdAt | date:'EEEE d MMMM y, HH:mm'">{{ post.createdAt | date:"d MMMM 'à' HH:mm" }}</a> ·
-          @if (!post.sharedPost) { <span>{{ post.trade }}</span> · <span>{{ post.city }}</span> · }
+          <a class="pk-time" [routerLink]="['/publications', post.id]" [title]="post.createdAt | date:'EEEE d MMMM y, HH:mm'">{{ post.createdAt | date: ("d MMMM 'à' HH:mm" | t) }}</a> ·
+          @if (!post.sharedPost) { <span>{{ post.trade | t }}</span> · <span>{{ post.city | t }}</span> · }
           <app-icon name="globe" [size]="12" />
         </div>
       </div>
       <div class="pk-tools" (click)="$event.stopPropagation()">
-        <button class="icon-btn icon-btn-plain" [class.on]="menuOpen" (click)="menuOpen = !menuOpen" aria-label="Plus d'options" [attr.aria-expanded]="menuOpen">
+        <button class="icon-btn icon-btn-plain" [class.on]="menuOpen" (click)="menuOpen = !menuOpen" [attr.aria-label]="'Plus d’options' | t" [attr.aria-expanded]="menuOpen">
           <app-icon name="more" [size]="22" />
         </button>
         @if (hideable && !mine) {
-          <button class="icon-btn icon-btn-plain" (click)="hide()" aria-label="Masquer la publication">
+          <button class="icon-btn icon-btn-plain" (click)="hide()" [attr.aria-label]="'Masquer la publication' | t">
             <app-icon name="close" [size]="22" />
           </button>
         }
@@ -65,32 +67,32 @@ export const POST_BACKGROUNDS: Record<string, string> = {
             @if (auth.isLoggedIn()) {
               <button class="menu-item" (click)="toggleSave()">
                 <app-icon [name]="post.savedByMe ? 'bookmarkOff' : 'bookmarkOutline'" [size]="20" />
-                <span>{{ post.savedByMe ? 'Retirer des enregistrements' : 'Enregistrer la publication' }}<small>{{ post.savedByMe ? 'Retirer de vos éléments enregistrés.' : 'Ajouter à vos éléments enregistrés.' }}</small></span>
+                <span>{{ (post.savedByMe ? 'Retirer des enregistrements' : 'Enregistrer la publication') | t }}<small>{{ (post.savedByMe ? 'Retirer de vos éléments enregistrés.' : 'Ajouter à vos éléments enregistrés.') | t }}</small></span>
               </button>
             }
-            <button class="menu-item" (click)="copyLink()"><app-icon name="link" [size]="20" /> Copier le lien</button>
+            <button class="menu-item" (click)="copyLink()"><app-icon name="link" [size]="20" /> {{ 'Copier le lien' | t }}</button>
             @if (!mine) {
               <hr class="divider" />
-              <a class="menu-item" [routerLink]="['/artisans', post.authorId]"><app-icon name="person" [size]="20" /> Voir le profil de {{ firstName(post.authorName) }}</a>
+              <a class="menu-item" [routerLink]="['/artisans', post.authorId]"><app-icon name="person" [size]="20" /> {{ 'Voir le profil de {name}' | t: { name: firstName(post.authorName) } }}</a>
               @if (auth.isLoggedIn()) {
                 @if (hideable) {
                   <button class="menu-item" (click)="hide()">
                     <app-icon name="eyeOff" [size]="20" />
-                    <span>Masquer la publication<small>Voir moins de publications similaires.</small></span>
+                    <span>{{ 'Masquer la publication' | t }}<small>{{ 'Voir moins de publications similaires.' | t }}</small></span>
                   </button>
                 }
                 <button class="menu-item" (click)="report()">
                   <app-icon name="flag" [size]="20" />
-                  <span>Signaler la publication<small>Nous ne dirons pas à {{ firstName(post.authorName) }} qui l’a signalée.</small></span>
+                  <span>{{ 'Signaler la publication' | t }}<small>{{ 'Nous ne dirons pas à {name} qui l’a signalée.' | t: { name: firstName(post.authorName) } }}</small></span>
                 </button>
                 <button class="menu-item" (click)="block()">
                   <app-icon name="block" [size]="20" />
-                  <span>Bloquer {{ post.authorName }}<small>Vous ne pourrez plus vous voir ni vous contacter.</small></span>
+                  <span>{{ 'Bloquer {name}' | t: { name: post.authorName } }}<small>{{ 'Vous ne pourrez plus vous voir ni vous contacter.' | t }}</small></span>
                 </button>
               }
             } @else {
               <hr class="divider" />
-              <button class="menu-item" (click)="remove()"><app-icon name="trash" [size]="20" /> Supprimer la publication</button>
+              <button class="menu-item" (click)="remove()"><app-icon name="trash" [size]="20" /> {{ 'Supprimer la publication' | t }}</button>
             }
           </div>
         }
@@ -99,13 +101,13 @@ export const POST_BACKGROUNDS: Record<string, string> = {
 
     <!-- Contenu -->
     @if (post.background && !post.photos.length && !post.sharedPost) {
-      <div class="post-bg" [style.background]="bgCss(post.background)"><app-rich-text [text]="post.description" /></div>
+      <div class="post-bg" dir="auto" [style.background]="bgCss(post.background)"><app-rich-text [text]="post.description" /></div>
     } @else {
-      @if (post.description) { <p class="post-body"><app-rich-text [text]="post.description" /></p> }
+      @if (post.description) { <p class="post-body" dir="auto"><app-rich-text [text]="post.description" /></p> }
       @if (post.sharedPost; as sp) {
         <div class="pk-shared">
           @if (sp.background && !sp.photos.length) {
-            <div class="post-bg pk-shared-bg" [style.background]="bgCss(sp.background)"><app-rich-text [text]="sp.description" /></div>
+            <div class="post-bg pk-shared-bg" dir="auto" [style.background]="bgCss(sp.background)"><app-rich-text [text]="sp.description" /></div>
           } @else {
             <app-post-media [media]="sp.photos"></app-post-media>
           }
@@ -117,12 +119,12 @@ export const POST_BACKGROUNDS: Record<string, string> = {
                 @if (sp.authorVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
               </a>
               <div class="post-sub">
-                <a class="pk-time" [routerLink]="['/publications', sp.id]">{{ sp.createdAt | date:'d MMMM y' }}</a> · {{ sp.trade }} · {{ sp.city }}
+                <a class="pk-time" [routerLink]="['/publications', sp.id]">{{ sp.createdAt | date:'d MMMM y' }}</a> · {{ sp.trade | t }} · {{ sp.city | t }}
               </div>
             </div>
           </div>
           @if (sp.description && !(sp.background && !sp.photos.length)) {
-            <p class="post-body pk-shared-text"><app-rich-text [text]="sp.description" /></p>
+            <p class="post-body pk-shared-text" dir="auto"><app-rich-text [text]="sp.description" /></p>
           }
         </div>
       } @else {
@@ -143,9 +145,9 @@ export const POST_BACKGROUNDS: Record<string, string> = {
         </span>
         <span class="pk-counts">
           @if (post.commentsCount) {
-            <span class="clickable" (click)="openComments()">{{ post.commentsCount }} commentaire{{ post.commentsCount > 1 ? 's' : '' }}</span>
+            <span class="clickable" (click)="openComments()">{{ post.commentsCount | tn: '{n} commentaire' : '{n} commentaires' }}</span>
           }
-          @if (post.sharesCount) { <span>{{ post.sharesCount }} partage{{ post.sharesCount > 1 ? 's' : '' }}</span> }
+          @if (post.sharesCount) { <span>{{ post.sharesCount | tn: '{n} partage' : '{n} partages' }}</span> }
         </span>
       </div>
     }
@@ -154,7 +156,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     <div class="post-actions" [class.no-stats]="!post.likesCount && !post.commentsCount && !post.sharesCount">
       <div class="pk-react" (mouseenter)="pickerSoon()" (mouseleave)="pickerHideSoon()">
         @if (pickerOpen) {
-          <div class="pk-picker" role="toolbar" aria-label="Réactions" (mouseenter)="pickerSoon(0)">
+          <div class="pk-picker" role="toolbar" [attr.aria-label]="'Réactions' | t" (mouseenter)="pickerSoon(0)">
             @for (r of reactions; track r.type) {
               <button class="pk-rx" (click)="react(r.type)" [attr.aria-label]="r.label" [attr.data-label]="r.label">
                 <app-reaction-icon [type]="r.type" [size]="38" />
@@ -171,13 +173,13 @@ export const POST_BACKGROUNDS: Record<string, string> = {
           } @else {
             <app-icon [name]="post.myReaction === 0 ? 'like' : 'likeOutline'" [size]="20" />
           }
-          {{ post.myReaction != null ? myMeta.label : 'J’aime' }}
+          {{ post.myReaction != null ? myMeta.label : ('J’aime' | t) }}
         </button>
       </div>
-      <button class="action-btn" (click)="openComments(true)"><app-icon name="comment" [size]="20" /> Commenter</button>
-      <button class="action-btn" (click)="share()"><app-icon name="share" [size]="20" /> Partager</button>
+      <button class="action-btn" (click)="openComments(true)"><app-icon name="comment" [size]="20" /> {{ 'Commenter' | t }}</button>
+      <button class="action-btn" (click)="share()"><app-icon name="share" [size]="20" /> {{ 'Partager' | t }}</button>
       @if (showQuote && !mine) {
-        <a [routerLink]="['/artisans', post.authorId]" class="action-btn"><app-icon name="quote" [size]="20" /> Devis</a>
+        <a [routerLink]="['/artisans', post.authorId]" class="action-btn"><app-icon name="quote" [size]="20" /> {{ 'Devis' | t }}</a>
       }
     </div>
 
@@ -193,15 +195,15 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     <div class="modal-overlay" (click)="modalOpen = false">
       <div class="modal pk-modal" (click)="$event.stopPropagation()" role="dialog">
         <header class="modal-head">
-          <h3>Publication de {{ firstName(post.authorName) }}</h3>
-          <button class="modal-close" (click)="modalOpen = false" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+          <h3>{{ 'Publication de {name}' | t: { name: firstName(post.authorName) } }}</h3>
+          <button class="modal-close" (click)="modalOpen = false" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
         <div class="pk-modal-scroll">
           <div class="pk-modal-post">
             @if (post.background && !post.photos.length && !post.sharedPost) {
-              <div class="post-bg pk-modal-bg" [style.background]="bgCss(post.background)"><app-rich-text [text]="post.description" /></div>
+              <div class="post-bg pk-modal-bg" dir="auto" [style.background]="bgCss(post.background)"><app-rich-text [text]="post.description" /></div>
             } @else {
-              @if (post.description) { <p class="post-body pk-modal-text"><app-rich-text [text]="post.description" /></p> }
+              @if (post.description) { <p class="post-body pk-modal-text" dir="auto"><app-rich-text [text]="post.description" /></p> }
               <app-post-media [media]="post.sharedPost?.photos ?? post.photos"></app-post-media>
             }
           </div>
@@ -218,10 +220,10 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     .pk-shared-note { color: var(--ink); font-size: 15px; }
     .pk-time { color: inherit; }
     .pk-time:hover { text-decoration: underline; }
-    .pk-tools { position: relative; display: flex; align-self: flex-start; margin: -4px -8px 0 0; }
+    .pk-tools { position: relative; display: flex; align-self: flex-start; margin: -4px 0 0; margin-inline-end: -8px; }
     .pk-tools .icon-btn-plain.on { background: var(--btn-gray); }
-    .pk-menu { right: 36px; top: 40px; min-width: 320px; z-index: 40; }
-    .pk-menu .menu-item { align-items: flex-start; text-align: left; }
+    .pk-menu { inset-inline-end: 36px; top: 40px; min-width: 320px; z-index: 40; }
+    .pk-menu .menu-item { align-items: flex-start; text-align: start; }
     .pk-menu .menu-item app-icon { color: var(--ink); margin-top: 2px; }
     .pk-menu .menu-item small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
     .pk-shared { border: 1px solid var(--line); border-radius: 8px; margin: 0 16px 8px; overflow: hidden; }
@@ -230,13 +232,13 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     .pk-shared-text { padding: 6px 12px 12px; }
     .pk-shared-bg { min-height: 200px; }
     .pk-top { display: inline-flex; }
-    .pk-top app-reaction-icon + app-reaction-icon { margin-left: -4px; }
+    .pk-top app-reaction-icon + app-reaction-icon { margin-inline-start: -4px; }
     .pk-top app-reaction-icon { border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
     .pk-counts { display: inline-flex; gap: 12px; }
     .pk-react { position: relative; flex: 1; display: flex; }
     .pk-react .action-btn { flex: 1; }
     .pk-picker {
-      position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 50; display: flex; gap: 4px;
+      position: absolute; bottom: calc(100% + 6px); inset-inline-start: 0; z-index: 50; display: flex; gap: 4px;
       background: #fff; border-radius: 40px; padding: 4px 6px; box-shadow: 0 6px 20px rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.1);
       animation: modal-pop .12s ease;
     }
@@ -291,8 +293,8 @@ export class PostCardComponent implements OnDestroy {
   }
   get reactionSummary() {
     return this.post.myReaction != null
-      ? (this.post.likesCount > 1 ? `Vous et ${this.post.likesCount - 1} autre${this.post.likesCount > 2 ? 's' : ''} personne${this.post.likesCount > 2 ? 's' : ''}` : 'Vous')
-      : `${this.post.likesCount} réaction${this.post.likesCount > 1 ? 's' : ''}`;
+      ? (this.post.likesCount > 1 ? tn(this.post.likesCount - 1, 'Vous et {n} autre personne', 'Vous et {n} autres personnes') : t('Vous'))
+      : tn(this.post.likesCount, '{n} réaction', '{n} réactions');
   }
 
   @HostListener('document:click')
@@ -373,16 +375,16 @@ export class PostCardComponent implements OnDestroy {
     const was = this.post.savedByMe;
     this.post.savedByMe = !was;
     (was ? this.api.unsavePost(this.post.id) : this.api.savePost(this.post.id)).subscribe({
-      next: () => this.toast.show(was ? 'Publication retirée de vos enregistrements.' : 'Publication enregistrée.',
-        was ? undefined : { label: 'Voir', run: () => this.router.navigate(['/enregistrements']) }),
-      error: () => { this.post.savedByMe = was; this.toast.show('Action impossible pour le moment.'); }
+      next: () => this.toast.show(was ? t('Publication retirée de vos enregistrements.') : t('Publication enregistrée.'),
+        was ? undefined : { label: t('Voir'), run: () => this.router.navigate(['/enregistrements']) }),
+      error: () => { this.post.savedByMe = was; this.toast.show(t('Action impossible pour le moment.')); }
     });
   }
 
   copyLink() {
     this.menuOpen = false;
     const url = DialogService.postUrl(this.post.id);
-    navigator.clipboard?.writeText(url).then(() => this.toast.show('Lien copié dans le presse-papiers.'), () => this.toast.show(url));
+    navigator.clipboard?.writeText(url).then(() => this.toast.show(t('Lien copié dans le presse-papiers.')), () => this.toast.show(url));
   }
 
   hide() {
@@ -390,7 +392,7 @@ export class PostCardComponent implements OnDestroy {
     this.menuOpen = false;
     this.api.hidePost(this.post.id).subscribe({
       next: () => this.hidden.emit(this.post),
-      error: () => this.toast.show('Impossible de masquer cette publication.')
+      error: () => this.toast.show(t('Impossible de masquer cette publication.'))
     });
   }
 
@@ -406,10 +408,10 @@ export class PostCardComponent implements OnDestroy {
 
   remove() {
     this.menuOpen = false;
-    if (!confirm('Supprimer définitivement cette publication ?')) return;
+    if (!confirm(t('Supprimer définitivement cette publication ?'))) return;
     this.api.deletePost(this.post.id).subscribe({
-      next: () => { this.toast.show('Publication supprimée.'); this.removed.emit(this.post); },
-      error: () => this.toast.show('Suppression impossible.')
+      next: () => { this.toast.show(t('Publication supprimée.')); this.removed.emit(this.post); },
+      error: () => this.toast.show(t('Suppression impossible.'))
     });
   }
 

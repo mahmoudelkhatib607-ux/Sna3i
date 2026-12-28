@@ -9,6 +9,7 @@ using Sna3i.Api.Enums;
 using Sna3i.Api.Hubs;
 using Sna3i.Api.Models;
 using Sna3i.Api.Services;
+using Sna3i.Api.Services.Push;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,6 +45,13 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Email").Get<Emai
 builder.Services.AddSingleton<EmailSender>();
 builder.Services.AddSingleton<SmsSender>(); // SMS (dev : App_Data/sms)
 builder.Services.AddHostedService<AppointmentReminderService>(); // rappels de rendez-vous
+// Notifications push (Web Push + VAPID) : messages, appels, notifications même appli fermée.
+builder.Services.AddSingleton<VapidKeyStore>();
+builder.Services.AddHttpClient(nameof(WebPushSender), c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<WebPushSender>(sp => new WebPushSender(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(WebPushSender)), sp.GetRequiredService<VapidKeyStore>()));
+builder.Services.AddSingleton<PushQueue>();
+builder.Services.AddHostedService<PushDispatcher>();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddAuthentication(o =>

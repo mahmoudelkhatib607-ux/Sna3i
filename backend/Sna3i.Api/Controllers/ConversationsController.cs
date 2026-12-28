@@ -166,14 +166,22 @@ public class ConversationsController : ControllerBase
         // Notification au destinataire (CDC §4.9).
         var senderName = (await _db.Users.FindAsync(me))!.FullName;
         var notifBody = !string.IsNullOrWhiteSpace(dto.Body)
-            ? $"{senderName} vous a écrit."
-            : dto.AttachmentType == "audio" ? $"{senderName} vous a envoyé un message vocal."
-            : dto.AttachmentType == "video" ? $"{senderName} vous a envoyé une vidéo."
-            : dto.AttachmentType == "location" ? $"{senderName} a partagé sa position."
-            : dto.AttachmentType == "post" ? $"{senderName} vous a envoyé une publication."
-            : $"{senderName} vous a envoyé une photo.";
+            ? Loc.T("{0} vous a écrit.", senderName)
+            : dto.AttachmentType == "audio" ? Loc.T("{0} vous a envoyé un message vocal.", senderName)
+            : dto.AttachmentType == "video" ? Loc.T("{0} vous a envoyé une vidéo.", senderName)
+            : dto.AttachmentType == "location" ? Loc.T("{0} a partagé sa position.", senderName)
+            : dto.AttachmentType == "post" ? Loc.T("{0} vous a envoyé une publication.", senderName)
+            : Loc.T("{0} vous a envoyé une photo.", senderName);
+        // Notification système façon messagerie : « Asma Daoud » / texte du message, regroupée par conversation.
+        LocText pushBody = !string.IsNullOrWhiteSpace(dto.Body) ? new LocText(dto.Body!)
+            : dto.AttachmentType switch
+            {
+                "audio" => "Message vocal", "video" => "Vidéo", "location" => "Position partagée",
+                "post" => "Publication", "job" => "Demande de travaux", _ => "Photo"
+            };
         await _notify.PushAsync(recipient, NotificationType.Message,
-            "Nouveau message", notifBody, $"/messages/{id}");
+            "Nouveau message", notifBody, $"/messages/{id}",
+            new PushOptions(Title: new LocText(senderName), Body: pushBody, Tag: $"msg-{id}", Type: "message", Urgency: "high"));
 
         return dtoOut;
     }
@@ -262,7 +270,7 @@ public class ConversationsController : ControllerBase
         var outDto = QuoteMapper.ToDto(quote);
         await _chat.Clients.Group($"conv:{id}").SendAsync("ReceiveQuote", outDto);
         await _notify.PushAsync(conv.ClientId, NotificationType.Quote,
-            "Nouveau devis", $"{quote.Title} — {quote.Total:0.##} DT", $"/messages/{id}");
+            "Nouveau devis", Loc.T("{0} — {1} DT", quote.Title, quote.Total.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)), $"/messages/{id}");
 
         return outDto;
     }
@@ -322,7 +330,7 @@ public class ConversationsController : ControllerBase
         var clientName = (await _db.Users.FindAsync(me))!.FullName;
         await _notify.PushAsync(quote.ArtisanId, NotificationType.Quote,
             dto.Accept ? "Devis accepté ✅" : "Devis refusé",
-            $"{clientName} — {quote.Title}", $"/messages/{quote.ConversationId}");
+            Loc.T("{0} — {1}", clientName, quote.Title), $"/messages/{quote.ConversationId}");
 
         return NoContent();
     }
@@ -366,13 +374,13 @@ public class ConversationsController : ControllerBase
         var artisanName = (await _db.Users.FindAsync(me))!.FullName;
         if (dto.Status == QuoteStatus.InProgress)
             await _notify.PushAsync(quote.Conversation.ClientId, NotificationType.Quote,
-                "Travaux commencés 🔨", $"{artisanName} a démarré : {quote.Title}", $"/messages/{quote.ConversationId}");
+                "Travaux commencés 🔨", Loc.T("{0} a démarré : {1}", artisanName, quote.Title), $"/messages/{quote.ConversationId}");
         else
         {
             var reviewed = await _db.Reviews.AnyAsync(r => r.ArtisanId == me && r.ClientId == quote.Conversation.ClientId);
             await _notify.PushAsync(quote.Conversation.ClientId, NotificationType.Review,
                 "Travaux terminés ✅",
-                reviewed ? $"{artisanName} a terminé : {quote.Title}" : $"{artisanName} a terminé « {quote.Title} ». Donnez votre avis !",
+                reviewed ? Loc.T("{0} a terminé : {1}", artisanName, quote.Title) : Loc.T("{0} a terminé « {1} ». Donnez votre avis !", artisanName, quote.Title),
                 reviewed ? $"/messages/{quote.ConversationId}" : $"/artisans/{me}?avis=1");
         }
         return NoContent();

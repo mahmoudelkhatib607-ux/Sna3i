@@ -4,6 +4,7 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap, o
 import { ApiService } from '../core/services/api.service';
 import { UserLite } from '../core/models/models';
 import { AvatarComponent } from './avatar.component';
+import { I18N } from '../core/i18n/i18n.pipes';
 
 /**
  * Zone de saisie avec @mentions : taper « @Ra » propose des personnes ; le choix
@@ -13,10 +14,10 @@ import { AvatarComponent } from './avatar.component';
 @Component({
   selector: 'app-mention-input',
   standalone: true,
-  imports: [FormsModule, AvatarComponent],
+  imports: [FormsModule, AvatarComponent, I18N],
   template: `
     <div class="mi">
-      <textarea #ta rows="1" [placeholder]="placeholder" [(ngModel)]="text" [disabled]="disabled"
+      <textarea #ta rows="1" dir="auto" [placeholder]="placeholder" [(ngModel)]="text" [disabled]="disabled"
                 [attr.aria-label]="placeholder" (input)="onInput()" (keydown)="onKey($event)"
                 (click)="onInput()" (blur)="closeSoon()" [class.big]="big"></textarea>
       @if (open && results.length) {
@@ -26,7 +27,7 @@ import { AvatarComponent } from './avatar.component';
                     (mousedown)="$event.preventDefault(); pick(u)" (mouseenter)="active = i">
               <app-avatar [name]="u.fullName" [src]="u.avatarUrl" [size]="32" />
               <span class="mi-name">{{ u.fullName }}</span>
-              @if (u.isArtisan) { <small>Artisan</small> }
+              @if (u.isArtisan) { <small>{{ 'Artisan' | t }}</small> }
             </button>
           }
         </div>
@@ -41,16 +42,17 @@ import { AvatarComponent } from './avatar.component';
       border-radius: 18px; padding: 8px 44px 8px 12px; font: inherit; font-size: 15px; line-height: 20px;
       max-height: 160px; overflow-y: auto; display: block; box-shadow: none;
     }
+    :host-context(html[dir=rtl]) textarea:not(.big) { padding: 8px 12px 8px 44px; }
     textarea.big { background: transparent; padding: 4px 0; font-size: 18px; line-height: 24px; border-radius: 0; max-height: 280px; }
     textarea:focus { box-shadow: none; }
     .mi-pop {
-      position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: min(320px, 100%);
+      position: absolute; inset-inline-start: 0; top: calc(100% + 4px); z-index: 30; width: min(320px, 100%);
       background: #fff; border-radius: 8px; padding: 6px; box-shadow: 0 12px 28px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.1);
     }
     .mi-pop.up { top: auto; bottom: calc(100% + 4px); }
     .mi-item {
       display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none;
-      padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
+      padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: start; font: inherit; color: var(--ink);
     }
     .mi-item.active { background: var(--hover); }
     .mi-name { flex: 1; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

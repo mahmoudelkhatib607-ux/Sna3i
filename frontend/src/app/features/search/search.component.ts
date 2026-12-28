@@ -10,6 +10,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { ArtisanCard, City, Trade } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { num, t, tn } from '../../core/i18n/i18n';
 
 const PAGE = 30;
 const MAP_MAX = 200;
@@ -17,47 +19,47 @@ const MAP_MAX = 200;
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, AvatarComponent],
+  imports: [FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="srch">
     <!-- Colonne de filtres (blanche, pleine hauteur) -->
     <!-- Sur mobile, seuls la recherche, « Près de moi » et le bouton Filtres restent visibles :
          les autres réglages (classe m-fold, groupes et interrupteurs) se replient. -->
     <aside class="srch-side" [class.f-open]="filtersOpen">
-      <h1 class="srch-title">Résultats de recherche</h1>
+      <h1 class="srch-title">{{ 'Résultats de recherche' | t }}</h1>
       <div class="srch-q">
         <app-icon name="search" [size]="18" />
-        <input class="pill-input" [(ngModel)]="q" (keyup.enter)="applyQuery()" placeholder="Nom, mot-clé ou métier…" />
+        <input class="pill-input" [(ngModel)]="q" (keyup.enter)="applyQuery()" [placeholder]="'Nom, mot-clé ou métier…' | t" dir="auto" />
       </div>
       <div class="divider"></div>
 
       <!-- Près de moi -->
-      <h2 class="srch-sub m-fold">Près de moi</h2>
+      <h2 class="srch-sub m-fold">{{ 'Près de moi' | t }}</h2>
       <div class="near">
         @if (near) {
           <div class="near-on">
             <app-icon name="myLocation" [size]="18" />
-            <span>Autour de <strong>{{ near.label }}</strong></span>
-            <button class="icon-btn-plain" (click)="clearNear()" aria-label="Ne plus trier par distance"><app-icon name="close" [size]="16" /></button>
+            <span [innerHTML]="'Autour de <strong>{place}</strong>' | thtml: { place: nearLabel }"></span>
+            <button class="icon-btn-plain" (click)="clearNear()" [attr.aria-label]="'Ne plus trier par distance' | t"><app-icon name="close" [size]="16" /></button>
           </div>
           <div class="f-group">
-            <div class="f-label"><app-icon name="place" [size]="18" /> Rayon</div>
+            <div class="f-label"><app-icon name="place" [size]="18" /> {{ 'Rayon' | t }}</div>
             <select [(ngModel)]="radiusKm" (change)="load()">
-              <option [ngValue]="5">5 km</option>
-              <option [ngValue]="10">10 km</option>
-              <option [ngValue]="25">25 km</option>
-              <option [ngValue]="50">50 km</option>
-              <option [ngValue]="null">Toute la Tunisie</option>
+              <option [ngValue]="5">{{ '{n} km' | t: { n: 5 } }}</option>
+              <option [ngValue]="10">{{ '{n} km' | t: { n: 10 } }}</option>
+              <option [ngValue]="25">{{ '{n} km' | t: { n: 25 } }}</option>
+              <option [ngValue]="50">{{ '{n} km' | t: { n: 50 } }}</option>
+              <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
             </select>
           </div>
         } @else {
           <button class="btn btn-secondary btn-block" (click)="locate()" [disabled]="locating">
-            <app-icon name="myLocation" [size]="18" /> {{ locating ? 'Localisation…' : 'Utiliser ma position' }}
+            <app-icon name="myLocation" [size]="18" /> {{ (locating ? 'Localisation…' : 'Utiliser ma position') | t }}
           </button>
-          <div class="near-or m-fold">ou autour de</div>
-          <select class="m-fold" [ngModel]="null" (ngModelChange)="nearCity($event)" aria-label="Rechercher autour d’une ville">
-            <option [ngValue]="null" disabled>Choisir une ville…</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c">{{ c.name }}</option> }
+          <div class="near-or m-fold">{{ 'ou autour de' | t }}</div>
+          <select class="m-fold" [ngModel]="null" (ngModelChange)="nearCity($event)" [attr.aria-label]="'Rechercher autour d’une ville' | t">
+            <option [ngValue]="null" disabled>{{ 'Choisir une ville…' | t }}</option>
+            @for (c of cities; track c.id) { <option [ngValue]="c">{{ c.name | t }}</option> }
           </select>
           @if (geoError) { <p class="error small">{{ geoError }}</p> }
         }
@@ -65,45 +67,45 @@ const MAP_MAX = 200;
       <button type="button" class="btn btn-secondary btn-block srch-ftoggle" (click)="filtersOpen = !filtersOpen"
               [attr.aria-expanded]="filtersOpen">
         <app-icon name="filter" [size]="18" />
-        {{ filtersOpen ? 'Masquer les filtres' : 'Filtres' }}
+        {{ (filtersOpen ? 'Masquer les filtres' : 'Filtres') | t }}
         @if (!filtersOpen && activeFilters) { <span class="f-count">{{ activeFilters }}</span> }
         <app-icon [name]="filtersOpen ? 'chevronUp' : 'chevronDown'" [size]="16" />
       </button>
       <div class="divider m-fold"></div>
 
-      <h2 class="srch-sub m-fold">Filtres</h2>
+      <h2 class="srch-sub m-fold">{{ 'Filtres' | t }}</h2>
       <div class="f-group">
-        <div class="f-label"><app-icon name="wrench" [size]="18" /> Métier</div>
+        <div class="f-label"><app-icon name="wrench" [size]="18" /> {{ 'Métier' | t }}</div>
         <select [(ngModel)]="tradeId" (change)="load()">
-          <option [ngValue]="null">Tous les métiers</option>
-          @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+          <option [ngValue]="null">{{ 'Tous les métiers' | t }}</option>
+          @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name | t }}</option> }
         </select>
       </div>
       @if (!near) {
         <div class="f-group">
-          <div class="f-label"><app-icon name="place" [size]="18" /> Ville</div>
+          <div class="f-label"><app-icon name="place" [size]="18" /> {{ 'Ville' | t }}</div>
           <select [(ngModel)]="cityId" (change)="load()">
-            <option [ngValue]="null">Toute la Tunisie</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+            <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
+            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
           </select>
         </div>
       }
       <label class="f-toggle">
-        <span><app-icon name="clock" [size]="18" /> Disponible maintenant</span>
+        <span><app-icon name="clock" [size]="18" /> {{ 'Disponible maintenant' | t }}</span>
         <span class="switch" [class.on]="availableNow">
           <input type="checkbox" [(ngModel)]="availableNow" (change)="load()" />
           <span class="knob"></span>
         </span>
       </label>
       <label class="f-toggle">
-        <span><app-icon name="flash" [size]="18" /> Accepte les urgences</span>
+        <span><app-icon name="flash" [size]="18" /> {{ 'Accepte les urgences' | t }}</span>
         <span class="switch" [class.on]="urgent">
           <input type="checkbox" [(ngModel)]="urgent" (change)="load()" />
           <span class="knob"></span>
         </span>
       </label>
       <label class="f-toggle">
-        <span><app-icon name="star" [size]="18" /> Mieux notés d'abord</span>
+        <span><app-icon name="star" [size]="18" /> {{ 'Mieux notés d’abord' | t }}</span>
         <span class="switch" [class.on]="topRated">
           <input type="checkbox" [(ngModel)]="topRated" (change)="load()" />
           <span class="knob"></span>
@@ -116,33 +118,35 @@ const MAP_MAX = 200;
       <div class="srch-results" [class.wide]="view === 'map'">
         <div class="res-head">
           <h2 class="res-title">
-            {{ q ? 'Artisans pour « ' + q + ' »' : near ? 'Artisans près de ' + near.label : 'Artisans' }}
-            @if (!loading) { <span class="muted res-count">· {{ results.length }}{{ hasMore ? '+' : '' }} résultat{{ results.length > 1 ? 's' : '' }}</span> }
+            @if (q) { {{ 'Artisans pour « {q} »' | t: { q: q } }} }
+            @else if (near) { {{ 'Artisans près de {place}' | t: { place: nearLabel } }} }
+            @else { {{ 'Artisans' | t }} }
+            @if (!loading) { <span class="muted res-count">· {{ results.length | tn: '{n}{plus} résultat' : '{n}{plus} résultats' : { plus: hasMore ? '+' : '' } }}</span> }
           </h2>
-          <div class="view-toggle" role="radiogroup" aria-label="Affichage">
-            <button role="radio" [class.active]="view === 'list'" [attr.aria-checked]="view === 'list'" (click)="setView('list')"><app-icon name="list" [size]="18" /> Liste</button>
-            <button role="radio" [class.active]="view === 'map'" [attr.aria-checked]="view === 'map'" (click)="setView('map')"><app-icon name="map" [size]="18" /> Carte</button>
+          <div class="view-toggle" role="radiogroup" [attr.aria-label]="'Affichage' | t">
+            <button role="radio" [class.active]="view === 'list'" [attr.aria-checked]="view === 'list'" (click)="setView('list')"><app-icon name="list" [size]="18" /> {{ 'Liste' | t }}</button>
+            <button role="radio" [class.active]="view === 'map'" [attr.aria-checked]="view === 'map'" (click)="setView('map')"><app-icon name="map" [size]="18" /> {{ 'Carte' | t }}</button>
           </div>
         </div>
 
         @if (view === 'map') {
           <div class="card map-card">
             <div class="map" #mapEl></div>
-            <p class="map-note muted small"><app-icon name="info" [size]="14" /> Positions approximatives (quartier de la ville) : l’adresse des artisans n’est jamais affichée.
-              @if (results.length >= mapMax) { Seuls les {{ mapMax }} plus proches sont affichés. }</p>
+            <p class="map-note muted small"><app-icon name="info" [size]="14" /> {{ 'Positions approximatives (quartier de la ville) : l’adresse des artisans n’est jamais affichée.' | t }}
+              @if (results.length >= mapMax) { {{ 'Seuls les {n} plus proches sont affichés.' | t: { n: mapMax } }} }</p>
           </div>
         }
 
         @if (view === 'list') {
           @if (loading && !results.length) {
-            <div class="card res-card"><p class="muted" style="margin:8px 0">Recherche…</p></div>
+            <div class="card res-card"><p class="muted" style="margin:8px 0">{{ 'Recherche…' | t }}</p></div>
           }
 
           @if (!loading && !results.length) {
             <div class="card empty-state">
               <div class="empty-ic"><app-icon name="search" [size]="36" /></div>
-              <h3>Aucun résultat</h3>
-              <p>{{ near && radiusKm ? 'Élargissez le rayon ou retirez des filtres.' : 'Vérifiez l’orthographe ou essayez d’autres filtres.' }}</p>
+              <h3>{{ 'Aucun résultat' | t }}</h3>
+              <p>{{ (near && radiusKm ? 'Élargissez le rayon ou retirez des filtres.' : 'Vérifiez l’orthographe ou essayez d’autres filtres.') | t }}</p>
             </div>
           }
 
@@ -156,39 +160,39 @@ const MAP_MAX = 200;
                   {{ a.fullName }}
                   @if (a.isVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
                 </a>
-                <div class="res-line">{{ a.trades.join(' · ') || 'Artisan' }}</div>
+                <div class="res-line">{{ tradeLabel(a) }}</div>
                 <div class="res-line">
                   @if (a.distanceKm != null) { <span class="dist"><app-icon name="place" [size]="13" /> {{ distance(a.distanceKm) }}</span> · }
-                  @else if (a.cityName) { {{ a.cityName }} · }
-                  <span class="stars">★</span> {{ a.averageRating }} ({{ a.reviewsCount }} avis) ·
+                  @else if (a.cityName) { {{ a.cityName | t }} · }
+                  <span class="stars">★</span> {{ a.averageRating }} ({{ a.reviewsCount | tn: '{n} avis' : '{n} avis' }}) ·
                   <span [class.avail]="a.availability===0" [class.busy]="a.availability===1">
-                    {{ a.availability === 0 ? 'Disponible' : 'Occupé' }}
+                    {{ (a.availability === 0 ? 'Disponible' : 'Occupé') | t }}
                   </span>
-                  @if (a.acceptsUrgent) { · <span class="urg"><app-icon name="flash" [size]="12" /> Urgences</span> }
+                  @if (a.acceptsUrgent) { · <span class="urg"><app-icon name="flash" [size]="12" /> {{ 'Urgences' | t }}</span> }
                 </div>
               </div>
               <div class="res-actions">
                 @if (auth.isLoggedIn() && !isSelf(a)) {
                   @if (followed[a.userId]) {
                     <button class="btn btn-ghost" [disabled]="busy[a.userId]" (click)="toggleFollow(a)">
-                      <app-icon name="check" [size]="16" /> Abonné
+                      <app-icon name="check" [size]="16" /> {{ 'Abonné' | t }}
                     </button>
                   } @else {
                     <button class="btn btn-secondary" [disabled]="busy[a.userId]" (click)="toggleFollow(a)">
-                      <app-icon name="personAdd" [size]="16" /> Suivre
+                      <app-icon name="personAdd" [size]="16" /> {{ 'Suivre' | t }}
                     </button>
                   }
-                  <button class="icon-btn" (click)="message(a)" title="Envoyer un message" aria-label="Message">
+                  <button class="icon-btn" (click)="message(a)" [title]="'Envoyer un message' | t" [attr.aria-label]="'Message' | t">
                     <app-icon name="chat" [size]="18" />
                   </button>
                 } @else {
-                  <a class="btn btn-secondary" [routerLink]="['/artisans', a.userId]">Voir le profil</a>
+                  <a class="btn btn-secondary" [routerLink]="['/artisans', a.userId]">{{ 'Voir le profil' | t }}</a>
                 }
               </div>
             </div>
           }
           @if (hasMore) {
-            <button class="btn btn-secondary btn-block" (click)="more()" [disabled]="loading">{{ loading ? 'Chargement…' : 'Afficher plus d’artisans' }}</button>
+            <button class="btn btn-secondary btn-block" (click)="more()" [disabled]="loading">{{ (loading ? 'Chargement…' : 'Afficher plus d’artisans') | t }}</button>
           }
         }
       </div>
@@ -207,12 +211,12 @@ const MAP_MAX = 200;
       min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--blue); color: #fff;
       font-size: 12px; line-height: 20px; text-align: center;
     }
-    .srch-q { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding-left: 12px; background: var(--bg); border-radius: 20px; color: var(--placeholder); }
-    .srch-q input { padding-left: 0; }
+    .srch-q { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding-inline-start: 12px; background: var(--bg); border-radius: 20px; color: var(--placeholder); }
+    .srch-q input { padding-inline-start: 0; }
     .srch-sub { font-size: 17px; font-weight: 600; margin: 12px 8px 8px; }
     .near { padding: 0 8px 4px; }
     .near-or { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0 6px; }
-    .near-on { display: flex; align-items: center; gap: 8px; background: var(--blue-soft); color: var(--blue-text); border-radius: 8px; padding: 6px 4px 6px 10px; }
+    .near-on { display: flex; align-items: center; gap: 8px; background: var(--blue-soft); color: var(--blue-text); border-radius: 8px; padding-block: 6px; padding-inline: 10px 4px; }
     .near-on span { flex: 1; }
     .near .f-group { padding: 8px 0 0; }
     .f-group { padding: 8px 8px 4px; }
@@ -227,8 +231,8 @@ const MAP_MAX = 200;
     .switch { position: relative; width: 44px; height: 24px; border-radius: 12px; background: #BCC0C4; transition: background .15s; flex-shrink: 0; }
     .switch.on { background: var(--blue); }
     .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; width: 100%; }
-    .knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); pointer-events: none; }
-    .switch.on .knob { left: 22px; }
+    .knob { position: absolute; top: 2px; inset-inline-start: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s, right .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); pointer-events: none; }
+    .switch.on .knob { inset-inline-start: 22px; }
 
     .srch-main { padding: 20px 16px 40px; min-width: 0; }
     .srch-results { max-width: 680px; margin: 0 auto; }
@@ -253,6 +257,8 @@ const MAP_MAX = 200;
     .map-card { padding: 0; overflow: hidden; }
     .map { height: calc(100vh - var(--topbar-h) - 150px); min-height: 420px; }
     .map-note { display: flex; align-items: center; gap: 4px; margin: 0; padding: 8px 12px; }
+    /* Droite à gauche : la colonne de filtres passe à droite, son ombre aussi. */
+    @media (min-width: 901px) { :host-context([dir=rtl]) .srch-side { box-shadow: -1px 0 2px rgba(0,0,0,.1); } }
 
     @media (max-width: 900px) {
       .srch { grid-template-columns: 1fr; }
@@ -312,6 +318,17 @@ export class SearchComponent implements OnInit, OnDestroy {
   ) {}
 
   isSelf(a: ArtisanCard) { return this.auth.userId === a.userId; }
+
+  /** Lieu de « Près de moi », traduit (« ma position » ou nom de la ville). */
+  get nearLabel(): string {
+    if (!this.near) return '';
+    return this.near.label === 'ma position' ? t('ma position') : t(this.near.label);
+  }
+
+  /** Métiers de l'artisan (traduits) pour l'affichage. */
+  tradeLabel(a: ArtisanCard): string {
+    return a.trades.map(x => t(x)).join(' · ') || t('Artisan');
+  }
 
   /** Nombre de filtres actifs, affiché sur le bouton Filtres replié (mobile). */
   get activeFilters(): number {
@@ -419,7 +436,7 @@ export class SearchComponent implements OnInit, OnDestroy {
 
   // ---------- Position ----------
   locate() {
-    if (!('geolocation' in navigator)) { this.geoError = 'Votre navigateur ne permet pas la localisation. Choisissez une ville.'; return; }
+    if (!('geolocation' in navigator)) { this.geoError = t('Votre navigateur ne permet pas la localisation. Choisissez une ville.'); return; }
     this.locating = true;
     this.geoError = '';
     navigator.geolocation.getCurrentPosition(
@@ -431,8 +448,8 @@ export class SearchComponent implements OnInit, OnDestroy {
       err => this.zone.run(() => {
         this.locating = false;
         this.geoError = err.code === err.PERMISSION_DENIED
-          ? 'Localisation refusée. Choisissez une ville ci-dessous.'
-          : 'Position introuvable. Choisissez une ville ci-dessous.';
+          ? t('Localisation refusée. Choisissez une ville ci-dessous.')
+          : t('Position introuvable. Choisissez une ville ci-dessous.');
       }),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
@@ -447,7 +464,7 @@ export class SearchComponent implements OnInit, OnDestroy {
   clearNear() { this.near = null; this.load(); }
 
   distance(km: number) {
-    return km < 1 ? 'moins de 1 km' : 'à ' + km.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
+    return km < 1 ? t('moins de 1 km') : t('à {km} km', { km: num(km, { maximumFractionDigits: 1 }) });
   }
 
   // ---------- Carte (Leaflet chargé à la demande) ----------
@@ -462,7 +479,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       this.map = L.map(el, { zoomControl: true, attributionControl: true }).setView([36.8, 10.18], 10);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
-        attribution: '&copy; Contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        attribution: '&copy; ' + t('Contributeurs') + ' <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
       }).addTo(this.map);
       this.layer = L.layerGroup().addTo(this.map);
     });
@@ -483,7 +500,10 @@ export class SearchComponent implements OnInit, OnDestroy {
       const pts: Leaflet.LatLngExpression[] = [];
       if (this.near) {
         const me = L.circleMarker([this.near.lat, this.near.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#1877F2', fillOpacity: 1 });
-        me.bindTooltip(this.near.label === 'ma position' ? 'Vous êtes ici' : this.near.label);
+        // Libellé inséré en texte (jamais en HTML).
+        const tip = document.createElement('span');
+        tip.textContent = this.near.label === 'ma position' ? t('Vous êtes ici') : t(this.near.label);
+        me.bindTooltip(tip);
         layer.addLayer(me);
         pts.push([this.near.lat, this.near.lng]);
         if (this.radiusKm) layer.addLayer(L.circle([this.near.lat, this.near.lng], { radius: this.radiusKm * 1000, color: '#1877F2', weight: 1, fillOpacity: 0.04 }));
@@ -511,13 +531,15 @@ export class SearchComponent implements OnInit, OnDestroy {
     const name = document.createElement('strong');
     name.textContent = a.fullName + (a.isVerified ? ' ✓' : '');
     const trades = document.createElement('div');
-    trades.textContent = a.trades.join(' · ') || 'Artisan';
+    trades.textContent = this.tradeLabel(a);
     const meta = document.createElement('div');
-    meta.textContent = `★ ${a.averageRating} (${a.reviewsCount} avis) · ${a.availability === 0 ? 'Disponible' : 'Occupé'}`
-      + (a.distanceKm != null ? ` · ${this.distance(a.distanceKm)}` : '') + (a.acceptsUrgent ? ' · Urgences' : '');
+    const reviews = tn(a.reviewsCount, '{n} avis', '{n} avis');
+    const avail = a.availability === 0 ? t('Disponible') : t('Occupé');
+    meta.textContent = `★ ${a.averageRating} (${reviews}) · ${avail}`
+      + (a.distanceKm != null ? ` · ${this.distance(a.distanceKm)}` : '') + (a.acceptsUrgent ? ' · ' + t('Urgences') : '');
     const link = document.createElement('a');
     link.href = '/artisans/' + a.userId;
-    link.textContent = 'Voir le profil';
+    link.textContent = t('Voir le profil');
     link.addEventListener('click', e => { e.preventDefault(); this.zone.run(() => this.router.navigate(['/artisans', a.userId])); });
     for (const n of [name, trades, meta, link]) box.appendChild(n);
     box.style.cssText = 'display:flex;flex-direction:column;gap:3px;font:13px system-ui,sans-serif;color:#65676B';

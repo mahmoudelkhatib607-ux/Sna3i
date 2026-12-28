@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { IncomingCall } from '../models/models';
 import { CallEvent, RealtimeService } from './realtime.service';
+import { t } from '../i18n/i18n';
 
 export type CallKind = 'audio' | 'video';
 /**
@@ -70,11 +71,13 @@ export class CallService {
   private makingOffer = false;
   private renegotiateAfterAnswer = false;
   private noticeTimer?: ReturnType<typeof setTimeout>;
+  /** Appli ouverte par « Répondre » sur une notification : décrocher dès que l'appel arrive. */
+  private autoAnswerFor?: { conversationId: string; until: number };
 
   constructor() {
     this.rt.call$.subscribe(e => this.onEvent(e).catch(err => {
       console.warn('Appel : erreur de signalisation', err);
-      this.fail('La connexion a échoué.');
+      this.fail(t('La connexion a échoué.'));
     }));
   }
 
@@ -101,7 +104,7 @@ export class CallService {
     try {
       res = await this.rt.invokeChat<string>('StartCall', peer.conversationId, kind);
     } catch {
-      this.fail('Connexion au serveur impossible. Réessayez dans un instant.');
+      this.fail(t('Connexion au serveur impossible. Réessayez dans un instant.'));
       return;
     }
     if (this.phase() !== 'outgoing') {
@@ -117,11 +120,17 @@ export class CallService {
         this.tone.ringback();
         this.ringTimer = setTimeout(() => this.noAnswer(), RING_TIMEOUT_MS);
         break;
-      case 'offline': this.fail(`${first} n'est pas connecté(e) pour le moment.`, true); break;
-      case 'busy': this.fail(`${first} est déjà en communication.`, true); break;
-      case 'self-busy': this.fail('Vous êtes déjà en communication.'); break;
-      default: this.fail('Appel impossible.');
+      case 'offline': this.fail(t("{name} n'est pas connecté(e) pour le moment.", { name: first }), true); break;
+      case 'busy': this.fail(t('{name} est déjà en communication.', { name: first }), true); break;
+      case 'self-busy': this.fail(t('Vous êtes déjà en communication.')); break;
+      default: this.fail(t('Appel impossible.'));
     }
+  }
+
+  /** « Répondre » depuis une notification système : décroche l'appel de cette conversation (maintenant ou à son arrivée). */
+  autoAnswer(conversationId: string) {
+    if (this.phase() === 'incoming' && this.incoming?.conversationId === conversationId) { this.accept(); return; }
+    this.autoAnswerFor = { conversationId, until: Date.now() + 45_000 };
   }
 
   /** Rappeler depuis l'écran de fin. */
@@ -148,9 +157,9 @@ export class CallService {
 
     let ok = false;
     try { ok = await this.rt.invokeChat<boolean>('AnswerCall', call.callerConnectionId, true); } catch { /* ok = false */ }
-    if (!ok) { this.fail('L\'appel a été annulé.'); return; }
+    if (!ok) { this.fail(t("L'appel a été annulé.")); return; }
     // L'appelant envoie maintenant son offre SDP (cf. onSignal).
-    this.connectTimer = setTimeout(() => this.fail('Impossible d\'établir la connexion.'), CONNECT_TIMEOUT_MS);
+    this.connectTimer = setTimeout(() => this.fail(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
   }
 
   /** Refuser un appel entrant. */
@@ -204,7 +213,7 @@ export class CallService {
       // Certains téléphones n'ouvrent pas deux caméras à la fois : on libère l'ancienne puis on réessaie.
       old.stop();
       try { track = (await navigator.mediaDevices.getUserMedia({ video: constraints })).getVideoTracks()[0]; }
-      catch { this.note('Impossible de changer de caméra.'); return; }
+      catch { this.note(t('Impossible de changer de caméra.')); return; }
     }
     if (!this.active() || this.localStream() !== stream) { track.stop(); return; }
     track.enabled = this.camOn();
@@ -231,7 +240,7 @@ export class CallService {
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
       })).getVideoTracks()[0];
     } catch {
-      this.note('Caméra indisponible ou autorisation refusée.');
+      this.note(t('Caméra indisponible ou autorisation refusée.'));
       return;
     }
     if (this.pc !== pc || this.phase() !== 'connected') { track.stop(); return; }
@@ -280,6 +289,11 @@ export class CallService {
         this.peer.set({ conversationId: e.call.conversationId, name: e.call.callerName, avatarUrl: e.call.callerAvatarUrl });
         this.phase.set('incoming');
         this.tone.ring();
+        const auto = this.autoAnswerFor;
+        if (auto && auto.conversationId === e.call.conversationId) {
+          this.autoAnswerFor = undefined;
+          if (Date.now() < auto.until) this.accept();
+        }
         return;
       }
       case 'handled': // décroché / refusé depuis un autre onglet
@@ -291,23 +305,23 @@ export class CallService {
         this.tone.stop();
         this.ringing.set(false);
         this.phase.set('connecting');
-        this.connectTimer = setTimeout(() => this.fail('Impossible d\'établir la connexion.'), CONNECT_TIMEOUT_MS);
+        this.connectTimer = setTimeout(() => this.fail(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
         await this.sendOffer();
         return;
       case 'rejected':
         if (this.role === 'caller' && this.phase() === 'outgoing' && e.conversationId === convId) {
-          this.fail(`${this.firstName()} n'est pas disponible.`, true);
+          this.fail(t("{name} n'est pas disponible.", { name: this.firstName() }), true);
         }
         return;
       case 'ended':
         if (e.conversationId !== convId) return;
         if (this.phase() === 'incoming') { this.reset(); return; } // appel manqué
         if (this.phase() !== 'idle' && this.phase() !== 'ended') {
-          this.fail(this.phase() === 'connected' ? 'Appel terminé' : 'L\'appel a été annulé.');
+          this.fail(this.phase() === 'connected' ? t('Appel terminé') : t("L'appel a été annulé."));
         }
         return;
       case 'lost':
-        if (this.phase() !== 'idle' && this.phase() !== 'ended') this.fail('Connexion au serveur perdue.');
+        if (this.phase() !== 'idle' && this.phase() !== 'ended') this.fail(t('Connexion au serveur perdue.'));
         return;
       case 'signal':
         await this.onSignal(e.signal, e.payload);
@@ -378,7 +392,7 @@ export class CallService {
         // L'autre a activé sa caméra pendant un appel vocal : on passe en affichage vidéo.
         if (this.phase() === 'connected' && this.kind() === 'audio') {
           this.kind.set('video');
-          this.note(`${this.firstName()} a activé sa caméra.`);
+          this.note(t('{name} a activé sa caméra.', { name: this.firstName() }));
         }
       }
     };
@@ -387,7 +401,7 @@ export class CallService {
       const s = pc.connectionState ?? pc.iceConnectionState;
       if (s === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') this.onConnected();
       else if (s === 'disconnected') this.onDropped();
-      else if (s === 'failed') this.fail('La connexion a échoué.');
+      else if (s === 'failed') this.fail(t('La connexion a échoué.'));
     };
     pc.onconnectionstatechange = onState;
     pc.oniceconnectionstatechange = onState;
@@ -447,7 +461,7 @@ export class CallService {
       this.dropTimer = undefined;
       if (this.pc?.connectionState !== 'connected') {
         this.rt.invokeChat('EndCall').catch(() => {});
-        this.fail('Connexion perdue.');
+        this.fail(t('Connexion perdue.'));
       }
     }, DROP_TIMEOUT_MS);
   }
@@ -455,7 +469,7 @@ export class CallService {
   private noAnswer() {
     if (this.phase() !== 'outgoing') return;
     this.rt.invokeChat('EndCall').catch(() => {});
-    this.fail(`${this.firstName()} ne répond pas.`, true);
+    this.fail(t('{name} ne répond pas.', { name: this.firstName() }), true);
   }
 
   private signal(type: string, data: unknown) {
@@ -470,7 +484,7 @@ export class CallService {
 
   private async openMedia(kind: CallKind) {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('Les appels nécessitent une connexion sécurisée (HTTPS ou localhost).');
+      throw new Error(t('Les appels nécessitent une connexion sécurisée (HTTPS ou localhost).'));
     }
     const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     let stream: MediaStream;
@@ -480,10 +494,10 @@ export class CallService {
         video: kind === 'video' ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false
       });
     } catch (e) {
-      if (kind !== 'video') throw new Error('Micro indisponible ou autorisation refusée.');
+      if (kind !== 'video') throw new Error(t('Micro indisponible ou autorisation refusée.'));
       // Pas de caméra (ou refusée) : on bascule en audio seul plutôt que d'échouer.
       try { stream = await navigator.mediaDevices.getUserMedia({ audio }); }
-      catch { throw new Error('Micro et caméra indisponibles ou autorisation refusée.'); }
+      catch { throw new Error(t('Micro et caméra indisponibles ou autorisation refusée.')); }
     }
     this.micOn.set(true);
     this.camOn.set(stream.getVideoTracks().length > 0);
@@ -544,7 +558,7 @@ export class CallService {
     this.notice.set('');
   }
 
-  private firstName() { return (this.peer()?.name || '').split(' ')[0] || 'Votre contact'; }
+  private firstName() { return (this.peer()?.name || '').split(' ')[0] || t('Votre contact'); }
 }
 
 /** Sonnerie d'appel entrant et tonalité de retour d'appel, générées en Web Audio (aucun fichier). */

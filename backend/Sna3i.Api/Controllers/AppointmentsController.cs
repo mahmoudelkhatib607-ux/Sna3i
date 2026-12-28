@@ -128,7 +128,7 @@ public class AppointmentsController : ControllerBase
 
         var clientName = (await _db.Users.FindAsync(me))!.FullName;
         await _notify.PushAsync(dto.ArtisanId, NotificationType.Appointment, "Demande de rendez-vous",
-            $"{clientName} — {TunisTime.Format(start)}", "/agenda");
+            Loc.T("{0} — {1}", clientName, Loc.Date(start)), "/agenda");
         return (await ProjectAsync(_db.Appointments.Where(a => a.Id == appt.Id), me)).Single();
     }
 
@@ -187,13 +187,13 @@ public class AppointmentsController : ControllerBase
         }
         await _db.SaveChangesAsync();
 
-        var when = TunisTime.Format(a.StartAt);
+        var when = Loc.Date(a.StartAt);
         var (target, title, body) = to switch
         {
-            AppointmentStatus.Confirmed => (a.ClientId, "Rendez-vous confirmé ✅", $"{a.Artisan.FullName} — {when}"),
-            AppointmentStatus.Declined => (a.ClientId, "Rendez-vous refusé", $"{a.Artisan.FullName} n'est pas disponible {when}. Choisissez un autre créneau."),
+            AppointmentStatus.Confirmed => (a.ClientId, (LocText)"Rendez-vous confirmé ✅", Loc.T("{0} — {1}", a.Artisan.FullName, when)),
+            AppointmentStatus.Declined => (a.ClientId, "Rendez-vous refusé", Loc.T("{0} n'est pas disponible {1}. Choisissez un autre créneau.", a.Artisan.FullName, when)),
             _ => (isArtisan ? a.ClientId : a.ArtisanId, "Rendez-vous annulé",
-                $"{(isArtisan ? a.Artisan.FullName : a.Client.FullName)} a annulé le rendez-vous du {when}.")
+                Loc.T("{0} a annulé le rendez-vous du {1}.", isArtisan ? a.Artisan.FullName : a.Client.FullName, when))
         };
         await _notify.PushAsync(target, NotificationType.Appointment, title, body, "/agenda");
         return NoContent();

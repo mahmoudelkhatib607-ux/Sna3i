@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { I18N } from '../core/i18n/i18n.pipes';
 
 /**
  * Comparateur avant / après : l'image « après » est en fond, l'image « avant » est découpée
@@ -7,16 +8,17 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 @Component({
   selector: 'app-before-after',
   standalone: true,
+  imports: [I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <div class="ba" [style.--pos]="pos + '%'">
-    <img class="ba-img" [src]="after" [alt]="'Après — ' + label" loading="lazy" draggable="false" />
-    <img class="ba-img ba-before" [src]="before" [alt]="'Avant — ' + label" loading="lazy" draggable="false" />
-    <span class="ba-tag left">Avant</span>
-    <span class="ba-tag right">Après</span>
+    <img class="ba-img" [src]="after" [alt]="'Après — {label}' | t: { label: label }" loading="lazy" draggable="false" />
+    <img class="ba-img ba-before" [src]="before" [alt]="'Avant — {label}' | t: { label: label }" loading="lazy" draggable="false" />
+    <span class="ba-tag left">{{ 'Avant' | t }}</span>
+    <span class="ba-tag right">{{ 'Après' | t }}</span>
     <span class="ba-line" aria-hidden="true"><span class="ba-knob">‹ ›</span></span>
-    <input class="ba-range" type="range" min="0" max="100" step="1" [value]="pos"
-           (input)="pos = +$any($event.target).value" [attr.aria-label]="'Comparer avant et après — ' + label" />
+    <input class="ba-range" type="range" dir="ltr" min="0" max="100" step="1" [value]="pos"
+           (input)="pos = +$any($event.target).value" [attr.aria-label]="'Comparer avant et après — {label}' | t: { label: label }" />
   </div>
   `,
   styles: [`

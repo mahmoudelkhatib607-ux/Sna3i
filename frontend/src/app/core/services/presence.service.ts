@@ -3,6 +3,7 @@ import { ApiService } from './api.service';
 import { RealtimeService } from './realtime.service';
 import { AuthService } from './auth.service';
 import { Presence } from '../models/models';
+import { t, tn } from '../i18n/i18n';
 
 /**
  * Présence réelle des utilisateurs (« En ligne », « Actif il y a 5 min »).
@@ -56,16 +57,16 @@ export class PresenceService {
     if (!userId) return '';
     const p = this.state()[userId];
     if (!p) return '';
-    if (p.online) return 'En ligne';
+    if (p.online) return t('En ligne');
     const mins = this.minutesSince(p.lastSeenAt);
     if (mins == null) return '';
-    if (mins < 1) return 'Actif à l’instant';
-    if (mins < 60) return `Actif il y a ${mins} min`;
+    if (mins < 1) return t('Actif à l’instant');
+    if (mins < 60) return tn(mins, 'Actif il y a {n} min', 'Actif il y a {n} min');
     const h = Math.floor(mins / 60);
-    if (h < 24) return `Actif il y a ${h} h`;
+    if (h < 24) return tn(h, 'Actif il y a {n} h', 'Actif il y a {n} h');
     const d = Math.floor(h / 24);
-    if (d === 1) return 'Actif hier';
-    if (d < 7) return `Actif il y a ${d} j`;
+    if (d === 1) return t('Actif hier');
+    if (d < 7) return tn(d, 'Actif il y a {n} j', 'Actif il y a {n} j');
     return '';
   }
 
@@ -75,7 +76,7 @@ export class PresenceService {
     const p = this.state()[userId];
     if (!p || p.online) return null;
     const mins = this.minutesSince(p.lastSeenAt);
-    return mins != null && mins < 60 ? `${Math.max(1, mins)} min` : null;
+    return mins != null && mins < 60 ? tn(Math.max(1, mins), '{n} min', '{n} min') : null;
   }
 
   /** Déconnexion : on oublie tout. */

@@ -25,12 +25,12 @@ const PALETTE = ['#1877F2', '#E4405F', '#45BD62', '#F5A623', '#9360F7', '#FF66BF
       display: flex; align-items: center; justify-content: center; user-select: none;
     }
     .recent {
-      position: absolute; right: -4px; bottom: -2px; padding: 0 4px; border-radius: 10px;
+      position: absolute; inset-inline-end: -4px; bottom: -2px; padding: 0 4px; border-radius: 10px;
       background: #E7F3E8; color: #31A24C; font-size: 10px; font-weight: 700; line-height: 15px;
       white-space: nowrap; box-shadow: 0 0 0 2px var(--avatar-ring, #fff);
     }
     .online {
-      position: absolute; right: 0; bottom: 0; border-radius: 50%;
+      position: absolute; inset-inline-end: 0; bottom: 0; border-radius: 50%;
       background: #31A24C; box-shadow: 0 0 0 2px var(--avatar-ring, #fff);
     }
   `]

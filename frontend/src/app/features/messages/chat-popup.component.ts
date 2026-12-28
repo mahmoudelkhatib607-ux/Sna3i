@@ -14,6 +14,8 @@ import { describeCall } from './call-log';
 import { PresenceService } from '../../core/services/presence.service';
 import { PostLinkCardComponent } from '../feed/post-link-card.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 const PAGE = 30;
 
@@ -28,7 +30,7 @@ export interface OpenChat {
 @Component({
   selector: 'app-chat-popup',
   standalone: true,
-  imports: [FormsModule, DatePipe, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent],
+  imports: [FormsModule, DatePipe, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, I18N],
   template: `
   <div class="cp" [class.min]="minimized">
     <header class="cp-head" (click)="minimized = !minimized">
@@ -37,18 +39,18 @@ export interface OpenChat {
         <span class="cp-name">{{ chat.name }}</span>
         @if (!blocked && presence.label(chat.otherId); as st) { <small class="cp-status">{{ st }}</small> }
       </span>
-      <button class="cp-hbtn" (click)="call('audio'); $event.stopPropagation()" [disabled]="calls.active() || blocked" title="Appel vocal" aria-label="Appel vocal">
+      <button class="cp-hbtn" (click)="call('audio'); $event.stopPropagation()" [disabled]="calls.active() || blocked" [title]="'Appel vocal' | t" [attr.aria-label]="'Appel vocal' | t">
         <app-icon name="phone" [size]="18" />
       </button>
-      <button class="cp-hbtn" (click)="call('video'); $event.stopPropagation()" [disabled]="calls.active() || blocked" title="Appel vidéo" aria-label="Appel vidéo">
+      <button class="cp-hbtn" (click)="call('video'); $event.stopPropagation()" [disabled]="calls.active() || blocked" [title]="'Appel vidéo' | t" [attr.aria-label]="'Appel vidéo' | t">
         <app-icon name="video" [size]="20" />
       </button>
-      <button class="cp-x" (click)="closed.emit(); $event.stopPropagation()" aria-label="Fermer">×</button>
+      <button class="cp-x" (click)="closed.emit(); $event.stopPropagation()" [attr.aria-label]="'Fermer' | t">×</button>
     </header>
 
     @if (!minimized) {
       <div class="cp-body" #scroll (scroll)="onScroll()">
-        @if (loadingOlder) { <div class="cp-older">Chargement…</div> }
+        @if (loadingOlder) { <div class="cp-older">{{ 'Chargement…' | t }}</div> }
         @for (m of messages; track m.id) {
           <div class="cp-row" [class.mine]="m.senderId === myId">
             <div class="cp-bubble" [class.img-only]="m.attachmentUrl && !m.body" [class.call]="attType(m) === 'call'">
@@ -63,37 +65,37 @@ export interface OpenChat {
                   }
                   @case ('post') { <app-post-link-card [postId]="m.attachmentUrl!" [compact]="true" /> }
                   @case ('job') { <app-job-link-card [jobId]="m.attachmentUrl!" [compact]="true" /> }
-                  @case ('location') { <a class="cp-loc" [href]="locLink(m.attachmentUrl!)" target="_blank" rel="noopener"><app-icon name="place" [size]="16" /> Position partagée</a> }
+                  @case ('location') { <a class="cp-loc" [href]="locLink(m.attachmentUrl!)" target="_blank" rel="noopener"><app-icon name="place" [size]="16" /> {{ 'Position partagée' | t }}</a> }
                   @case ('audio') { <app-voice-message [src]="m.attachmentUrl!" [mine]="m.senderId === myId"></app-voice-message> }
                   @case ('video') { <video class="cp-media" [src]="m.attachmentUrl" controls preload="metadata"></video> }
                   @default { <img class="cp-media" [src]="m.attachmentUrl" alt="" (click)="open(m.attachmentUrl!)" /> }
                 }
               }
-              @if (m.body && attType(m) !== 'call') { <span>{{ m.body }}</span> }
+              @if (m.body && attType(m) !== 'call') { <span dir="auto">{{ m.body }}</span> }
             </div>
           </div>
         }
       </div>
 
       @if (blocked) {
-        <footer class="cp-blocked">Vous ne pouvez plus répondre à cette conversation.</footer>
+        <footer class="cp-blocked">{{ 'Vous ne pouvez plus répondre à cette conversation.' | t }}</footer>
       } @else {
       <footer class="cp-foot">
         @if (recording) {
-          <button class="cp-tool danger" (click)="cancelRec()" title="Annuler" aria-label="Annuler l'enregistrement"><app-icon name="trash" [size]="20" /></button>
+          <button class="cp-tool danger" (click)="cancelRec()" [title]="'Annuler' | t" [attr.aria-label]="'Annuler l’enregistrement' | t"><app-icon name="trash" [size]="20" /></button>
           <div class="cp-rec"><span class="cp-dot"></span> {{ recLabel }}</div>
-          <button class="cp-send" (click)="stopAndSend()" title="Envoyer" aria-label="Envoyer"><app-icon name="send" [size]="20" /></button>
+          <button class="cp-send" (click)="stopAndSend()" [title]="'Envoyer' | t" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
         } @else {
-          <label class="cp-tool" title="Photo / Vidéo">
+          <label class="cp-tool" [title]="'Photo / Vidéo' | t">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 15.6L14.7 13 11 17.2l-2.6-2.6L5.4 19H5V5h14v13.6z"/><circle cx="8.5" cy="9" r="1.6"/></svg>
             <input type="file" accept="image/*,video/*" hidden (change)="onFile($event)" [disabled]="sending" />
           </label>
-          <button class="cp-tool" (click)="startRec()" title="Message vocal" [disabled]="sending">
+          <button class="cp-tool" (click)="startRec()" [title]="'Message vocal' | t" [disabled]="sending">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.92V21a1 1 0 0 0 2 0v-3.08A7 7 0 0 0 19 11z"/></svg>
           </button>
-          <input class="cp-input" [(ngModel)]="draft" (keyup.enter)="send()"
-                 [placeholder]="sending ? 'Envoi…' : 'Aa'" />
-          <button class="cp-send" (click)="send()" [disabled]="!draft.trim()" aria-label="Envoyer"><app-icon name="send" [size]="20" /></button>
+          <input class="cp-input" [(ngModel)]="draft" (keyup.enter)="send()" dir="auto"
+                 [placeholder]="sending ? ('Envoi…' | t) : 'Aa'" />
+          <button class="cp-send" (click)="send()" [disabled]="!draft.trim()" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
         }
       </footer>
       }
@@ -128,8 +130,8 @@ export interface OpenChat {
     .cp-hbtn:disabled { color: #BCC0C4; cursor: default; }
     .cp-bubble.call, .cp-row.mine .cp-bubble.call { background: #e4e6eb; color: #050505; padding: 0; }
     .cp-call {
-      display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border: none; background: none;
-      cursor: pointer; text-align: left; color: inherit; font: inherit;
+      display: flex; align-items: center; gap: 8px; padding-block: 8px; padding-inline: 8px 12px; border: none; background: none;
+      cursor: pointer; text-align: start; color: inherit; font: inherit;
     }
     .cp-call:disabled { cursor: default; }
     .cp-call-ic {
@@ -317,7 +319,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
 
   async startRec() {
     if (this.sending || this.recording) return;
-    if (!navigator.mediaDevices) { alert('Micro indisponible.'); return; }
+    if (!navigator.mediaDevices) { alert(t('Micro indisponible.')); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       this.recStream = stream;
@@ -329,7 +331,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
       this.recording = true;
       this.recSeconds = 0;
       this.recTimer = setInterval(() => this.recSeconds++, 1000);
-    } catch { alert('Micro indisponible ou refusé.'); }
+    } catch { alert(t('Micro indisponible ou refusé.')); }
   }
   cancelRec() {
     const mr = this.mediaRecorder;

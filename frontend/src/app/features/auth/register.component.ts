@@ -4,61 +4,64 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ReferenceService } from '../../core/services/reference.service';
 import { City, Trade } from '../../core/models/models';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, I18N],
   template: `
   <div class="reg-page">
     <a routerLink="/login" class="wordmark">sna3i</a>
 
     <form class="reg-card" (ngSubmit)="submit()">
       <header class="reg-head">
-        <h2>Créer un compte</h2>
-        <p>C'est rapide et facile.</p>
+        <h2>{{ 'Créer un compte' | t }}</h2>
+        <p>{{ 'C’est rapide et facile.' | t }}</p>
       </header>
 
       <div class="reg-body">
-        <input name="fullName" [(ngModel)]="fullName" placeholder="Nom complet" autocomplete="name" />
-        <input name="email" type="email" [(ngModel)]="email" placeholder="Adresse e-mail" autocomplete="email" />
-        <input name="phone" [(ngModel)]="phone" placeholder="Téléphone (optionnel)" autocomplete="tel" />
-        <input name="password" type="password" [(ngModel)]="password" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password" />
+        <input name="fullName" [(ngModel)]="fullName" [placeholder]="'Nom complet' | t" autocomplete="name" dir="auto" />
+        <input name="email" type="email" [(ngModel)]="email" [placeholder]="'Adresse e-mail' | t" autocomplete="email" />
+        <!-- Numéro de téléphone : toujours de gauche à droite (classe globale .ltr, active en arabe seulement). -->
+        <input name="phone" class="ltr" [(ngModel)]="phone" [placeholder]="'Téléphone (optionnel)' | t" autocomplete="tel" />
+        <input name="password" type="password" [(ngModel)]="password" [placeholder]="'Nouveau mot de passe (6 caractères min.)' | t" autocomplete="new-password" />
 
-        <div class="reg-label">Ville</div>
+        <div class="reg-label">{{ 'Ville' | t }}</div>
         <select name="city" [(ngModel)]="cityId">
-          <option [ngValue]="null">Choisir votre ville</option>
-          @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+          <option [ngValue]="null">{{ 'Choisir votre ville' | t }}</option>
+          @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
         </select>
 
-        <div class="reg-label">Je suis</div>
+        <div class="reg-label">{{ 'Je suis' | t }}</div>
         <div class="role-row">
           <label class="role-box" [class.on]="isClient">
-            <span>Client</span>
+            <span>{{ 'Client' | t }}</span>
             <input type="checkbox" name="isClient" [(ngModel)]="isClient" />
           </label>
           <label class="role-box" [class.on]="isArtisan">
-            <span>Artisan</span>
+            <span>{{ 'Artisan' | t }}</span>
             <input type="checkbox" name="isArtisan" [(ngModel)]="isArtisan" />
           </label>
         </div>
 
         @if (isArtisan) {
-          <div class="reg-label">Mes métiers</div>
+          <div class="reg-label">{{ 'Mes métiers' | t }}</div>
           <div class="chip-row">
-            @for (t of trades; track t.id) {
-              <button type="button" class="chip" [class.active]="tradeIds.includes(t.id)" (click)="toggleTrade(t.id)">{{ t.name }}</button>
+            @for (tr of trades; track tr.id) {
+              <button type="button" class="chip" [class.active]="tradeIds.includes(tr.id)" (click)="toggleTrade(tr.id)">{{ tr.name | t }}</button>
             }
           </div>
         }
 
-        <p class="legal">En cliquant sur S'inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de Sna3i.</p>
+        <p class="legal">{{ 'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de Sna3i.' | t }}</p>
 
         @if (error) { <div class="error">{{ error }}</div> }
         <button type="submit" class="btn btn-green signup" [disabled]="loading">
-          {{ loading ? 'Création…' : "S'inscrire" }}
+          {{ (loading ? 'Création…' : 'S’inscrire') | t }}
         </button>
-        <a routerLink="/login" class="have-account">Vous avez déjà un compte ?</a>
+        <a routerLink="/login" class="have-account">{{ 'Vous avez déjà un compte ?' | t }}</a>
       </div>
     </form>
   </div>
@@ -104,7 +107,7 @@ export class RegisterComponent implements OnInit {
   constructor(private auth: AuthService, private ref: ReferenceService, private router: Router) {}
   ngOnInit() {
     this.ref.cities$.subscribe(c => this.cities = c);
-    this.ref.trades$.subscribe(t => this.trades = t);
+    this.ref.trades$.subscribe(list => this.trades = list);
   }
   toggleTrade(id: number) {
     this.tradeIds = this.tradeIds.includes(id) ? this.tradeIds.filter(x => x !== id) : [...this.tradeIds, id];
@@ -114,7 +117,7 @@ export class RegisterComponent implements OnInit {
     const roles: string[] = [];
     if (this.isClient) roles.push('Client');
     if (this.isArtisan) roles.push('Artisan');
-    if (!roles.length) { this.error = 'Choisissez au moins un rôle.'; return; }
+    if (!roles.length) { this.error = t('Choisissez au moins un rôle.'); return; }
     this.loading = true;
     this.auth.register({
       email: this.email, phone: this.phone || null, password: this.password,
@@ -123,7 +126,9 @@ export class RegisterComponent implements OnInit {
     }).subscribe({
       next: () => this.router.navigate(['/feed']),
       error: (e) => {
-        this.error = Array.isArray(e?.error) ? e.error.join(' ') : (typeof e?.error === 'string' ? e.error : 'Échec de l’inscription.');
+        // Messages de l'API (en français) traduits s'ils figurent dans le dictionnaire (i18n/*/api.ts).
+        this.error = Array.isArray(e?.error) ? e.error.map((m: string) => t(m)).join(' ')
+          : (typeof e?.error === 'string' ? t(e.error) : t('Échec de l’inscription.'));
         this.loading = false;
       }
     });

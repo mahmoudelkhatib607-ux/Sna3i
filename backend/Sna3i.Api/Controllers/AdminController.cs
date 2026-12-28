@@ -81,7 +81,7 @@ public class AdminController : ControllerBase
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.Status, DocumentStatus.Rejected)
                 .SetProperty(d => d.ReviewNote, note).SetProperty(d => d.ReviewedAt, now));
         await _notify.PushAsync(id, NotificationType.Verification,
-            "Vérification refusée", note + " Vous pouvez déposer de nouvelles pièces.", "/verification");
+            "Vérification refusée", Loc.T("{0} Vous pouvez déposer de nouvelles pièces.", Loc.T(note)), "/verification");
         return NoContent();
     }
 

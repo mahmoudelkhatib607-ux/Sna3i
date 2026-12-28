@@ -48,23 +48,26 @@ public class AppointmentReminderService : BackgroundService
         foreach (var a in due)
         {
             var soon = a.StartAt <= now.AddHours(1);
-            var when = TunisTime.Relative(a.StartAt);
-            var title = soon ? "Rendez-vous dans moins d'une heure" : "Rappel de rendez-vous";
+            var when = Loc.RelativeDate(a.StartAt);
+            LocText title = soon ? "Rendez-vous dans moins d'une heure" : "Rappel de rendez-vous";
             await notify.PushAsync(a.ClientId, NotificationType.Appointment, title,
-                $"Avec {a.Artisan.FullName}, {when}.", "/agenda");
+                Loc.T("Avec {0}, {1}.", a.Artisan.FullName, when), "/agenda");
             await notify.PushAsync(a.ArtisanId, NotificationType.Appointment, title,
-                $"Avec {a.Client.FullName}, {when}{(string.IsNullOrWhiteSpace(a.Address) ? "" : " — " + a.Address)}.", "/agenda");
+                string.IsNullOrWhiteSpace(a.Address)
+                    ? Loc.T("Avec {0}, {1}.", a.Client.FullName, when)
+                    : Loc.T("Avec {0}, {1} — {2}.", a.Client.FullName, when, a.Address), "/agenda");
 
             if (!soon)
             {
                 foreach (var (user, other) in new[] { (a.Client, a.Artisan), (a.Artisan, a.Client) })
                 {
                     if (string.IsNullOrEmpty(user.Email)) continue;
+                    var whenFr = TunisTime.Relative(a.StartAt); // e-mails en français
                     try
                     {
-                        await mail.SendAsync(user.Email, "Rappel : rendez-vous " + when,
+                        await mail.SendAsync(user.Email, "Rappel : rendez-vous " + whenFr,
                             $"<p>Bonjour {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
-                            $"<p>Rappel : vous avez rendez-vous avec <b>{System.Net.WebUtility.HtmlEncode(other.FullName)}</b> {when}.</p>" +
+                            $"<p>Rappel : vous avez rendez-vous avec <b>{System.Net.WebUtility.HtmlEncode(other.FullName)}</b> {whenFr}.</p>" +
                             (string.IsNullOrWhiteSpace(a.Address) ? "" : $"<p>Adresse : {System.Net.WebUtility.HtmlEncode(a.Address)}</p>") +
                             "<p>— L'équipe Sna3i</p>");
                     }

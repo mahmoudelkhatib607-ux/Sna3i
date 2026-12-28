@@ -6,6 +6,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { plainMentions } from '../../shared/rich-text.component';
 import { POST_BACKGROUNDS } from './post-card.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Cache partagé : une publication envoyée plusieurs fois n'est chargée qu'une fois. */
 const CACHE = new Map<string, Promise<Post | null>>();
@@ -15,7 +16,7 @@ const VIDEO_RE = /\.(mp4|mov|m4v|webm)(\?.*)?$/i;
 @Component({
   selector: 'app-post-link-card',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, IconComponent],
+  imports: [RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
     <a class="plc" [routerLink]="['/publications', postId]" [class.compact]="compact">
       @if (post; as p) {
@@ -27,17 +28,17 @@ const VIDEO_RE = /\.(mp4|mov|m4v|webm)(\?.*)?$/i;
             <div class="plc-media"><img [src]="media[0]" alt="" loading="lazy" /></div>
           }
         } @else if (p.background) {
-          <div class="plc-bg" [style.background]="bg(p.background)">{{ text(p) }}</div>
+          <div class="plc-bg" dir="auto" [style.background]="bg(p.background)">{{ text(p) }}</div>
         }
         <div class="plc-meta">
           <div class="plc-author"><app-avatar [name]="p.authorName" [src]="p.authorAvatarUrl" [size]="20" /> <strong>{{ p.authorName }}</strong></div>
-          @if (!p.background || media.length) { <div class="plc-text">{{ text(p) || 'Voir la publication' }}</div> }
-          <div class="plc-sub">{{ p.trade }} · {{ p.city }}</div>
+          @if (!p.background || media.length) { <div class="plc-text" dir="auto">{{ text(p) || ('Voir la publication' | t) }}</div> }
+          <div class="plc-sub">{{ p.trade | t }} · {{ p.city | t }}</div>
         </div>
       } @else if (missing) {
-        <div class="plc-missing"><app-icon name="eyeOff" [size]="18" /> Cette publication n’est plus disponible.</div>
+        <div class="plc-missing"><app-icon name="eyeOff" [size]="18" /> {{ 'Cette publication n’est plus disponible.' | t }}</div>
       } @else {
-        <div class="plc-missing">Chargement…</div>
+        <div class="plc-missing">{{ 'Chargement…' | t }}</div>
       }
     </a>
   `,

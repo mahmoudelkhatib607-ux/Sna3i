@@ -20,6 +20,8 @@ import { QuoteCardComponent } from './quote-card.component';
 import { QuoteBuilderComponent } from './quote-builder.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
 import { StaticMapComponent } from '../../shared/static-map.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** Taille d'une page d'historique. */
 const PAGE = 50;
@@ -28,15 +30,15 @@ const PAGE = 50;
   selector: 'app-messages',
   standalone: true,
   imports: [FormsModule, DatePipe, RouterLink, VoiceMessageComponent, IconComponent, AvatarComponent, PostLinkCardComponent,
-    QuoteCardComponent, QuoteBuilderComponent, JobLinkCardComponent, StaticMapComponent],
+    QuoteCardComponent, QuoteBuilderComponent, JobLinkCardComponent, StaticMapComponent, I18N],
   template: `
   <div class="messenger">
     <aside class="m-list">
       <div class="m-list-head">
-        <h2>Discussions</h2>
+        <h2>{{ 'Discussions' | t }}</h2>
         <div class="m-search">
           <app-icon name="search" [size]="16" />
-          <input class="pill-input" [(ngModel)]="convFilter" placeholder="Rechercher dans les messages" />
+          <input class="pill-input" [(ngModel)]="convFilter" [placeholder]="'Rechercher dans les messages' | t" dir="auto" />
         </div>
       </div>
       <div class="m-list-scroll">
@@ -47,7 +49,7 @@ const PAGE = 50;
             <div class="m-conv-body">
               <div class="m-conv-name" [class.unread]="c.unreadCount>0">{{ c.otherUserName }}</div>
               <div class="m-preview" [class.unread]="c.unreadCount>0">
-                <span class="m-preview-text">{{ c.lastMessage || 'Nouvelle conversation' }}</span>
+                <span class="m-preview-text" dir="auto">{{ preview(c.lastMessage) }}</span>
                 <span class="m-time">· {{ c.lastMessageAt | date:'HH:mm' }}</span>
               </div>
             </div>
@@ -57,7 +59,7 @@ const PAGE = 50;
         @if (!filteredConversations.length) {
           <div class="m-list-empty">
             <app-icon name="chat" [size]="36" />
-            <p>{{ convFilter ? 'Aucune discussion trouvée' : 'Aucune discussion pour le moment' }}</p>
+            <p>{{ (convFilter ? 'Aucune discussion trouvée' : 'Aucune discussion pour le moment') | t }}</p>
           </div>
         }
       </div>
@@ -67,33 +69,33 @@ const PAGE = 50;
       @if (!activeId) {
         <div class="m-empty">
           <div class="m-empty-icon"><app-icon name="chat" [size]="48" /></div>
-          <h3>Vos messages</h3>
-          <p class="muted">Sélectionnez une discussion ou contactez un artisan depuis son profil.</p>
+          <h3>{{ 'Vos messages' | t }}</h3>
+          <p class="muted">{{ 'Sélectionnez une discussion ou contactez un artisan depuis son profil.' | t }}</p>
         </div>
       } @else {
         <header class="m-thread-head">
           <app-avatar [name]="activeName" [src]="activeAvatar" [size]="40" [online]="!activeBlocked && presence.isOnline(activeOtherId)" />
           <div class="m-thread-id">
             <strong>{{ activeName }}</strong>
-            <span class="small" [style.color]="typing ? 'var(--blue)' : 'var(--muted)'">{{ typing ? 'écrit…' : (activeBlocked ? '' : presence.label(activeOtherId)) }}</span>
+            <span class="small" [style.color]="typing ? 'var(--blue)' : 'var(--muted)'">{{ typing ? ('écrit…' | t) : (activeBlocked ? '' : presence.label(activeOtherId)) }}</span>
           </div>
           <div class="m-head-actions" (click)="$event.stopPropagation()">
-            <button class="m-head-btn" (click)="startCall('audio')" [disabled]="calls.active() || activeBlocked" data-tip="Appel vocal" aria-label="Lancer un appel vocal">
+            <button class="m-head-btn" (click)="startCall('audio')" [disabled]="calls.active() || activeBlocked" [attr.data-tip]="'Appel vocal' | t" [attr.aria-label]="'Lancer un appel vocal' | t">
               <app-icon name="phone" [size]="22" />
             </button>
-            <button class="m-head-btn" (click)="startCall('video')" [disabled]="calls.active() || activeBlocked" data-tip="Appel vidéo" aria-label="Lancer un appel vidéo">
+            <button class="m-head-btn" (click)="startCall('video')" [disabled]="calls.active() || activeBlocked" [attr.data-tip]="'Appel vidéo' | t" [attr.aria-label]="'Lancer un appel vidéo' | t">
               <app-icon name="video" [size]="24" />
             </button>
-            <button class="m-head-btn" (click)="threadMenu = !threadMenu" data-tip="Plus d'options" aria-label="Plus d'options">
+            <button class="m-head-btn" (click)="threadMenu = !threadMenu" [attr.data-tip]="'Plus d’options' | t" [attr.aria-label]="'Plus d’options' | t">
               <app-icon name="more" [size]="22" />
             </button>
             @if (threadMenu) {
               <div class="menu-pop m-thread-menu">
-                <button class="menu-item" (click)="reportUser()"><app-icon name="flag" [size]="20" /> Signaler {{ activeName }}</button>
+                <button class="menu-item" (click)="reportUser()"><app-icon name="flag" [size]="20" /> {{ 'Signaler {name}' | t: { name: activeName } }}</button>
                 @if (!activeBlocked) {
-                  <button class="menu-item" (click)="blockUser()"><app-icon name="block" [size]="20" /> Bloquer {{ activeName }}</button>
+                  <button class="menu-item" (click)="blockUser()"><app-icon name="block" [size]="20" /> {{ 'Bloquer {name}' | t: { name: activeName } }}</button>
                 } @else {
-                  <a class="menu-item" routerLink="/parametres/blocages"><app-icon name="block" [size]="20" /> Personnes bloquées</a>
+                  <a class="menu-item" routerLink="/parametres/blocages"><app-icon name="block" [size]="20" /> {{ 'Personnes bloquées' | t }}</a>
                 }
               </div>
             }
@@ -108,7 +110,7 @@ const PAGE = 50;
             <div class="m-start">
               <app-avatar [name]="activeName" [src]="activeAvatar" [size]="64" />
               <strong>{{ activeName }}</strong>
-              <span class="muted small">Début de votre conversation sur Sna3i</span>
+              <span class="muted small">{{ 'Début de votre conversation sur Sna3i' | t }}</span>
             </div>
           }
           @for (item of timeline; track item.key) {
@@ -120,7 +122,7 @@ const PAGE = 50;
                       @case ('call') {
                         @let ci = callInfo(item.msg!);
                         <button class="m-call" [class.missed]="ci.missedForMe" (click)="startCall(ci.kind)" [disabled]="calls.active()"
-                                [attr.aria-label]="ci.title + ' — rappeler'">
+                                [attr.aria-label]="'{title} — rappeler' | t: { title: ci.title }">
                           <span class="m-call-ic"><app-icon [name]="ci.kind === 'video' ? 'video' : 'phone'" [size]="20" /></span>
                           <span class="m-call-txt"><strong>{{ ci.title }}</strong><small>{{ ci.sub }}</small></span>
                         </button>
@@ -140,11 +142,11 @@ const PAGE = 50;
                       @case ('location') {
                         <div class="m-loc">
                           <a class="m-loc-map" [href]="locLink(item.msg!.attachmentUrl!)" target="_blank" rel="noopener"
-                             aria-label="Ouvrir la position sur OpenStreetMap">
+                             [attr.aria-label]="'Ouvrir la position sur OpenStreetMap' | t">
                             <app-static-map [coords]="item.msg!.attachmentUrl!" />
                           </a>
                           <a class="m-loc-link" [href]="locLink(item.msg!.attachmentUrl!)" target="_blank" rel="noopener">
-                            <app-icon name="place" [size]="16" /> Voir la position
+                            <app-icon name="place" [size]="16" /> {{ 'Voir la position' | t }}
                           </a>
                         </div>
                       }
@@ -154,7 +156,7 @@ const PAGE = 50;
                       }
                     }
                   }
-                  @if (item.msg!.body && attType(item.msg!) !== 'call') { <span class="m-text">{{ item.msg!.body }}</span> }
+                  @if (item.msg!.body && attType(item.msg!) !== 'call') { <span class="m-text" dir="auto">{{ item.msg!.body }}</span> }
                   <span class="m-bubble-time">{{ item.msg!.sentAt | date:'HH:mm' }}</span>
                 </div>
               </div>
@@ -171,41 +173,41 @@ const PAGE = 50;
 
         @if (activeBlocked) {
           <footer class="m-blocked">
-            <strong>Vous ne pouvez pas répondre à cette conversation.</strong>
-            <span class="muted small">L’un de vous a bloqué l’autre. Les messages et les appels sont désactivés.</span>
-            <a routerLink="/parametres/blocages" class="small">Gérer les personnes bloquées</a>
+            <strong>{{ 'Vous ne pouvez pas répondre à cette conversation.' | t }}</strong>
+            <span class="muted small">{{ 'L’un de vous a bloqué l’autre. Les messages et les appels sont désactivés.' | t }}</span>
+            <a routerLink="/parametres/blocages" class="small">{{ 'Gérer les personnes bloquées' | t }}</a>
           </footer>
         } @else {
         <footer class="m-composer">
           @if (recording) {
-            <button class="m-tool m-rec-cancel" (click)="cancelRecording()" title="Annuler"><app-icon name="close" [size]="22" /></button>
-            <div class="m-rec-bar"><span class="m-rec-dot"></span> Enregistrement… {{ recLabel }}</div>
-            <button class="m-send" (click)="stopAndSend()" title="Envoyer"><app-icon name="send" [size]="20" /></button>
+            <button class="m-tool m-rec-cancel" (click)="cancelRecording()" [title]="'Annuler' | t"><app-icon name="close" [size]="22" /></button>
+            <div class="m-rec-bar"><span class="m-rec-dot"></span> {{ 'Enregistrement… {time}' | t: { time: recLabel } }}</div>
+            <button class="m-send" (click)="stopAndSend()" [title]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
           } @else {
             @if (isArtisan && !composingQuote) {
-              <button class="m-tool m-quotebtn" (click)="composingQuote=true" title="Créer un devis"><app-icon name="quote" [size]="22" /></button>
+              <button class="m-tool m-quotebtn" (click)="composingQuote=true" [title]="'Créer un devis' | t"><app-icon name="quote" [size]="22" /></button>
             }
-            <label class="m-tool m-photo" title="Envoyer une image ou une vidéo" [class.disabled]="sendingImage">
+            <label class="m-tool m-photo" [title]="'Envoyer une image ou une vidéo' | t" [class.disabled]="sendingImage">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 15.6L14.7 13 11 17.2l-2.6-2.6L5.4 19H5V5h14v13.6z"/>
                 <circle cx="8.5" cy="9" r="1.6"/>
               </svg>
               <input type="file" accept="image/*,video/*" hidden (change)="onImageSelected($event)" [disabled]="sendingImage" />
             </label>
-            <button class="m-tool m-mic" (click)="startRecording()" title="Message vocal" [class.disabled]="sendingImage">
+            <button class="m-tool m-mic" (click)="startRecording()" [title]="'Message vocal' | t" [class.disabled]="sendingImage">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
                 <path d="M19 11a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.92V21a1 1 0 0 0 2 0v-3.08A7 7 0 0 0 19 11z"/>
               </svg>
             </button>
-            <button class="m-tool m-locbtn" (click)="shareLocation()" title="Partager ma position" [class.disabled]="sendingImage">
+            <button class="m-tool m-locbtn" (click)="shareLocation()" [title]="'Partager ma position' | t" [class.disabled]="sendingImage">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
               </svg>
             </button>
-            <input [(ngModel)]="draft" (ngModelChange)="onTyping()" (keyup.enter)="send()"
-                   [placeholder]="sendingImage ? 'Envoi du média…' : 'Aa'" />
-            <button class="m-send" (click)="send()" [disabled]="!draft.trim()" aria-label="Envoyer"><app-icon name="send" [size]="20" /></button>
+            <input [(ngModel)]="draft" (ngModelChange)="onTyping()" (keyup.enter)="send()" dir="auto"
+                   [placeholder]="sendingImage ? ('Envoi du média…' | t) : 'Aa'" />
+            <button class="m-send" (click)="send()" [disabled]="!draft.trim()" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
           }
         </footer>
         }
@@ -215,7 +217,7 @@ const PAGE = 50;
 
   @if (lightboxUrl) {
     <div class="m-lightbox" (click)="lightboxUrl=null">
-      <button class="m-lb-close" (click)="lightboxUrl=null" aria-label="Fermer">×</button>
+      <button class="m-lb-close" (click)="lightboxUrl=null" [attr.aria-label]="'Fermer' | t">×</button>
       <img [src]="lightboxUrl" alt="" (click)="$event.stopPropagation()" />
     </div>
   }
@@ -225,11 +227,11 @@ const PAGE = 50;
       display: grid; grid-template-columns: 360px 1fr;
       height: calc(100vh - var(--topbar-h)); background: #fff;
     }
-    .m-list { border-right: 1px solid var(--line-soft); background: #fff; display: flex; flex-direction: column; min-height: 0; }
+    .m-list { border-inline-end: 1px solid var(--line-soft); background: #fff; display: flex; flex-direction: column; min-height: 0; }
     .m-list-head { padding: 12px 16px 8px; }
     .m-list-head h2 { margin: 0 0 12px; font-size: 24px; font-weight: 700; }
-    .m-search { display: flex; align-items: center; gap: 6px; padding-left: 12px; background: var(--bg); border-radius: 20px; color: var(--placeholder); }
-    .m-search input { padding-left: 0; }
+    .m-search { display: flex; align-items: center; gap: 6px; padding-inline-start: 12px; background: var(--bg); border-radius: 20px; color: var(--placeholder); }
+    .m-search input { padding-inline-start: 0; }
     .m-list-scroll { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
     .m-list-empty { text-align: center; color: var(--muted); padding: 32px 16px; }
     .m-list-empty p { margin: 8px 0 0; font-weight: 600; }
@@ -263,8 +265,8 @@ const PAGE = 50;
     /* Journal d'appel */
     .m-bubble.call, .m-row.mine .m-bubble.call { background: #E4E6EB; color: var(--ink); padding: 0; }
     .m-call {
-      display: flex; align-items: center; gap: 10px; padding: 10px 14px 4px 10px; border: none; background: none;
-      cursor: pointer; text-align: left; color: inherit; font: inherit; min-width: 190px;
+      display: flex; align-items: center; gap: 10px; padding-block: 10px 4px; padding-inline: 10px 14px; border: none; background: none;
+      cursor: pointer; text-align: start; color: inherit; font: inherit; min-width: 190px;
     }
     .m-call:disabled { cursor: default; }
     .m-call-ic {
@@ -294,7 +296,7 @@ const PAGE = 50;
     .m-start strong { font-size: 17px; margin-top: 6px; }
     .m-blocked { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border-top: 1px solid var(--line-soft); text-align: center; }
     .m-head-actions { position: relative; }
-    .m-thread-menu { right: 0; top: 44px; min-width: 260px; z-index: 30; }
+    .m-thread-menu { inset-inline-end: 0; top: 44px; min-width: 260px; z-index: 30; }
     .m-thread-menu .menu-item app-icon { color: var(--ink); }
     .m-row { display: flex; }
     .m-row.mine { justify-content: flex-end; }
@@ -305,7 +307,7 @@ const PAGE = 50;
     }
     .m-row.mine .m-bubble { background: #0A7CFF; color: #fff; }
     .m-bubble-time {
-      display: block; font-size: 11px; opacity: .65; margin-top: 2px; text-align: right;
+      display: block; font-size: 11px; opacity: .65; margin-top: 2px; text-align: end;
     }
     .m-text { display: block; }
     .m-img {
@@ -323,7 +325,7 @@ const PAGE = 50;
     }
     .m-lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: 8px; }
     .m-lb-close {
-      position: absolute; top: 16px; right: 20px; background: rgba(255,255,255,.15); border: none;
+      position: absolute; top: 16px; inset-inline-end: 20px; background: rgba(255,255,255,.15); border: none;
       color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; cursor: pointer;
     }
     .m-composer {
@@ -439,6 +441,23 @@ export class MessagesComponent implements OnInit, OnDestroy {
   /** Lecture d'un message « appel » : AttachmentUrl = "{audio|video}|{secondes|missed}". */
   callInfo(m: Message) {
     return describeCall(m, this.myId);
+  }
+
+  /**
+   * Aperçu du dernier message dans la liste. Les aperçus de pièces jointes générés par le serveur
+   * (« 🎤 Message vocal »…) sont traduits ; le texte écrit par les utilisateurs ne l'est jamais.
+   */
+  preview(last: string | null | undefined): string {
+    if (!last) return t('Nouvelle conversation');
+    switch (last) {
+      case '🎤 Message vocal': return t('🎤 Message vocal');
+      case '🎬 Vidéo': return t('🎬 Vidéo');
+      case '📍 Position': return t('📍 Position');
+      case '🔗 Publication partagée': return t('🔗 Publication partagée');
+      case '📋 Demande de travaux': return t('📋 Demande de travaux');
+      case '📷 Photo': return t('📷 Photo');
+      default: return last;
+    }
   }
 
   /** Discussions filtrées par la recherche de la colonne gauche. */
@@ -674,7 +693,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
   shareLocation() {
     if (!this.activeId || this.sendingImage) return;
-    if (!navigator.geolocation) { alert('Géolocalisation non supportée par ce navigateur.'); return; }
+    if (!navigator.geolocation) { alert(t('Géolocalisation non supportée par ce navigateur.')); return; }
     const convId = this.activeId;
     this.sendingImage = true;
     navigator.geolocation.getCurrentPosition(
@@ -689,7 +708,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
           error: () => this.sendingImage = false
         });
       },
-      () => { this.sendingImage = false; alert('Position indisponible ou autorisation refusée.'); },
+      () => { this.sendingImage = false; alert(t('Position indisponible ou autorisation refusée.')); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
@@ -714,7 +733,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       this.recSeconds = 0;
       this.recTimer = setInterval(() => this.recSeconds++, 1000);
     } catch {
-      alert('Micro indisponible ou autorisation refusée.');
+      alert(t('Micro indisponible ou autorisation refusée.'));
     }
   }
 

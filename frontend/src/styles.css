@@ -123,7 +123,7 @@ input:focus, select:focus, textarea:focus {
 }
 input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--blue); }
 select {
-  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px;
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23606770'%3E%3Cpath d='M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 8px center; background-size: 20px;
 }
@@ -156,7 +156,7 @@ textarea { resize: vertical; min-height: 72px; }
 .verified-badge {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 14px; height: 14px; border-radius: 50%; background: var(--blue); color: #fff;
-  vertical-align: -2px; margin-left: 4px;
+  vertical-align: -2px; margin-inline-start: 4px;
 }
 
 /* Avatar historique (initiales) — conservé pour les écrans non migrés */
@@ -175,7 +175,7 @@ textarea { resize: vertical; min-height: 72px; }
   display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px;
   border-radius: 8px; color: var(--ink); font-weight: 500; font-size: 15px;
   cursor: pointer; text-decoration: none !important; border: none; background: none;
-  width: 100%; text-align: left;
+  width: 100%; text-align: start;
 }
 .side-item:hover { background: var(--hover-bg); }
 .side-item.active { background: var(--blue-soft); }
@@ -203,7 +203,7 @@ textarea { resize: vertical; min-height: 72px; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .menu-item {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px;
-  border: none; background: none; border-radius: 6px; cursor: pointer; text-align: left;
+  border: none; background: none; border-radius: 6px; cursor: pointer; text-align: start;
   color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none !important;
 }
 .menu-item:hover { background: var(--hover); }
@@ -246,7 +246,7 @@ textarea { resize: vertical; min-height: 72px; }
 .action-btn:disabled { cursor: default; }
 
 /* Commentaires */
-.comments-box { padding: 4px 16px 12px; border-top: 1px solid var(--line); margin: 0 16px; padding-left: 0; padding-right: 0; }
+.comments-box { padding: 4px 16px 12px; border-top: 1px solid var(--line); margin: 0 16px; padding-inline: 0; }
 .comment { display: flex; gap: 6px; margin: 8px 0; align-items: flex-start; }
 .comment-main { min-width: 0; }
 .comment-bubble {
@@ -274,7 +274,7 @@ textarea { resize: vertical; min-height: 72px; }
 .modal-head { position: relative; text-align: center; padding: 16px 56px; border-bottom: 1px solid var(--line-soft); }
 .modal-head h3 { margin: 0; font-size: 20px; font-weight: 700; }
 .modal-close {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%);
   width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--btn-gray);
   color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
@@ -287,3 +287,24 @@ textarea { resize: vertical; min-height: 72px; }
   display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
 }
 .empty-state h3 { margin: 0 0 4px; font-size: 20px; color: var(--ink); }
+
+/* =====================================================================
+   Arabe et derja : lecture de droite à gauche (html[dir=rtl])
+   Les composants utilisent les propriétés logiques (margin-inline-start, inset-inline-end,
+   text-align: start…) qui s'inversent d'elles-mêmes ; seuls les cas ci-dessous demandent une règle.
+   ===================================================================== */
+html[dir=rtl] body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Naskh Arabic', Arial, sans-serif;
+  line-height: 1.45;
+}
+/* Flèche du menu déroulant de l'autre côté. */
+html[dir=rtl] select { background-position: left 8px center; }
+/* Icônes qui indiquent un sens (retour, suivant, envoyer…) : retournées en miroir. */
+html[dir=rtl] .rtl-flip { transform: scaleX(-1); }
+/* Numéros de téléphone, e-mails, liens : toujours de gauche à droite. */
+html[dir=rtl] input[type=tel], html[dir=rtl] input[type=email], html[dir=rtl] input[type=url],
+html[dir=rtl] input[type=password], html[dir=rtl] .ltr { direction: ltr; text-align: end; }
+
+/* Champ en dir="auto" encore vide : le texte indicatif suit le sens de la page (sinon Chrome l'affiche de gauche à droite). */
+html[dir=rtl] input[dir=auto]:placeholder-shown,
+html[dir=rtl] textarea[dir=auto]:placeholder-shown { direction: rtl; }

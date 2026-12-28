@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Sna3i.Api.Data;
@@ -7,6 +8,7 @@ using Sna3i.Api.Dtos;
 using Sna3i.Api.Enums;
 using Sna3i.Api.Models;
 using Sna3i.Api.Services;
+using Sna3i.Api.Services.Push;
 
 namespace Sna3i.Api.Hubs;
 
@@ -18,15 +20,22 @@ public class ChatHub : Hub
     private readonly NotificationService _notify;
     private readonly PresenceTracker _presence;
     private readonly IServiceScopeFactory _scopes;
+    private readonly PushQueue _push;
+    private readonly ITimeLimitedDataProtector _declineTokens;
+
+    /// <summary>Jetons « refuser l'appel » des notifications push (valables 2 min).</summary>
+    public const string DeclinePurpose = "Sna3i.CallDecline";
 
     public ChatHub(AppDbContext db, CallRegistry calls, NotificationService notify,
-        PresenceTracker presence, IServiceScopeFactory scopes)
+        PresenceTracker presence, IServiceScopeFactory scopes, PushQueue push, IDataProtectionProvider protection)
     {
         _db = db;
         _calls = calls;
         _notify = notify;
         _presence = presence;
         _scopes = scopes;
+        _push = push;
+        _declineTokens = protection.CreateProtector(DeclinePurpose).ToTimeLimitedDataProtector();
     }
 
     public override async Task OnConnectedAsync()
@@ -38,6 +47,10 @@ public class ChatHub : Hub
             await Groups.AddToGroupAsync(Context.ConnectionId, userId);
             if (_presence.Connect(Context.ConnectionId, me))
                 await BroadcastPresenceAsync(_db, Clients, me, true, null);
+
+            // Appli ouverte depuis la notification d'un appel : l'appel sonne encore, on le présente.
+            var ringing = _calls.RingingFor(me);
+            if (ringing is not null) await Clients.Caller.SendAsync("IncomingCall", IncomingPayload(ringing));
         }
         await base.OnConnectedAsync();
     }
@@ -127,7 +140,9 @@ public class ChatHub : Hub
 
         if (await SocialRules.IsBlockedEitherWayAsync(_db, me, other)) return "forbidden";
         if (_calls.IsBusy(me)) return "self-busy";
-        if (!_presence.IsOnline(other))
+        // Hors ligne mais abonné aux notifications push : on le fait sonner sur son téléphone.
+        var canPush = await _db.WebPushSubscriptions.AnyAsync(s => s.UserId == other);
+        if (!_presence.IsOnline(other) && !canPush)
         {
             await LogCallAsync(conversationId, me, other, kind, null);
             return "offline";
@@ -138,29 +153,66 @@ public class ChatHub : Hub
             return "busy";
         }
 
+        var caller = await _db.Users.FindAsync(me);
         var call = new CallRegistry.Call
         {
             ConversationId = conversationId,
             Kind = kind,
             CallerId = me,
             CalleeId = other,
-            CallerConnection = Context.ConnectionId
+            CallerConnection = Context.ConnectionId,
+            CallerName = caller?.FullName ?? "",
+            CallerAvatarUrl = caller?.AvatarUrl
         };
         if (!_calls.TryStart(call)) return "self-busy";
 
-        var caller = await _db.Users.FindAsync(me);
-        // Tous les onglets ouverts de l'appelé sonnent.
-        await Clients.Group(other.ToString()).SendAsync("IncomingCall", new
-        {
-            conversationId,
-            kind,
-            callerId = me,
-            callerName = caller?.FullName ?? "",
-            callerAvatarUrl = caller?.AvatarUrl,
-            callerConnectionId = Context.ConnectionId
-        });
+        // Tous les onglets ouverts de l'appelé sonnent…
+        await Clients.Group(other.ToString()).SendAsync("IncomingCall", IncomingPayload(call));
+        // … et ses appareils abonnés (appli fermée ou en arrière-plan) affichent l'appel entrant.
+        if (canPush) RingByPush(call);
         return "ringing";
     }
+
+    private static object IncomingPayload(CallRegistry.Call c) => new
+    {
+        conversationId = c.ConversationId,
+        kind = c.Kind,
+        callerId = c.CallerId,
+        callerName = c.CallerName,
+        callerAvatarUrl = c.CallerAvatarUrl,
+        callerConnectionId = c.CallerConnection
+    };
+
+    /// <summary>Notification push « appel entrant » avec les boutons Répondre / Refuser.</summary>
+    private void RingByPush(CallRegistry.Call call)
+    {
+        var token = _declineTokens.Protect($"{call.CallerConnection}|{call.CalleeId}", TimeSpan.FromMinutes(2));
+        var req = Context.GetHttpContext()?.Request;
+        var api = req is null ? "" : $"{req.Scheme}://{req.Host}";
+        _push.Enqueue(new PushJob(call.CalleeId, lang => new PushPayload
+        {
+            Type = "call",
+            Title = call.CallerName,
+            Body = Loc.T(call.Kind == "video" ? "Appel vidéo entrant…" : "Appel vocal entrant…").Render(lang),
+            Url = $"/messages/{call.ConversationId}?appel=1",
+            Tag = $"call-{call.ConversationId}",
+            RequireInteraction = true,
+            Actions = [new PushAction("answer", Loc.T("Répondre").Render(lang)), new PushAction("decline", Loc.T("Refuser").Render(lang))],
+            DeclineUrl = $"{api}/calls/decline?token={Uri.EscapeDataString(token)}"
+        }, TtlSeconds: 40, Urgency: "high", Topic: "call"));
+    }
+
+    /// <summary>L'appel a été pris ou refusé : les autres appareils arrêtent d'afficher la sonnerie.</summary>
+    /// Titre et texte servent au service worker s'il doit remplacer la sonnerie par une notification silencieuse.
+    internal static void StopRingingPush(PushQueue push, CallRegistry.Call call, bool accepted) =>
+        push.Enqueue(new PushJob(call.CalleeId, lang => new PushPayload
+        {
+            Type = "call-end",
+            Title = call.CallerName,
+            Body = Loc.T(accepted ? "Appel pris sur un autre appareil" : "Appel refusé").Render(lang),
+            Url = $"/messages/{call.ConversationId}",
+            Tag = $"call-{call.ConversationId}"
+        }, TtlSeconds: 60, Urgency: "high", Topic: "call"));
 
     /// <summary>L'appelé décroche ou refuse. Faux si l'appel n'existe plus (annulé entre-temps).</summary>
     public async Task<bool> AnswerCall(string callerConnectionId, bool accept)
@@ -172,8 +224,9 @@ public class ChatHub : Hub
             var call = _calls.Accept(callerConnectionId, Context.ConnectionId, me);
             if (call is null) return false;
             await Clients.Client(callerConnectionId).SendAsync("CallAccepted", call.ConversationId);
-            // Les autres onglets de l'appelé arrêtent de sonner.
+            // Les autres onglets (et appareils) de l'appelé arrêtent de sonner.
             await Clients.OthersInGroup(me.ToString()).SendAsync("CallHandled", call.ConversationId);
+            StopRingingPush(_push, call, accepted: true);
             return true;
         }
 
@@ -181,7 +234,9 @@ public class ChatHub : Hub
         if (rejected is null) return false;
         await Clients.Client(callerConnectionId).SendAsync("CallRejected", rejected.ConversationId);
         await Clients.OthersInGroup(me.ToString()).SendAsync("CallHandled", rejected.ConversationId);
-        await LogCallAsync(rejected.ConversationId, rejected.CallerId, rejected.CalleeId, rejected.Kind, null);
+        StopRingingPush(_push, rejected, accepted: false);
+        // Refusé par l'appelé lui-même : pas de notification « appel manqué » pour lui.
+        await LogCallAsync(rejected.ConversationId, rejected.CallerId, rejected.CalleeId, rejected.Kind, null, notifyMissed: false);
         return true;
     }
 
@@ -226,7 +281,11 @@ public class ChatHub : Hub
     /// et notifie l'appelé d'un appel manqué.
     /// AttachmentType = "call", AttachmentUrl = "{kind}|{secondes|missed}".
     /// </summary>
-    private async Task LogCallAsync(Guid conversationId, Guid callerId, Guid calleeId, string kind, int? seconds)
+    private Task LogCallAsync(Guid conversationId, Guid callerId, Guid calleeId, string kind, int? seconds, bool notifyMissed = true)
+        => LogCallAsync(_db, Clients, _notify, conversationId, callerId, calleeId, kind, seconds, notifyMissed);
+
+    internal static async Task LogCallAsync(AppDbContext db, IHubClients<IClientProxy> clients, NotificationService notify,
+        Guid conversationId, Guid callerId, Guid calleeId, string kind, int? seconds, bool notifyMissed = true)
     {
         var label = kind == "video" ? "Appel vidéo" : "Appel vocal";
         var msg = new Message
@@ -237,19 +296,21 @@ public class ChatHub : Hub
             AttachmentType = "call",
             AttachmentUrl = $"{kind}|{(seconds?.ToString() ?? "missed")}"
         };
-        _db.Messages.Add(msg);
-        var conv = await _db.Conversations.FindAsync(conversationId);
+        db.Messages.Add(msg);
+        var conv = await db.Conversations.FindAsync(conversationId);
         if (conv is not null) conv.LastMessageAt = msg.SentAt;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         var dto = new MessageDto(msg.Id, conversationId, callerId, msg.Body, msg.SentAt, null, msg.AttachmentUrl, msg.AttachmentType);
-        await Clients.Group($"conv:{conversationId}").SendAsync("ReceiveMessage", dto);
+        await clients.Group($"conv:{conversationId}").SendAsync("ReceiveMessage", dto);
 
-        if (seconds is null)
+        if (seconds is null && notifyMissed)
         {
-            var callerName = (await _db.Users.FindAsync(callerId))?.FullName ?? "Quelqu'un";
-            await _notify.PushAsync(calleeId, NotificationType.Message, "Appel manqué",
-                $"{callerName} a essayé de vous joindre ({label.ToLowerInvariant()}).", $"/messages/{conversationId}");
+            var callerName = (await db.Users.FindAsync(callerId))?.FullName;
+            // Même tag que la sonnerie push : la notification « appel manqué » la remplace.
+            await notify.PushAsync(calleeId, NotificationType.Message, "Appel manqué",
+                Loc.T("{0} a essayé de vous joindre ({1}).", callerName ?? (object)Loc.T("Quelqu'un"), Loc.T(kind == "video" ? "appel vidéo" : "appel vocal")),
+                $"/messages/{conversationId}", new PushOptions(Tag: $"call-{conversationId}", Urgency: "high"));
         }
     }
 

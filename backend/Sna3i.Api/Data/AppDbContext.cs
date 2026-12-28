@@ -38,6 +38,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<ProfileView> ProfileViews => Set<ProfileView>();
     public DbSet<PortfolioItem> PortfolioItems => Set<PortfolioItem>();
     public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
+    public DbSet<WebPushSubscription> WebPushSubscriptions => Set<WebPushSubscription>();
 
     /// <summary>
     /// Toutes les dates sont enregistrées en UTC (DateTime.UtcNow). SQL Server ne garde pas
@@ -63,6 +64,20 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         base.OnModelCreating(b);
 
         b.Entity<Trade>().HasIndex(t => t.Slug).IsUnique();
+
+        // Langue de l'interface (fr / ar / aeb) : textes des notifications produits par le serveur.
+        b.Entity<ApplicationUser>().Property(u => u.Language).HasMaxLength(8).HasDefaultValue("fr");
+
+        // Notifications push : un abonnement par appareil (adresse du service push unique).
+        b.Entity<WebPushSubscription>(e =>
+        {
+            e.Property(s => s.Endpoint).HasMaxLength(800);
+            e.Property(s => s.P256dh).HasMaxLength(200);
+            e.Property(s => s.Auth).HasMaxLength(100);
+            e.Property(s => s.UserAgent).HasMaxLength(300);
+            e.HasIndex(s => s.Endpoint).IsUnique();
+            e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         b.Entity<ArtisanProfile>().HasKey(p => p.UserId);
         b.Entity<ArtisanProfile>()

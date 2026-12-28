@@ -9,30 +9,33 @@ import { Appointment, AvailabilitySlot } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ToastService } from '../../shared/toast.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 interface DayRule { dow: number; label: string; ranges: { start: string; end: string }[]; }
 
-const STATUS = ['En attente', 'Confirmé', 'Refusé', 'Annulé'];
-const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+// Libellés traduits à l'appel (la langue est connue une fois le dictionnaire chargé).
+const STATUS = () => [t('En attente'), t('Confirmé'), t('Refusé'), t('Annulé')];
+const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeudi'), t('Vendredi'), t('Samedi')];
 
 /** Agenda : rendez-vous (client et artisan), confirmation, annulation ; horaires de l'artisan. */
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent],
+  imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="ag">
     <header class="ag-head">
-      <h1><span class="ag-ic"><app-icon name="calendar" [size]="22" /></span> Agenda</h1>
-      <p class="muted">Vos rendez-vous avec les artisans et les clients. Un rappel est envoyé la veille et une heure avant.</p>
+      <h1><span class="ag-ic"><app-icon name="calendar" [size]="22" /></span> {{ 'Agenda' | t }}</h1>
+      <p class="muted">{{ 'Vos rendez-vous avec les artisans et les clients. Un rappel est envoyé la veille et une heure avant.' | t }}</p>
     </header>
 
     <nav class="ag-tabs" role="tablist">
-      <button role="tab" class="chip" [class.active]="tab === 'upcoming'" [attr.aria-selected]="tab === 'upcoming'" (click)="setTab('upcoming')">À venir</button>
-      <button role="tab" class="chip" [class.active]="tab === 'past'" [attr.aria-selected]="tab === 'past'" (click)="setTab('past')">Passés</button>
+      <button role="tab" class="chip" [class.active]="tab === 'upcoming'" [attr.aria-selected]="tab === 'upcoming'" (click)="setTab('upcoming')">{{ 'À venir' | t }}</button>
+      <button role="tab" class="chip" [class.active]="tab === 'past'" [attr.aria-selected]="tab === 'past'" (click)="setTab('past')">{{ 'Passés' | t }}</button>
       @if (auth.isArtisan) {
         <button role="tab" class="chip" [class.active]="tab === 'hours'" [attr.aria-selected]="tab === 'hours'" (click)="setTab('hours')">
-          <app-icon name="clock" [size]="16" /> Mes disponibilités
+          <app-icon name="clock" [size]="16" /> {{ 'Mes disponibilités' | t }}
         </button>
       }
     </nav>
@@ -40,19 +43,19 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
     @if (tab !== 'hours') {
       @if (toConfirm.length && tab === 'upcoming') {
         <section class="card ag-confirm">
-          <h2><app-icon name="calendarClock" [size]="20" /> À confirmer ({{ toConfirm.length }})</h2>
+          <h2><app-icon name="calendarClock" [size]="20" /> {{ 'À confirmer ({n})' | t: { n: toConfirm.length } }}</h2>
           @for (a of toConfirm; track a.id) {
             <div class="ag-item">
               <div class="ag-time"><strong>{{ a.startAt | date:'EEE d MMM':'+0100' }}</strong><span>{{ a.startAt | date:'HH:mm':'+0100' }}–{{ a.endAt | date:'HH:mm':'+0100' }}</span></div>
               <app-avatar [name]="a.clientName" [src]="a.clientAvatarUrl" [size]="40" />
               <div class="ag-body">
                 <strong>{{ a.clientName }}</strong>
-                @if (a.address) { <span class="small"><app-icon name="place" [size]="14" /> {{ a.address }}</span> }
-                @if (a.note) { <span class="small muted">« {{ a.note }} »</span> }
+                @if (a.address) { <span class="small"><app-icon name="place" [size]="14" /> <span dir="auto">{{ a.address }}</span></span> }
+                @if (a.note) { <span class="small muted" dir="auto">« {{ a.note }} »</span> }
               </div>
               <div class="ag-acts">
-                <button class="btn btn-primary btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'confirm')">Confirmer</button>
-                <button class="btn btn-ghost btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'decline')">Refuser</button>
+                <button class="btn btn-primary btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'confirm')">{{ 'Confirmer' | t }}</button>
+                <button class="btn btn-ghost btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'decline')">{{ 'Refuser' | t }}</button>
               </div>
             </div>
           }
@@ -70,25 +73,25 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
               <div class="ag-body">
                 <span>
                   @if (a.asArtisan) { <strong>{{ other.name }}</strong> } @else { <a [routerLink]="['/artisans', other.id]"><strong>{{ other.name }}</strong></a> }
-                  <span class="ag-role muted small">· {{ a.asArtisan ? 'client' : 'artisan' }}</span>
+                  <span class="ag-role muted small">· {{ (a.asArtisan ? 'client' : 'artisan') | t }}</span>
                 </span>
-                @if (a.address) { <span class="small"><app-icon name="place" [size]="14" /> {{ a.address }}</span> }
-                @if (a.note) { <span class="small muted">« {{ a.note }} »</span> }
+                @if (a.address) { <span class="small"><app-icon name="place" [size]="14" /> <span dir="auto">{{ a.address }}</span></span> }
+                @if (a.note) { <span class="small muted" dir="auto">« {{ a.note }} »</span> }
               </div>
               <span class="ag-status" [class]="'ag-status s' + a.status">{{ statusLabel(a) }}</span>
               @if (tab === 'upcoming' && a.status <= 1) {
                 <div class="ag-acts">
                   @if (!a.asArtisan) {
-                    <button class="icon-btn" (click)="write(a)" aria-label="Écrire à l’artisan" data-tip="Message"><app-icon name="chat" [size]="18" /></button>
+                    <button class="icon-btn" (click)="write(a)" [attr.aria-label]="'Écrire à l’artisan' | t" [attr.data-tip]="'Message' | t"><app-icon name="chat" [size]="18" /></button>
                   }
                   @if (a.asArtisan && a.status === 0) {
-                    <button class="btn btn-primary btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'confirm')">Confirmer</button>
+                    <button class="btn btn-primary btn-sm" [disabled]="busy[a.id]" (click)="act(a, 'confirm')">{{ 'Confirmer' | t }}</button>
                   }
                   @if (cancelFor === a.id) {
-                    <button class="btn btn-ghost btn-sm ag-danger" [disabled]="busy[a.id]" (click)="act(a, 'cancel')">Confirmer l’annulation</button>
-                    <button class="btn btn-ghost btn-sm" (click)="cancelFor = null">Non</button>
+                    <button class="btn btn-ghost btn-sm ag-danger" [disabled]="busy[a.id]" (click)="act(a, 'cancel')">{{ 'Confirmer l’annulation' | t }}</button>
+                    <button class="btn btn-ghost btn-sm" (click)="cancelFor = null">{{ 'Non' | t }}</button>
                   } @else {
-                    <button class="btn btn-ghost btn-sm" (click)="cancelFor = a.id">Annuler</button>
+                    <button class="btn btn-ghost btn-sm" (click)="cancelFor = a.id">{{ 'Annuler' | t }}</button>
                   }
                 </div>
               }
@@ -100,27 +103,27 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
       @if (!loading && !groups.length && !toConfirm.length) {
         <div class="card empty-state">
           <div class="empty-ic"><app-icon name="calendar" [size]="36" /></div>
-          <h3>{{ tab === 'upcoming' ? 'Aucun rendez-vous à venir' : 'Aucun rendez-vous passé' }}</h3>
-          <p>Ouvrez le profil d’un artisan et choisissez « Rendez-vous » pour réserver une visite.</p>
-          <a class="btn btn-primary" routerLink="/search">Trouver un artisan</a>
+          <h3>{{ (tab === 'upcoming' ? 'Aucun rendez-vous à venir' : 'Aucun rendez-vous passé') | t }}</h3>
+          <p>{{ 'Ouvrez le profil d’un artisan et choisissez « Rendez-vous » pour réserver une visite.' | t }}</p>
+          <a class="btn btn-primary" routerLink="/search">{{ 'Trouver un artisan' | t }}</a>
         </div>
       }
-      @if (loading && !groups.length) { <p class="muted ag-center">Chargement…</p> }
+      @if (loading && !groups.length) { <p class="muted ag-center">{{ 'Chargement…' | t }}</p> }
     } @else {
       <!-- Horaires hebdomadaires -->
       <section class="card ag-hours">
-        <h2>Horaires de rendez-vous</h2>
-        <p class="muted small">Les clients réservent des créneaux d’une heure dans ces plages (heure de Tunis), au plus tôt 2 h à l’avance. Vous confirmez chaque demande.</p>
+        <h2>{{ 'Horaires de rendez-vous' | t }}</h2>
+        <p class="muted small">{{ 'Les clients réservent des créneaux d’une heure dans ces plages (heure de Tunis), au plus tôt 2 h à l’avance. Vous confirmez chaque demande.' | t }}</p>
         @if (!hoursLoaded) {
           @if (hoursLoadError) {
-            <p class="error" role="alert">Impossible de charger vos horaires.</p>
-            <button class="btn btn-secondary btn-sm" (click)="loadHours()">Réessayer</button>
+            <p class="error" role="alert">{{ 'Impossible de charger vos horaires.' | t }}</p>
+            <button class="btn btn-secondary btn-sm" (click)="loadHours()">{{ 'Réessayer' | t }}</button>
           } @else {
-            <p class="muted ag-center">Chargement de vos horaires…</p>
+            <p class="muted ag-center">{{ 'Chargement de vos horaires…' | t }}</p>
           }
         } @else {
         @if (isDefault) {
-          <p class="ag-note"><app-icon name="info" [size]="16" /> Horaires par défaut proposés aux clients tant que vous n’avez rien enregistré.</p>
+          <p class="ag-note"><app-icon name="info" [size]="16" /> {{ 'Horaires par défaut proposés aux clients tant que vous n’avez rien enregistré.' | t }}</p>
         }
         @for (d of rules; track d.dow) {
           <div class="ag-rule">
@@ -131,24 +134,24 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
             <div class="ag-ranges">
               @for (r of d.ranges; track $index; let i = $index) {
                 <span class="ag-range">
-                  <input type="time" step="1800" [(ngModel)]="r.start" [attr.aria-label]="d.label + ' début'" />
+                  <input type="time" step="1800" [(ngModel)]="r.start" [attr.aria-label]="'{day} début' | t: { day: d.label }" />
                   <span>–</span>
-                  <input type="time" step="1800" [(ngModel)]="r.end" [attr.aria-label]="d.label + ' fin'" />
-                  <button class="icon-btn-plain" (click)="d.ranges.splice(i, 1)" aria-label="Retirer la plage"><app-icon name="close" [size]="16" /></button>
+                  <input type="time" step="1800" [(ngModel)]="r.end" [attr.aria-label]="'{day} fin' | t: { day: d.label }" />
+                  <button class="icon-btn-plain" (click)="d.ranges.splice(i, 1)" [attr.aria-label]="'Retirer la plage' | t"><app-icon name="close" [size]="16" /></button>
                 </span>
-              } @empty { <span class="muted small">Indisponible</span> }
+              } @empty { <span class="muted small">{{ 'Indisponible' | t }}</span> }
               @if (d.ranges.length > 0 && d.ranges.length < 3) {
-                <button class="btn btn-flat btn-sm" (click)="addRange(d)"><app-icon name="plus" [size]="14" /> Plage</button>
+                <button class="btn btn-flat btn-sm" (click)="addRange(d)"><app-icon name="plus" [size]="14" /> {{ 'Plage' | t }}</button>
               }
             </div>
           </div>
         }
         @if (noRanges) {
-          <p class="ag-note"><app-icon name="info" [size]="16" /> Aucune plage : une fois enregistré, les clients ne pourront plus vous demander de rendez-vous en ligne.</p>
+          <p class="ag-note"><app-icon name="info" [size]="16" /> {{ 'Aucune plage : une fois enregistré, les clients ne pourront plus vous demander de rendez-vous en ligne.' | t }}</p>
         }
         @if (hoursError) { <p class="error" role="alert">{{ hoursError }}</p> }
         <div class="ag-save">
-          <button class="btn btn-primary" [disabled]="saving" (click)="saveHours()">{{ saving ? 'Enregistrement…' : 'Enregistrer mes horaires' }}</button>
+          <button class="btn btn-primary" [disabled]="saving" (click)="saveHours()">{{ (saving ? 'Enregistrement…' : 'Enregistrer mes horaires') | t }}</button>
         </div>
         }
       </section>
@@ -162,7 +165,7 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
     .ag-ic { width: 40px; height: 40px; border-radius: 50%; background: #E0245E; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
     .ag-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .ag-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
-    .ag-confirm { margin-bottom: 18px; border-left: 4px solid #F7B928; }
+    .ag-confirm { margin-bottom: 18px; border-inline-start: 4px solid #F7B928; }
     .ag-confirm h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 6px; }
     .ag-day { font-size: 15px; font-weight: 600; color: var(--muted); margin: 18px 4px 8px; text-transform: capitalize; }
     .ag-list { padding: 4px 16px; }
@@ -187,7 +190,7 @@ const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sa
     .ag-rule { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
     .ag-dayname { width: 120px; display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; cursor: pointer; }
     .ag-ranges { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
-    .ag-range { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 8px; padding: 2px 4px 2px 6px; }
+    .ag-range { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 8px; padding-block: 2px; padding-inline: 6px 4px; }
     .ag-range input { width: 104px; height: 32px; padding: 0 6px; background: #fff; }
     .ag-save { display: flex; justify-content: flex-end; margin-top: 12px; }
     @media (max-width: 600px) {
@@ -238,9 +241,9 @@ export class AgendaComponent implements OnInit {
     else this.load();
   }
 
-  setTab(t: 'upcoming' | 'past' | 'hours') {
-    this.tab = t;
-    if (t === 'hours') this.loadHours(); else this.load();
+  setTab(tab: 'upcoming' | 'past' | 'hours') {
+    this.tab = tab;
+    if (tab === 'hours') this.loadHours(); else this.load();
   }
 
   load() {
@@ -249,7 +252,7 @@ export class AgendaComponent implements OnInit {
     this.api.appointments(this.tab).subscribe({ next: l => { this.items = l; this.loading = false; }, error: () => this.loading = false });
   }
 
-  statusLabel(a: Appointment) { return STATUS[a.status]; }
+  statusLabel(a: Appointment) { return STATUS()[a.status]; }
 
   act(a: Appointment, action: 'confirm' | 'decline' | 'cancel') {
     this.busy[a.id] = true;
@@ -258,12 +261,12 @@ export class AgendaComponent implements OnInit {
         this.busy[a.id] = false;
         this.cancelFor = null;
         a.status = action === 'confirm' ? 1 : action === 'decline' ? 2 : 3;
-        this.toast.show(action === 'confirm' ? 'Rendez-vous confirmé. Le client est prévenu.'
-          : action === 'decline' ? 'Demande refusée.' : 'Rendez-vous annulé.');
+        this.toast.show(action === 'confirm' ? t('Rendez-vous confirmé. Le client est prévenu.')
+          : action === 'decline' ? t('Demande refusée.') : t('Rendez-vous annulé.'));
       },
       error: (e: HttpErrorResponse) => {
         this.busy[a.id] = false;
-        this.toast.show(typeof e.error === 'string' && e.error ? e.error : 'Action impossible.');
+        this.toast.show(typeof e.error === 'string' && e.error ? t(e.error) : t('Action impossible.'));
       }
     });
   }
@@ -281,8 +284,9 @@ export class AgendaComponent implements OnInit {
       next: r => {
         this.isDefault = r.isDefault;
         const order = [1, 2, 3, 4, 5, 6, 0];
+        const days = DAYS();
         this.rules = order.map(dow => ({
-          dow, label: DAYS[dow],
+          dow, label: days[dow],
           ranges: r.slots.filter(s => s.dayOfWeek === dow).map(s => ({ start: this.hhmm(s.startMinute), end: this.hhmm(s.endMinute) }))
         }));
         this.hoursLoaded = true;
@@ -305,16 +309,16 @@ export class AgendaComponent implements OnInit {
     for (const d of this.rules) {
       for (const r of d.ranges) {
         const s = this.minutes(r.start), e = this.minutes(r.end);
-        if (isNaN(s) || isNaN(e) || e - s < 60) { this.hoursError = `${d.label} : chaque plage doit durer au moins une heure.`; return; }
+        if (isNaN(s) || isNaN(e) || e - s < 60) { this.hoursError = t('{day} : chaque plage doit durer au moins une heure.', { day: d.label }); return; }
         slots.push({ dayOfWeek: d.dow, startMinute: s, endMinute: e });
       }
     }
     this.saving = true;
     this.api.setAvailability(slots).subscribe({
-      next: () => { this.saving = false; this.isDefault = false; this.toast.show('Horaires enregistrés.'); },
+      next: () => { this.saving = false; this.isDefault = false; this.toast.show(t('Horaires enregistrés.')); },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
-        this.hoursError = typeof e.error === 'string' && e.error ? e.error : 'Enregistrement impossible.';
+        this.hoursError = typeof e.error === 'string' && e.error ? t(e.error) : t('Enregistrement impossible.');
       }
     });
   }

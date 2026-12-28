@@ -32,7 +32,7 @@ public static partial class SocialRules
 
     /// <summary>Notifie les personnes mentionnées (existantes, hors auteur et hors blocages).</summary>
     public static async Task NotifyMentionsAsync(AppDbContext db, NotificationService notify,
-        Guid authorId, string authorName, string? text, string where, string link)
+        Guid authorId, string authorName, string? text, LocText where, string link)
     {
         var ids = ParseMentions(text).Where(id => id != authorId).Take(10).ToList();
         if (ids.Count == 0) return;
@@ -41,6 +41,6 @@ public static partial class SocialRules
         var excerpt = Plain(text);
         if (excerpt.Length > 90) excerpt = excerpt[..90] + "…";
         foreach (var id in existing)
-            await notify.PushAsync(id, NotificationType.Mention, $"{authorName} vous a mentionné {where}", excerpt, link);
+            await notify.PushAsync(id, NotificationType.Mention, Loc.T("{0} vous a mentionné {1}", authorName, where), excerpt, link);
     }
 }

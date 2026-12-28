@@ -24,6 +24,21 @@ public class UsersController : ControllerBase
         _presence = presence;
     }
 
+    public record LanguageDto(string Language);
+
+    /// <summary>
+    /// PUT /users/me/language — langue de l'interface (fr, ar, aeb), utilisée pour les notifications
+    /// produites par le serveur (y compris les notifications push quand l'appli est fermée).
+    /// </summary>
+    [HttpPut("me/language")]
+    public async Task<IActionResult> SetLanguage(LanguageDto dto)
+    {
+        if (!Langs.All.Contains(dto.Language)) return BadRequest("Langue non prise en charge.");
+        var me = User.GetUserId();
+        await _db.Users.Where(u => u.Id == me).ExecuteUpdateAsync(s => s.SetProperty(u => u.Language, dto.Language));
+        return NoContent();
+    }
+
     /// <summary>GET /users/presence?ids=a,b,c — en ligne / dernière activité (100 ids max).</summary>
     [HttpGet("presence")]
     public async Task<IEnumerable<PresenceDto>> Presence([FromQuery] string? ids)

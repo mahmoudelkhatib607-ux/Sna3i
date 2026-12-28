@@ -11,7 +11,8 @@ import { City, JobRequest, Trade } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ToastService } from '../../shared/toast.service';
-import { dt } from '../../core/services/quote-pdf.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { num, t } from '../../core/i18n/i18n';
 
 type Tab = 'forYou' | 'mine';
 
@@ -22,18 +23,18 @@ type Tab = 'forYou' | 'mine';
 @Component({
   selector: 'app-jobs',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent],
+  imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="jb">
     <header class="jb-head">
-      <h1><span class="jb-ic"><app-icon name="jobs" [size]="22" /></span> Demandes de travaux</h1>
-      <p class="muted">Décrivez vos travaux : les artisans du métier près de chez vous sont prévenus et vous répondent en message.</p>
+      <h1><span class="jb-ic"><app-icon name="jobs" [size]="22" /></span> {{ 'Demandes de travaux' | t }}</h1>
+      <p class="muted">{{ 'Décrivez vos travaux : les artisans du métier près de chez vous sont prévenus et vous répondent en message.' | t }}</p>
     </header>
 
     @if (focus) {
-      <a class="jb-back" routerLink="/demandes"><app-icon name="chevronLeft" [size]="18" /> Toutes les demandes</a>
+      <a class="jb-back" routerLink="/demandes"><app-icon name="chevronLeft" [size]="18" class="rtl-flip" /> {{ 'Toutes les demandes' | t }}</a>
       @if (focusError) {
-        <div class="card empty-state"><h3>Demande introuvable</h3><p>Elle a peut-être été clôturée ou n’est plus visible.</p></div>
+        <div class="card empty-state"><h3>{{ 'Demande introuvable' | t }}</h3><p>{{ 'Elle a peut-être été clôturée ou n’est plus visible.' | t }}</p></div>
       }
     }
 
@@ -42,60 +43,60 @@ type Tab = 'forYou' | 'mine';
       @if (!composing) {
         <button class="card jb-compose-cta" (click)="composing = true">
           <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
-          <span class="jb-cta-input">De quels travaux avez-vous besoin ?</span>
-          <span class="btn btn-primary btn-sm"><app-icon name="plus" [size]="16" /> Publier</span>
+          <span class="jb-cta-input">{{ 'De quels travaux avez-vous besoin ?' | t }}</span>
+          <span class="btn btn-primary btn-sm"><app-icon name="plus" [size]="16" /> {{ 'Publier' | t }}</span>
         </button>
       } @else {
-        <form class="card jb-form" (ngSubmit)="publish()" aria-label="Publier une demande de travaux">
-          <h2>Nouvelle demande</h2>
+        <form class="card jb-form" (ngSubmit)="publish()" [attr.aria-label]="'Publier une demande de travaux' | t">
+          <h2>{{ 'Nouvelle demande' | t }}</h2>
           <div class="jb-row">
-            <label>Métier
+            <label>{{ 'Métier' | t }}
               <select name="trade" [(ngModel)]="form.tradeId" required>
-                <option [ngValue]="null" disabled>Choisir…</option>
-                @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+                <option [ngValue]="null" disabled>{{ 'Choisir…' | t }}</option>
+                @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name | t }}</option> }
               </select>
             </label>
-            <label>Ville
+            <label>{{ 'Ville' | t }}
               <select name="city" [(ngModel)]="form.cityId">
-                <option [ngValue]="null">Toute la Tunisie</option>
-                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+                <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
+                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
               </select>
             </label>
           </div>
-          <label>Titre
-            <input name="title" [(ngModel)]="form.title" maxlength="120" placeholder="Ex. : Repeindre un salon de 30 m²" required />
+          <label>{{ 'Titre' | t }}
+            <input name="title" [(ngModel)]="form.title" maxlength="120" [placeholder]="'Ex. : Repeindre un salon de 30 m²' | t" required dir="auto" />
           </label>
-          <label>Description
+          <label>{{ 'Description' | t }}
             <textarea name="desc" [(ngModel)]="form.description" maxlength="3000" rows="4"
-                      placeholder="Surface, état actuel, matériaux souhaités, accès, contraintes…" required></textarea>
+                      [placeholder]="'Surface, état actuel, matériaux souhaités, accès, contraintes…' | t" required dir="auto"></textarea>
           </label>
           <div class="jb-row">
-            <label>Budget indicatif <span class="muted">(DT, facultatif)</span>
-              <input name="budget" type="number" min="0" [(ngModel)]="form.budget" placeholder="Ex. : 900" />
+            <label>{{ 'Budget indicatif' | t }} <span class="muted">{{ '(DT, facultatif)' | t }}</span>
+              <input name="budget" type="number" min="0" [(ngModel)]="form.budget" [placeholder]="'Ex. : 900' | t" />
             </label>
-            <label>Date souhaitée <span class="muted">(facultatif)</span>
+            <label>{{ 'Date souhaitée' | t }} <span class="muted">{{ '(facultatif)' | t }}</span>
               <input name="date" type="date" [min]="today" [(ngModel)]="form.preferredDate" />
             </label>
           </div>
           <label class="jb-urgent-toggle">
             <input type="checkbox" name="urgent" [(ngModel)]="form.isUrgent" />
-            <span><app-icon name="flash" [size]="16" /> <strong>Urgent</strong> — intervention souhaitée sous 24–48 h</span>
+            <span><app-icon name="flash" [size]="16" /> <span [innerHTML]="'<strong>Urgent</strong> — intervention souhaitée sous 24–48 h' | thtml"></span></span>
           </label>
           <div class="jb-photos">
             @for (f of previews; track f.url; let i = $index) {
-              <span class="jb-thumb"><img [src]="f.url" alt="" /><button type="button" (click)="removePhoto(i)" aria-label="Retirer la photo"><app-icon name="close" [size]="14" /></button></span>
+              <span class="jb-thumb"><img [src]="f.url" alt="" /><button type="button" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo' | t"><app-icon name="close" [size]="14" /></button></span>
             }
             @if (previews.length < 6) {
-              <label class="jb-add-photo" title="Ajouter des photos">
-                <app-icon name="photo" [size]="22" /><span>Photos</span>
+              <label class="jb-add-photo" [title]="'Ajouter des photos' | t">
+                <app-icon name="photo" [size]="22" /><span>{{ 'Photos' | t }}</span>
                 <input type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" />
               </label>
             }
           </div>
           @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
           <div class="jb-form-actions">
-            <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
-            <button type="submit" class="btn btn-primary" [disabled]="publishing || !formValid">{{ publishing ? 'Publication…' : 'Publier la demande' }}</button>
+            <button type="button" class="btn btn-ghost" (click)="resetForm()">{{ 'Annuler' | t }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="publishing || !formValid">{{ (publishing ? 'Publication…' : 'Publier la demande') | t }}</button>
           </div>
         </form>
       }
@@ -104,19 +105,19 @@ type Tab = 'forYou' | 'mine';
       <nav class="jb-tabs" role="tablist">
         @if (auth.isArtisan) {
           <button role="tab" class="chip" [class.active]="tab === 'forYou'" [attr.aria-selected]="tab === 'forYou'" (click)="setTab('forYou')">
-            Pour vous @if (openJobs.length) { <span class="jb-count">{{ openJobs.length }}</span> }
+            {{ 'Pour vous' | t }} @if (openJobs.length) { <span class="jb-count">{{ openJobs.length }}</span> }
           </button>
         }
-        <button role="tab" class="chip" [class.active]="tab === 'mine'" [attr.aria-selected]="tab === 'mine'" (click)="setTab('mine')">Mes demandes</button>
+        <button role="tab" class="chip" [class.active]="tab === 'mine'" [attr.aria-selected]="tab === 'mine'" (click)="setTab('mine')">{{ 'Mes demandes' | t }}</button>
       </nav>
 
       @if (tab === 'forYou') {
         <div class="jb-filters">
-          <select [(ngModel)]="filterCity" (change)="loadOpen()" aria-label="Ville">
-            <option [ngValue]="null">Toutes les villes</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+          <select [(ngModel)]="filterCity" (change)="loadOpen()" [attr.aria-label]="'Ville' | t">
+            <option [ngValue]="null">{{ 'Toutes les villes' | t }}</option>
+            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
           </select>
-          <label class="jb-check"><input type="checkbox" [(ngModel)]="filterUrgent" (change)="loadOpen()" /> Urgentes uniquement</label>
+          <label class="jb-check"><input type="checkbox" [(ngModel)]="filterUrgent" (change)="loadOpen()" /> {{ 'Urgentes uniquement' | t }}</label>
         </div>
       }
     }
@@ -126,25 +127,25 @@ type Tab = 'forYou' | 'mine';
         <header class="jb-card-head">
           <app-avatar [name]="j.clientName" [src]="j.clientAvatarUrl" [size]="40" />
           <div class="jb-who">
-            <strong>{{ j.isMine ? 'Votre demande' : j.clientName }}</strong>
-            <span class="muted small">{{ j.createdAt | date:'d MMM, HH:mm' }} · {{ j.trade }}{{ j.city ? ' · ' + j.city : '' }}</span>
+            <strong>{{ j.isMine ? ('Votre demande' | t) : j.clientName }}</strong>
+            <span class="muted small">{{ j.createdAt | date:'d MMM, HH:mm' }} · {{ j.trade | t }}{{ j.city ? ' · ' + (j.city | t) : '' }}</span>
           </div>
-          @if (j.isUrgent && j.status === 0) { <span class="jb-badge urgent"><app-icon name="flash" [size]="13" /> Urgent</span> }
+          @if (j.isUrgent && j.status === 0) { <span class="jb-badge urgent"><app-icon name="flash" [size]="13" /> {{ 'Urgent' | t }}</span> }
           <span class="jb-badge" [class.open]="j.status === 0" [class.assigned]="j.status === 1">{{ statusLabel(j) }}</span>
         </header>
-        <h3 class="jb-title">{{ j.title }}</h3>
-        <p class="jb-desc" [class.open]="expanded[j.id]">{{ j.description }}</p>
+        <h3 class="jb-title" dir="auto">{{ j.title }}</h3>
+        <p class="jb-desc" [class.open]="expanded[j.id]" dir="auto">{{ j.description }}</p>
         @if (j.description.length > 220) {
-          <button class="jb-more" (click)="expanded[j.id] = !expanded[j.id]">{{ expanded[j.id] ? 'Voir moins' : 'Voir plus' }}</button>
+          <button class="jb-more" (click)="expanded[j.id] = !expanded[j.id]">{{ (expanded[j.id] ? 'Voir moins' : 'Voir plus') | t }}</button>
         }
         <div class="jb-facts">
-          @if (j.budget) { <span><app-icon name="money" [size]="16" /> Budget : {{ money(j.budget) }}</span> }
-          @if (j.preferredDate) { <span><app-icon name="calendar" [size]="16" /> Souhaité le {{ j.preferredDate | date:'d MMM y' }}</span> }
-          <span><app-icon name="chat" [size]="16" /> {{ j.responsesCount }} réponse{{ j.responsesCount > 1 ? 's' : '' }}</span>
+          @if (j.budget) { <span><app-icon name="money" [size]="16" /> {{ 'Budget : {amount}' | t: { amount: money(j.budget) } }}</span> }
+          @if (j.preferredDate) { <span><app-icon name="calendar" [size]="16" /> {{ 'Souhaité le {date}' | t: { date: (j.preferredDate | date:'d MMM y') } }}</span> }
+          <span><app-icon name="chat" [size]="16" /> {{ j.responsesCount | tn: '{n} réponse' : '{n} réponses' }}</span>
         </div>
         @if (j.photos.length) {
           <div class="jb-gallery" [class.one]="j.photos.length === 1">
-            @for (p of j.photos.slice(0, 3); track p) { <a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a> }
+            @for (p of j.photos.slice(0, 3); track p) { <a [href]="p" target="_blank" rel="noopener"><img [src]="p" [alt]="'Photo jointe à la demande' | t" loading="lazy" /></a> }
           </div>
         }
 
@@ -152,7 +153,7 @@ type Tab = 'forYou' | 'mine';
         @if (j.isMine) {
           @if (j.responses?.length) {
             <div class="jb-responses">
-              <h4>Artisans qui ont répondu</h4>
+              <h4>{{ 'Artisans qui ont répondu' | t }}</h4>
               @for (r of j.responses; track r.artisanId) {
                 <div class="jb-resp">
                   <a [routerLink]="['/artisans', r.artisanId]"><app-avatar [name]="r.artisanName" [src]="r.artisanAvatarUrl" [size]="36" /></a>
@@ -161,42 +162,42 @@ type Tab = 'forYou' | 'mine';
                       @if (r.artisanVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
                     </a>
                     <span class="muted small"><span class="stars">★</span> {{ r.artisanRating }} · {{ r.createdAt | date:'d MMM, HH:mm' }}
-                      @if (j.assignedArtisanId === r.artisanId) { · <strong class="jb-chosen">Retenu</strong> }
+                      @if (j.assignedArtisanId === r.artisanId) { · <strong class="jb-chosen">{{ 'Retenu' | t }}</strong> }
                     </span>
                   </div>
-                  <a class="btn btn-secondary btn-sm" [routerLink]="['/messages', r.conversationId]">Discussion</a>
+                  <a class="btn btn-secondary btn-sm" [routerLink]="['/messages', r.conversationId]">{{ 'Discussion' | t }}</a>
                 </div>
               }
             </div>
           } @else if (j.status === 0) {
-            <p class="muted small jb-wait"><app-icon name="hourglass" [size]="15" /> Les artisans ont été prévenus. Leurs réponses arriveront dans vos messages.</p>
+            <p class="muted small jb-wait"><app-icon name="hourglass" [size]="15" /> {{ 'Les artisans ont été prévenus. Leurs réponses arriveront dans vos messages.' | t }}</p>
           }
           <div class="jb-actions">
-            @if (j.status === 0) { <button class="btn btn-ghost btn-sm" (click)="close(j)">Clôturer la demande</button> }
-            @if (j.status === 2 && !j.assignedArtisanId) { <button class="btn btn-ghost btn-sm" (click)="reopen(j)">Rouvrir</button> }
+            @if (j.status === 0) { <button class="btn btn-ghost btn-sm" (click)="close(j)">{{ 'Clôturer la demande' | t }}</button> }
+            @if (j.status === 2 && !j.assignedArtisanId) { <button class="btn btn-ghost btn-sm" (click)="reopen(j)">{{ 'Rouvrir' | t }}</button> }
           </div>
         } @else if (auth.isArtisan) {
           <!-- Artisan : répondre -->
           @if (j.respondedByMe) {
             <div class="jb-actions">
-              <span class="jb-done"><app-icon name="checkCircle" [size]="16" /> Vous avez répondu</span>
-              <a class="btn btn-secondary btn-sm" [routerLink]="['/messages', j.myConversationId]">Ouvrir la discussion</a>
+              <span class="jb-done"><app-icon name="checkCircle" [size]="16" /> {{ 'Vous avez répondu' | t }}</span>
+              <a class="btn btn-secondary btn-sm" [routerLink]="['/messages', j.myConversationId]">{{ 'Ouvrir la discussion' | t }}</a>
             </div>
           } @else if (j.status === 0) {
             @if (replyFor === j.id) {
               <div class="jb-reply">
-                <textarea [(ngModel)]="replyText" rows="3" maxlength="2000" aria-label="Votre réponse"></textarea>
+                <textarea [(ngModel)]="replyText" rows="3" maxlength="2000" [attr.aria-label]="'Votre réponse' | t" dir="auto"></textarea>
                 @if (replyError) { <p class="error" role="alert">{{ replyError }}</p> }
                 <div class="jb-actions">
-                  <button class="btn btn-ghost btn-sm" (click)="replyFor = null">Annuler</button>
+                  <button class="btn btn-ghost btn-sm" (click)="replyFor = null">{{ 'Annuler' | t }}</button>
                   <button class="btn btn-primary btn-sm" [disabled]="replying || replyText.trim().length < 2" (click)="respond(j)">
-                    <app-icon name="send" [size]="15" /> {{ replying ? 'Envoi…' : 'Envoyer et ouvrir la discussion' }}
+                    <app-icon name="send" [size]="15" class="rtl-flip" /> {{ (replying ? 'Envoi…' : 'Envoyer et ouvrir la discussion') | t }}
                   </button>
                 </div>
               </div>
             } @else {
               <div class="jb-actions">
-                <button class="btn btn-primary btn-sm" (click)="startReply(j)"><app-icon name="chat" [size]="15" /> Répondre</button>
+                <button class="btn btn-primary btn-sm" (click)="startReply(j)"><app-icon name="chat" [size]="15" /> {{ 'Répondre' | t }}</button>
               </div>
             }
           }
@@ -208,15 +209,15 @@ type Tab = 'forYou' | 'mine';
       <div class="card empty-state">
         <div class="empty-ic"><app-icon name="jobs" [size]="36" /></div>
         @if (tab === 'forYou') {
-          <h3>Aucune demande ouverte pour vos métiers</h3>
-          <p>Vous serez notifié dès qu’un client publie une demande de travaux dans votre métier.</p>
+          <h3>{{ 'Aucune demande ouverte pour vos métiers' | t }}</h3>
+          <p>{{ 'Vous serez notifié dès qu’un client publie une demande de travaux dans votre métier.' | t }}</p>
         } @else {
-          <h3>Vous n’avez pas encore publié de demande</h3>
-          <p>Décrivez vos travaux en quelques lignes : les artisans du métier vous répondront.</p>
+          <h3>{{ 'Vous n’avez pas encore publié de demande' | t }}</h3>
+          <p>{{ 'Décrivez vos travaux en quelques lignes : les artisans du métier vous répondront.' | t }}</p>
         }
       </div>
     }
-    @if (loading && !visible.length) { <p class="muted jb-loading">Chargement…</p> }
+    @if (loading && !visible.length) { <p class="muted jb-loading">{{ 'Chargement…' | t }}</p> }
   </div>
   `,
   styles: [`
@@ -225,7 +226,7 @@ type Tab = 'forYou' | 'mine';
     .jb-head p { margin: 0 0 16px; }
     .jb-ic { width: 40px; height: 40px; border-radius: 50%; background: #0B9488; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
     .jb-back { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin-bottom: 12px; }
-    .jb-compose-cta { display: flex; align-items: center; gap: 10px; width: 100%; border: none; cursor: pointer; text-align: left; margin-bottom: 16px; font: inherit; }
+    .jb-compose-cta { display: flex; align-items: center; gap: 10px; width: 100%; border: none; cursor: pointer; text-align: start; margin-bottom: 16px; font: inherit; }
     .jb-cta-input { flex: 1; background: var(--bg); border-radius: 20px; padding: 10px 14px; color: var(--muted); font-size: 16px; }
     .jb-compose-cta:hover .jb-cta-input { background: var(--hover-bg); }
     .jb-form { margin-bottom: 16px; padding: 16px; }
@@ -239,7 +240,7 @@ type Tab = 'forYou' | 'mine';
     .jb-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
     .jb-thumb { position: relative; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; }
     .jb-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .jb-thumb button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .jb-thumb button { position: absolute; top: 4px; inset-inline-end: 4px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     .jb-add-photo { width: 84px; height: 84px; border-radius: 8px; border: 1px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 12px; margin: 0; }
     .jb-add-photo:hover { background: var(--hover); }
     .jb-add-photo app-icon { color: #45BD62; }
@@ -252,6 +253,7 @@ type Tab = 'forYou' | 'mine';
     .jb-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; cursor: pointer; }
     .jb-card { margin-bottom: 16px; padding: 14px 16px; }
     .jb-card.urgent { box-shadow: var(--shadow), inset 4px 0 0 #E41E3F; }
+    :host-context([dir=rtl]) .jb-card.urgent { box-shadow: var(--shadow), inset -4px 0 0 #E41E3F; }
     .jb-card-head { display: flex; align-items: center; gap: 10px; }
     .jb-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .jb-badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: var(--btn-gray); color: var(--muted); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -276,7 +278,7 @@ type Tab = 'forYou' | 'mine';
     .jb-chosen { color: #1E7B34; }
     .jb-wait { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; }
     .jb-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .jb-done { display: inline-flex; align-items: center; gap: 4px; color: #1E7B34; font-weight: 600; margin-right: auto; }
+    .jb-done { display: inline-flex; align-items: center; gap: 4px; color: #1E7B34; font-weight: 600; margin-inline-end: auto; }
     .jb-reply { margin-top: 12px; }
     .jb-loading { text-align: center; }
     @media (max-width: 560px) { .jb-row { grid-template-columns: 1fr; } .jb-gallery img { height: 110px; } }
@@ -353,8 +355,12 @@ export class JobsComponent implements OnInit {
     this.api.openJobRequests({ cityId: this.filterCity, urgent: this.filterUrgent }).subscribe(l => this.openJobs = l);
   }
 
-  statusLabel(j: JobRequest) { return j.status === 0 ? 'Ouverte' : j.status === 1 ? 'Attribuée' : 'Clôturée'; }
-  money(n: number) { return dt(n); }
+  statusLabel(j: JobRequest) { return j.status === 0 ? t('Ouverte') : j.status === 1 ? t('Attribuée') : t('Clôturée'); }
+  /** Montant en dinars (« 900 DT »), chiffres et séparateurs selon la langue. */
+  money(n: number) {
+    const amount = num(Math.round(n * 100) / 100, { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ');
+    return t('{amount} DT', { amount });
+  }
 
   // ---------- Publication ----------
   private emptyForm() {
@@ -366,7 +372,7 @@ export class JobsComponent implements OnInit {
     for (const f of Array.from(input.files ?? [])) {
       if (this.previews.length >= 6) break;
       if (!f.type.startsWith('image/')) continue;
-      if (f.size > 5 * 1024 * 1024) { this.formError = `« ${f.name} » dépasse 5 Mo.`; continue; }
+      if (f.size > 5 * 1024 * 1024) { this.formError = t('« {name} » dépasse 5 Mo.', { name: f.name }); continue; }
       this.previews.push({ file: f, url: URL.createObjectURL(f) });
     }
     input.value = '';
@@ -399,20 +405,22 @@ export class JobsComponent implements OnInit {
         this.myJobs = [j, ...this.myJobs.filter(x => x.id !== j.id)];
         this.tab = 'mine';
         this.resetForm();
-        this.toast.show(`Demande publiée. Les artisans « ${j.trade} »${j.city ? ' de ' + j.city : ''} sont prévenus.`);
+        this.toast.show(j.city
+          ? t('Demande publiée. Les artisans « {trade} » de {city} sont prévenus.', { trade: t(j.trade), city: t(j.city) })
+          : t('Demande publiée. Les artisans « {trade} » sont prévenus.', { trade: t(j.trade) }));
       },
       error: (e: HttpErrorResponse) => {
         this.publishing = false;
-        this.formError = typeof e.error === 'string' && e.error ? e.error : 'La demande n’a pas pu être publiée. Vérifiez les champs.';
+        this.formError = typeof e.error === 'string' && e.error ? t(e.error) : t('La demande n’a pas pu être publiée. Vérifiez les champs.');
       }
     });
   }
 
   close(j: JobRequest) {
-    this.api.closeJobRequest(j.id).subscribe(() => { j.status = 2; this.toast.show('Demande clôturée.'); });
+    this.api.closeJobRequest(j.id).subscribe(() => { j.status = 2; this.toast.show(t('Demande clôturée.')); });
   }
   reopen(j: JobRequest) {
-    this.api.reopenJobRequest(j.id).subscribe(() => { j.status = 0; this.toast.show('Demande rouverte.'); });
+    this.api.reopenJobRequest(j.id).subscribe(() => { j.status = 0; this.toast.show(t('Demande rouverte.')); });
   }
 
   // ---------- Réponse de l'artisan ----------
@@ -420,7 +428,7 @@ export class JobsComponent implements OnInit {
     this.replyFor = j.id;
     this.replyError = '';
     const first = j.clientName.split(' ')[0];
-    this.replyText = `Bonjour ${first}, je suis disponible pour ces travaux. Je peux passer voir sur place pour vous faire un devis.`;
+    this.replyText = t('Bonjour {name}, je suis disponible pour ces travaux. Je peux passer voir sur place pour vous faire un devis.', { name: first });
   }
 
   respond(j: JobRequest) {
@@ -436,7 +444,7 @@ export class JobsComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.replying = false;
-        this.replyError = typeof e.error === 'string' && e.error ? e.error : 'Réponse impossible. Réessayez.';
+        this.replyError = typeof e.error === 'string' && e.error ? t(e.error) : t('Réponse impossible. Réessayez.');
       }
     });
   }

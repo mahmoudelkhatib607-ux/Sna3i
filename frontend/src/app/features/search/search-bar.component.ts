@@ -8,6 +8,8 @@ import { ReferenceService } from '../../core/services/reference.service';
 import { ArtisanCard, Trade } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t, list } from '../../core/i18n/i18n';
 
 /**
  * Barre de recherche du header avec suggestions instantanées (nom, mot-clé ou
@@ -16,27 +18,27 @@ import { AvatarComponent } from '../../shared/avatar.component';
 @Component({
   selector: 'app-search-bar',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent],
+  imports: [FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent, I18N],
   template: `
   <!-- Liste de suggestions, réutilisée en desktop et en mobile -->
   <ng-template #sugg>
     <button class="sb-item" (click)="submit()">
       <span class="sb-ic sb-ic-blue"><app-icon name="search" [size]="20" /></span>
-      <span>Rechercher « <strong>{{ q }}</strong> »</span>
+      <span [innerHTML]="'Rechercher « <strong>{q}</strong> »' | thtml: { q: q }"></span>
     </button>
 
     @if (tradeMatches.length) {
-      <div class="sb-section">Métiers</div>
+      <div class="sb-section">{{ 'Métiers' | t }}</div>
       @for (t of tradeMatches; track t.id) {
         <button class="sb-item" (click)="goTrade(t)">
           <span class="sb-ic"><app-icon name="wrench" [size]="18" /></span>
-          <span>{{ t.name }}</span>
+          <span>{{ t.name | t }}</span>
         </button>
       }
     }
 
     @if (artisanMatches.length) {
-      <div class="sb-section">Artisans</div>
+      <div class="sb-section">{{ 'Artisans' | t }}</div>
       @for (a of artisanMatches; track a.userId) {
         <button class="sb-item" (click)="goArtisan(a)">
           <app-avatar [name]="a.fullName" [src]="a.avatarUrl" [size]="36" />
@@ -44,14 +46,14 @@ import { AvatarComponent } from '../../shared/avatar.component';
             <span class="sb-name">{{ a.fullName }}
               @if (a.isVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
             </span>
-            <span class="sb-sub">{{ a.trades.join(', ') || a.cityName || 'Artisan' }}</span>
+            <span class="sb-sub">{{ subtitle(a) }}</span>
           </span>
         </button>
       }
     }
 
     @if (!loading && !tradeMatches.length && !artisanMatches.length) {
-      <div class="sb-empty">Aucune suggestion. Appuyez sur Entrée pour lancer la recherche.</div>
+      <div class="sb-empty">{{ 'Aucune suggestion. Appuyez sur Entrée pour lancer la recherche.' | t }}</div>
     }
   </ng-template>
 
@@ -61,12 +63,12 @@ import { AvatarComponent } from '../../shared/avatar.component';
         <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
       </svg>
       <input [(ngModel)]="q" (ngModelChange)="onInput($event)" (focus)="open=true"
-             (keyup.enter)="submit()" placeholder="Rechercher sur Sna3i" />
-      @if (q) { <button class="sb-clear" (click)="clear()" aria-label="Effacer">×</button> }
+             (keyup.enter)="submit()" [placeholder]="'Rechercher sur Sna3i' | t" dir="auto" />
+      @if (q) { <button class="sb-clear" (click)="clear()" [attr.aria-label]="'Effacer' | t">×</button> }
     </div>
 
     <!-- Déclencheur mobile : ouvre l'overlay plein écran -->
-    <button class="sb-mobile-trigger" (click)="openMobile()" aria-label="Rechercher">
+    <button class="sb-mobile-trigger" (click)="openMobile()" [attr.aria-label]="'Rechercher' | t">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
       </svg>
@@ -83,8 +85,8 @@ import { AvatarComponent } from '../../shared/avatar.component';
   @if (mobileOpen) {
     <div class="sb-overlay">
       <div class="sb-overlay-head">
-        <button class="sb-back" (click)="closeMobile()" aria-label="Retour">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button class="sb-back" (click)="closeMobile()" [attr.aria-label]="'Retour' | t">
+          <svg class="rtl-flip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M15 18l-6-6 6-6"/>
           </svg>
         </button>
@@ -93,15 +95,15 @@ import { AvatarComponent } from '../../shared/avatar.component';
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
           </svg>
           <input #mobileInput [(ngModel)]="q" (ngModelChange)="onInput($event)"
-                 (keyup.enter)="submit()" placeholder="Rechercher un artisan, un métier…" />
-          @if (q) { <button class="sb-clear" (click)="clear()" aria-label="Effacer">×</button> }
+                 (keyup.enter)="submit()" [placeholder]="'Rechercher un artisan, un métier…' | t" dir="auto" />
+          @if (q) { <button class="sb-clear" (click)="clear()" [attr.aria-label]="'Effacer' | t">×</button> }
         </div>
       </div>
       <div class="sb-overlay-body">
         @if (q.trim().length >= 1) {
           <ng-container *ngTemplateOutlet="sugg"></ng-container>
         } @else {
-          <div class="sb-empty">Tapez un nom, un mot-clé ou un métier.</div>
+          <div class="sb-empty">{{ 'Tapez un nom, un mot-clé ou un métier.' | t }}</div>
         }
       </div>
     </div>
@@ -126,13 +128,13 @@ import { AvatarComponent } from '../../shared/avatar.component';
       align-items: center; justify-content: center;
     }
     .sb-drop {
-      position: absolute; top: calc(100% + 8px); left: -48px; width: 360px;
+      position: absolute; top: calc(100% + 8px); inset-inline-start: -48px; width: 360px;
       background: #fff; border-radius: 8px; box-shadow: var(--shadow-pop);
       padding: 8px; z-index: 200; max-height: 70vh; overflow-y: auto;
     }
     .sb-section { font-size: 17px; font-weight: 600; color: var(--ink); padding: 8px 8px 4px; }
     .sb-item {
-      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: start;
       border: none; background: none; padding: 8px; border-radius: 6px; cursor: pointer;
       font-size: 15px; color: var(--ink);
     }
@@ -210,8 +212,9 @@ export class SearchBarComponent implements OnInit {
   onInput(value: string) {
     this.open = true;
     const q = value.trim().toLowerCase();
+    // Nom français (référence) ou nom traduit : on trouve « Plombier » en tapant aussi son nom en arabe.
     this.tradeMatches = q
-      ? this.trades.filter(t => t.name.toLowerCase().includes(q)).slice(0, 4)
+      ? this.trades.filter(x => x.name.toLowerCase().includes(q) || t(x.name).toLowerCase().includes(q)).slice(0, 4)
       : [];
     if (q.length >= 1) this.query$.next(value.trim());
     else this.artisanMatches = [];
@@ -266,5 +269,10 @@ export class SearchBarComponent implements OnInit {
 
   initials(name: string) {
     return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+  }
+
+  /** Sous-titre d'une suggestion : métiers, sinon ville, sinon « Artisan » (traduits). */
+  subtitle(a: ArtisanCard): string {
+    return list(a.trades.map(x => t(x))) || t(a.cityName) || t('Artisan');
   }
 }

@@ -7,11 +7,12 @@ import { AuthService } from '../../core/services/auth.service';
 import { City, Trade } from '../../core/models/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 @Component({
   selector: 'app-profile-edit',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, IconComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="pf-page">
     <!-- Bannière + avatar façon Facebook -->
@@ -23,7 +24,7 @@ import { IconComponent } from '../../shared/icon.component';
         } @else {
           <div class="pf-avatar pf-avatar-fallback"><app-avatar [name]="auth.fullName()" [size]="152" /></div>
         }
-        <label class="pf-cam" title="Changer la photo de profil">
+        <label class="pf-cam" [title]="'Changer la photo de profil' | t">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
             <path d="M9 2l-1.8 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>
@@ -35,46 +36,46 @@ import { IconComponent } from '../../shared/icon.component';
       <div class="pf-id">
         <h1>{{ auth.fullName() }}</h1>
         <p class="muted">
-          {{ tradeIds.length }} métier{{ tradeIds.length > 1 ? 's' : '' }}
-          @if (cityName) { · {{ cityName }} }
+          {{ tradeIds.length | tn: '{n} métier' : '{n} métiers' }}
+          @if (cityName) { · {{ cityName | t }} }
         </p>
-        @if (avatarUploading) { <span class="small muted">Envoi de la photo…</span> }
+        @if (avatarUploading) { <span class="small muted">{{ 'Envoi de la photo…' | t }}</span> }
       </div>
-      <a class="btn btn-ghost pf-view" [routerLink]="['/artisans', auth.userId]">Voir mon profil public</a>
+      <a class="btn btn-ghost pf-view" [routerLink]="['/artisans', auth.userId]">{{ 'Voir mon profil public' | t }}</a>
     </div>
 
     <!-- Carte d'édition -->
     <div class="pf-body">
       <div class="card pf-card">
-        <h3>Modifier les informations</h3>
+        <h3>{{ 'Modifier les informations' | t }}</h3>
 
         <div class="field">
-          <label>Bio</label>
-          <textarea [(ngModel)]="bio" rows="3" placeholder="Présentez votre savoir-faire…"></textarea>
+          <label>{{ 'Bio' | t }}</label>
+          <textarea [(ngModel)]="bio" rows="3" [placeholder]="'Présentez votre savoir-faire…' | t" dir="auto"></textarea>
         </div>
 
         <div class="row">
           <div class="field col">
-            <label>Années d'expérience</label>
+            <label>{{ 'Années d’expérience' | t }}</label>
             <input type="number" [(ngModel)]="years" min="0" />
           </div>
           <div class="field col">
-            <label>Ville</label>
+            <label>{{ 'Ville' | t }}</label>
             <select [(ngModel)]="cityId">
-              <option [ngValue]="null">— choisir —</option>
-              @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+              <option [ngValue]="null">{{ '— choisir —' | t }}</option>
+              @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
             </select>
           </div>
         </div>
 
         <div class="field">
-          <label>Disponibilité</label>
+          <label>{{ 'Disponibilité' | t }}</label>
           <div class="pf-avail">
             <button type="button" class="pf-avail-opt" [class.active]="availability===0" (click)="availability=0">
-              <span class="pf-dot" style="background:#31A24C"></span> Disponible
+              <span class="pf-dot" style="background:#31A24C"></span> {{ 'Disponible' | t }}
             </button>
             <button type="button" class="pf-avail-opt" [class.active]="availability===1" (click)="availability=1">
-              <span class="pf-dot" style="background:#E41E3F"></span> Occupé
+              <span class="pf-dot" style="background:#E41E3F"></span> {{ 'Occupé' | t }}
             </button>
           </div>
         </div>
@@ -84,25 +85,25 @@ import { IconComponent } from '../../shared/icon.component';
             <input type="checkbox" [(ngModel)]="acceptsUrgent" />
             <span class="pf-switch-track" aria-hidden="true"></span>
             <span>
-              <strong>J’accepte les interventions urgentes</strong>
-              <span class="small muted pf-switch-help">Vous apparaissez avec le filtre « Accepte les urgences » et recevez les demandes urgentes de votre métier.</span>
+              <strong>{{ 'J’accepte les interventions urgentes' | t }}</strong>
+              <span class="small muted pf-switch-help">{{ 'Vous apparaissez avec le filtre « Accepte les urgences » et recevez les demandes urgentes de votre métier.' | t }}</span>
             </span>
           </label>
         </div>
 
         <div class="field">
-          <label>Mes métiers</label>
+          <label>{{ 'Mes métiers' | t }}</label>
           <div class="chip-row">
             @for (t of trades; track t.id) {
-              <span class="chip" [class.active]="tradeIds.includes(t.id)" (click)="toggle(t.id)">{{ t.name }}</span>
+              <span class="chip" [class.active]="tradeIds.includes(t.id)" (click)="toggle(t.id)">{{ t.name | t }}</span>
             }
           </div>
         </div>
 
         <div class="pf-actions">
-          @if (saved) { <span class="badge badge-avail">✓ Enregistré</span> }
+          @if (saved) { <span class="badge badge-avail">✓ {{ 'Enregistré' | t }}</span> }
           <button class="btn btn-primary" (click)="save()" [disabled]="saving">
-            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+            {{ (saving ? 'Enregistrement…' : 'Enregistrer') | t }}
           </button>
         </div>
       </div>
@@ -110,18 +111,18 @@ import { IconComponent } from '../../shared/icon.component';
       <div class="card pf-links">
         <a routerLink="/agenda" [queryParams]="{ onglet: 'horaires' }" class="pf-link">
           <app-icon name="calendarClock" [size]="22" />
-          <span><strong>Horaires et rendez-vous</strong><span class="small muted">Définissez les créneaux que les clients peuvent réserver.</span></span>
-          <app-icon name="chevronRight" [size]="18" />
+          <span><strong>{{ 'Horaires et rendez-vous' | t }}</strong><span class="small muted">{{ 'Définissez les créneaux que les clients peuvent réserver.' | t }}</span></span>
+          <app-icon name="chevronRight" [size]="18" class="rtl-flip" />
         </a>
         <a routerLink="/verification" class="pf-link">
           <app-icon name="idCard" [size]="22" />
-          <span><strong>Vérification du compte</strong><span class="small muted">Téléphone, CIN et patente pour obtenir le badge « vérifié ».</span></span>
-          <app-icon name="chevronRight" [size]="18" />
+          <span><strong>{{ 'Vérification du compte' | t }}</strong><span class="small muted">{{ 'Téléphone, CIN et patente pour obtenir le badge « vérifié ».' | t }}</span></span>
+          <app-icon name="chevronRight" [size]="18" class="rtl-flip" />
         </a>
         <a routerLink="/tableau-de-bord" class="pf-link">
           <app-icon name="chart" [size]="22" />
-          <span><strong>Tableau de bord</strong><span class="small muted">Vues du profil, contacts, devis et temps de réponse.</span></span>
-          <app-icon name="chevronRight" [size]="18" />
+          <span><strong>{{ 'Tableau de bord' | t }}</strong><span class="small muted">{{ 'Vues du profil, contacts, devis et temps de réponse.' | t }}</span></span>
+          <app-icon name="chevronRight" [size]="18" class="rtl-flip" />
         </a>
       </div>
     </div>
@@ -146,7 +147,7 @@ import { IconComponent } from '../../shared/icon.component';
     }
     @media (max-width: 768px) { .pf-avatar-fallback app-avatar { transform: scale(.74); } }
     .pf-cam {
-      position: absolute; bottom: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%;
+      position: absolute; bottom: 8px; inset-inline-end: 8px; width: 40px; height: 40px; border-radius: 50%;
       background: var(--hover); border: 2px solid #fff; cursor: pointer; color: var(--ink);
       display: flex; align-items: center; justify-content: center;
     }
@@ -169,9 +170,10 @@ import { IconComponent } from '../../shared/icon.component';
     .pf-switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 400; margin: 0; }
     .pf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .pf-switch-track { flex-shrink: 0; width: 40px; height: 22px; border-radius: 11px; background: #BCC0C4; position: relative; transition: background .15s; margin-top: 1px; }
-    .pf-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+    .pf-switch-track::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
     .pf-switch input:checked + .pf-switch-track { background: var(--blue); }
     .pf-switch input:checked + .pf-switch-track::after { transform: translateX(18px); }
+    :host-context([dir=rtl]) .pf-switch input:checked + .pf-switch-track::after { transform: translateX(-18px); }
     .pf-switch input:focus-visible + .pf-switch-track { outline: 2px solid var(--blue); outline-offset: 2px; }
     .pf-switch-help { display: block; margin-top: 2px; }
     .pf-links { margin-top: 14px; padding: 6px; }

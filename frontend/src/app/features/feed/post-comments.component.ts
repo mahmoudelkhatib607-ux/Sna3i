@@ -10,21 +10,23 @@ import { MentionInputComponent } from '../../shared/mention-input.component';
 import { RichTextComponent } from '../../shared/rich-text.component';
 import { DialogService } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** Liste des commentaires d'une publication + zone de saisie avec @mentions. */
 @Component({
   selector: 'app-post-comments',
   standalone: true,
-  imports: [DatePipe, RouterLink, AvatarComponent, IconComponent, MentionInputComponent, RichTextComponent],
+  imports: [DatePipe, RouterLink, AvatarComponent, IconComponent, MentionInputComponent, RichTextComponent, I18N],
   template: `
     <div class="pc-list">
       @if (loading) {
-        <p class="muted small pc-pad">Chargement des commentaires…</p>
+        <p class="muted small pc-pad">{{ 'Chargement des commentaires…' | t }}</p>
       } @else if (!comments.length) {
         <div class="pc-empty">
           <app-icon name="comment" [size]="36" />
-          <strong>Aucun commentaire pour l’instant</strong>
-          <span>Soyez le premier à commenter.</span>
+          <strong>{{ 'Aucun commentaire pour l’instant' | t }}</strong>
+          <span>{{ 'Soyez le premier à commenter.' | t }}</span>
         </div>
       }
       @for (c of comments; track c.id) {
@@ -33,13 +35,13 @@ import { ToastService } from '../../shared/toast.service';
           <div class="comment-main">
             <div class="comment-bubble">
               <strong>{{ c.userName }}</strong>
-              <span class="pc-body"><app-rich-text [text]="c.body" /></span>
+              <span class="pc-body" dir="auto"><app-rich-text [text]="c.body" /></span>
             </div>
             <div class="comment-time">
               <span [title]="c.createdAt | date:'EEEE d MMMM y, HH:mm'">{{ c.createdAt | date:'d MMM, HH:mm' }}</span>
               @if (auth.isLoggedIn()) {
-                @if (canDelete(c)) { <button class="pc-link" (click)="remove(c)">Supprimer</button> }
-                @if (c.userId !== auth.userId) { <button class="pc-link" (click)="report(c)">Signaler</button> }
+                @if (canDelete(c)) { <button class="pc-link" (click)="remove(c)">{{ 'Supprimer' | t }}</button> }
+                @if (c.userId !== auth.userId) { <button class="pc-link" (click)="report(c)">{{ 'Signaler' | t }}</button> }
               }
             </div>
           </div>
@@ -52,16 +54,16 @@ import { ToastService } from '../../shared/toast.service';
         <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="32" />
         <div class="pc-input">
           <app-mention-input #input [dropUp]="dropUp" [disabled]="sending"
-                             placeholder="Écrivez un commentaire… (@ pour mentionner)" (submitted)="send($event)" (changed)="draft = $event" />
-          <button class="pc-send" (click)="send(input.serialize())" aria-label="Publier"
+                             [placeholder]="'Écrivez un commentaire… (@ pour mentionner)' | t" (submitted)="send($event)" (changed)="draft = $event" />
+          <button class="pc-send" (click)="send(input.serialize())" [attr.aria-label]="'Publier' | t"
                   [disabled]="!draft.trim() || sending">
-            <app-icon name="send" [size]="18" />
+            <app-icon name="send" [size]="18" class="rtl-flip" />
           </button>
         </div>
       </div>
       @if (error) { <p class="error small pc-pad">{{ error }}</p> }
     } @else {
-      <p class="muted small pc-pad"><a routerLink="/login">Connectez-vous</a> pour commenter.</p>
+      <p class="muted small pc-pad"><a routerLink="/login">{{ 'Connectez-vous' | t }}</a> {{ 'pour commenter.' | t }}</p>
     }
   `,
   styles: [`
@@ -69,14 +71,14 @@ import { ToastService } from '../../shared/toast.service';
     .pc-pad { padding: 6px 0; margin: 0; }
     .pc-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); padding: 20px 0; }
     .pc-empty strong { color: var(--ink); font-size: 17px; margin-top: 4px; }
-    .pc-body { white-space: pre-wrap; word-break: break-word; }
+    .pc-body { display: block; white-space: pre-wrap; word-break: break-word; }
     .comment-time { display: flex; gap: 10px; align-items: center; }
     .pc-link { border: none; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
     .pc-link:hover { text-decoration: underline; }
     .pc-compose { display: flex; gap: 8px; align-items: flex-start; padding-top: 8px; }
     .pc-input { flex: 1; position: relative; min-width: 0; }
     .pc-send {
-      position: absolute; right: 4px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; border: none;
+      position: absolute; inset-inline-end: 4px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; border: none;
       background: none; color: var(--blue); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
     .pc-send:hover:not(:disabled) { background: var(--btn-gray-hover, #E4E6EB); }
@@ -128,17 +130,17 @@ export class PostCommentsComponent implements OnInit {
         this.draft = '';
         this.sending = false;
       },
-      error: () => { this.sending = false; this.error = 'Impossible de publier ce commentaire.'; }
+      error: () => { this.sending = false; this.error = t('Impossible de publier ce commentaire.'); }
     });
   }
 
   remove(c: PostComment) {
-    if (!confirm('Supprimer ce commentaire ?')) return;
+    if (!confirm(t('Supprimer ce commentaire ?'))) return;
     this.api.deleteComment(this.post.id, c.id).subscribe(() => {
       this.comments = this.comments.filter(x => x.id !== c.id);
       this.post.commentsCount = Math.max(0, (this.post.commentsCount || 0) - 1);
       this.countChanged.emit(this.post.commentsCount);
-      this.toast.show('Commentaire supprimé.');
+      this.toast.show(t('Commentaire supprimé.'));
     });
   }
 

@@ -1,8 +1,10 @@
 import { Component, Injectable, inject, signal } from '@angular/core';
+import { I18N } from '../core/i18n/i18n.pipes';
 
+/** Texte et libellé d'action déjà traduits par l'appelant (fonction t de core/i18n). */
 export interface Toast { id: number; text: string; action?: { label: string; run: () => void }; }
 
-/** Petits messages de confirmation en bas à gauche (« Lien copié », « Publication masquée — Annuler »). */
+/** Petits messages de confirmation en bas, côté début de ligne (à gauche en français) : « Lien copié », « Publication masquée — Annuler ». */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   readonly items = signal<Toast[]>([]);
@@ -20,22 +22,23 @@ export class ToastService {
 @Component({
   selector: 'app-toasts',
   standalone: true,
+  imports: [I18N],
   template: `
     <div class="toasts" aria-live="polite">
-      @for (t of toast.items(); track t.id) {
+      @for (item of toast.items(); track item.id) {
         <div class="toast">
-          <span>{{ t.text }}</span>
-          @if (t.action; as a) { <button (click)="a.run(); toast.dismiss(t.id)">{{ a.label }}</button> }
-          <button class="x" (click)="toast.dismiss(t.id)" aria-label="Fermer">×</button>
+          <span>{{ item.text }}</span>
+          @if (item.action; as a) { <button (click)="a.run(); toast.dismiss(item.id)">{{ a.label }}</button> }
+          <button class="x" (click)="toast.dismiss(item.id)" [attr.aria-label]="'Fermer' | t">×</button>
         </div>
       }
     </div>
   `,
   styles: [`
-    .toasts { position: fixed; left: 16px; bottom: 16px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
+    .toasts { position: fixed; inset-inline-start: 16px; bottom: 16px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
     .toast {
       display: flex; align-items: center; gap: 12px; background: #fff; color: var(--ink);
-      border-radius: 8px; padding: 12px 12px 12px 16px; font-size: 15px; min-width: 260px; max-width: 420px;
+      border-radius: 8px; padding: 12px; padding-inline-start: 16px; font-size: 15px; min-width: 260px; max-width: 420px;
       box-shadow: 0 12px 28px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.1); animation: modal-pop .15s ease;
     }
     .toast span { flex: 1; }

@@ -7,23 +7,26 @@ import { DocumentType, VerificationDocument, VerificationStatus } from '../../co
 import { IconComponent } from '../../shared/icon.component';
 import { ToastService } from '../../shared/toast.service';
 import { environment } from '../../../environments/environment';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { IS_RTL, num, t } from '../../core/i18n/i18n';
 
-const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
-  { type: 0, label: 'CIN — recto', hint: 'Photo nette, les quatre coins visibles' },
-  { type: 1, label: 'CIN — verso', hint: 'Photo nette, les quatre coins visibles' },
-  { type: 2, label: 'Patente ou registre', hint: 'Document officiel de votre activité (PDF ou photo)' }
+/** Pièces demandées (libellés traduits à l'appel, une fois le dictionnaire chargé). */
+const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
+  { type: 0, label: t('CIN — recto'), hint: t('Photo nette, les quatre coins visibles') },
+  { type: 1, label: t('CIN — verso'), hint: t('Photo nette, les quatre coins visibles') },
+  { type: 2, label: t('Patente ou registre'), hint: t('Document officiel de votre activité (PDF ou photo)') }
 ];
 
 /** Vérifier mon compte : téléphone par SMS, pièces justificatives (artisans), état de l'examen. */
 @Component({
   selector: 'app-verification',
   standalone: true,
-  imports: [FormsModule, DatePipe, IconComponent],
+  imports: [FormsModule, DatePipe, IconComponent, I18N],
   template: `
   <div class="vf">
     <header class="vf-head">
-      <h1><span class="vf-ic"><app-icon name="shield" [size]="22" /></span> Vérification du compte</h1>
-      <p class="muted">Un compte vérifié inspire confiance : le badge apparaît sur votre profil et vos publications.</p>
+      <h1><span class="vf-ic"><app-icon name="shield" [size]="22" /></span> {{ 'Vérification du compte' | t }}</h1>
+      <p class="muted">{{ 'Un compte vérifié inspire confiance : le badge apparaît sur votre profil et vos publications.' | t }}</p>
     </header>
 
     @if (st; as st) {
@@ -31,40 +34,41 @@ const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
         <div class="card vf-banner" [class.ok]="st.isVerified">
           <app-icon [name]="st.isVerified ? 'checkCircle' : (pendingDocs ? 'hourglass' : 'info')" [size]="24" />
           <div>
-            <strong>{{ st.isVerified ? 'Votre profil est vérifié' : pendingDocs ? 'Dossier en cours d’examen' : 'Profil non vérifié' }}</strong>
-            <span>{{ st.isVerified ? 'Le badge de vérification est affiché sur votre profil.'
-              : pendingDocs ? 'L’équipe Sna3i examine vos pièces, généralement sous 48 h. Vous serez notifié.'
-              : 'Confirmez votre téléphone et déposez vos pièces pour demander le badge.' }}</span>
+            <strong>{{ st.isVerified ? ('Votre profil est vérifié' | t) : pendingDocs ? ('Dossier en cours d’examen' | t) : ('Profil non vérifié' | t) }}</strong>
+            <span>{{ st.isVerified ? ('Le badge de vérification est affiché sur votre profil.' | t)
+              : pendingDocs ? ('L’équipe Sna3i examine vos pièces, généralement sous 48 h. Vous serez notifié.' | t)
+              : ('Confirmez votre téléphone et déposez vos pièces pour demander le badge.' | t) }}</span>
           </div>
         </div>
       }
 
       <!-- 1. Téléphone -->
       <section class="card vf-step">
-        <h2><span class="vf-n" [class.done]="st.phoneConfirmed">@if (st.phoneConfirmed) { <app-icon name="check" [size]="14" /> } @else { 1 }</span> Téléphone</h2>
+        <h2><span class="vf-n" [class.done]="st.phoneConfirmed">@if (st.phoneConfirmed) { <app-icon name="check" [size]="14" /> } @else { 1 }</span> {{ 'Téléphone' | t }}</h2>
         @if (st.phoneConfirmed && !changingPhone) {
-          <p class="vf-ok"><app-icon name="phoneCheck" [size]="18" /> {{ pretty(st.phoneNumber) }} est confirmé.</p>
-          <button class="btn btn-ghost btn-sm" (click)="changingPhone = true; codeSent = false">Changer de numéro</button>
+          <p class="vf-ok"><app-icon name="phoneCheck" [size]="18" /> {{ '{phone} est confirmé.' | t: { phone: pretty(st.phoneNumber) } }}</p>
+          <button class="btn btn-ghost btn-sm" (click)="changingPhone = true; codeSent = false">{{ 'Changer de numéro' | t }}</button>
         } @else {
-          <p class="muted small">Nous envoyons un code à 6 chiffres par SMS. Numéros tunisiens uniquement.</p>
-          <div class="vf-phone">
+          <p class="muted small">{{ 'Nous envoyons un code à 6 chiffres par SMS. Numéros tunisiens uniquement.' | t }}</p>
+          <!-- Indicatif à gauche du numéro, comme il s'écrit, y compris en arabe -->
+          <div class="vf-phone" dir="ltr">
             <span class="vf-prefix">+216</span>
-            <input type="tel" inputmode="numeric" [(ngModel)]="phone" placeholder="22 123 456" maxlength="16" aria-label="Numéro de téléphone" [disabled]="codeSent" />
+            <input type="tel" inputmode="numeric" [(ngModel)]="phone" placeholder="22 123 456" maxlength="16" [attr.aria-label]="'Numéro de téléphone' | t" [disabled]="codeSent" />
             @if (!codeSent) {
-              <button class="btn btn-primary" [disabled]="busy || phone.replace(spaces, '').length < 8" (click)="sendCode()">Recevoir un code</button>
+              <button class="btn btn-primary" [disabled]="busy || phone.replace(spaces, '').length < 8" (click)="sendCode()">{{ 'Recevoir un code' | t }}</button>
             } @else {
-              <button class="btn btn-flat btn-sm" (click)="codeSent = false; code = ''">Modifier</button>
+              <button class="btn btn-flat btn-sm" (click)="codeSent = false; code = ''">{{ 'Modifier' | t }}</button>
             }
           </div>
           @if (codeSent) {
             <div class="vf-code">
-              <input inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="code" maxlength="6" placeholder="Code à 6 chiffres" aria-label="Code reçu par SMS" />
-              <button class="btn btn-primary" [disabled]="busy || code.length !== 6" (click)="verifyCode()">Valider</button>
+              <input inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="code" maxlength="6" [placeholder]="'Code à 6 chiffres' | t" [attr.aria-label]="'Code reçu par SMS' | t" />
+              <button class="btn btn-primary" [disabled]="busy || code.length !== 6" (click)="verifyCode()">{{ 'Valider' | t }}</button>
               <button class="btn btn-flat btn-sm" [disabled]="cooldown > 0 || busy" (click)="sendCode()">
-                {{ cooldown > 0 ? 'Renvoyer (' + cooldown + ' s)' : 'Renvoyer le code' }}
+                {{ cooldown > 0 ? ('Renvoyer ({n} s)' | t: { n: cooldown }) : ('Renvoyer le code' | t) }}
               </button>
             </div>
-            @if (devHint) { <p class="vf-dev"><app-icon name="info" [size]="14" /> Mode développement : aucun SMS réel n’est envoyé, le code est écrit dans <code>backend/Sna3i.Api/App_Data/sms</code> et dans les logs de l’API.</p> }
+            @if (devHint) { <p class="vf-dev"><app-icon name="info" [size]="14" /> {{ 'Mode développement : aucun SMS réel n’est envoyé, le code est écrit dans' | t }} <code>backend/Sna3i.Api/App_Data/sms</code> {{ 'et dans les logs de l’API.' | t }}</p> }
           }
           @if (phoneError) { <p class="error" role="alert">{{ phoneError }}</p> }
         }
@@ -73,8 +77,8 @@ const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
       <!-- 2. Pièces (artisans) -->
       @if (st.isArtisan) {
         <section class="card vf-step">
-          <h2><span class="vf-n" [class.done]="docsComplete">@if (docsComplete) { <app-icon name="check" [size]="14" /> } @else { 2 }</span> Pièces justificatives</h2>
-          <p class="vf-private"><app-icon name="lock" [size]="16" /> Stockage privé : seule l’équipe de vérification peut consulter ces fichiers. Ils ne sont jamais affichés sur votre profil.</p>
+          <h2><span class="vf-n" [class.done]="docsComplete">@if (docsComplete) { <app-icon name="check" [size]="14" /> } @else { 2 }</span> {{ 'Pièces justificatives' | t }}</h2>
+          <p class="vf-private"><app-icon name="lock" [size]="16" /> {{ 'Stockage privé : seule l’équipe de vérification peut consulter ces fichiers. Ils ne sont jamais affichés sur votre profil.' | t }}</p>
           @for (slot of slots; track slot.type) {
             @let doc = docOf(slot.type);
             <div class="vf-doc">
@@ -86,32 +90,32 @@ const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
                 @if (doc) {
                   <span class="small">{{ doc.originalName }} · {{ size(doc.size) }} · {{ doc.uploadedAt | date:'d MMM y' }}</span>
                   <span class="small vf-doc-status" [class.ok]="doc.status === 1" [class.ko]="doc.status === 2">
-                    {{ doc.status === 0 ? 'En attente d’examen' : doc.status === 1 ? 'Validée' : 'Refusée' }}{{ doc.reviewNote ? ' — ' + doc.reviewNote : '' }}
+                    {{ doc.status === 0 ? ('En attente d’examen' | t) : doc.status === 1 ? ('Validée' | t) : ('Refusée' | t) }}{{ doc.reviewNote ? ' — ' + doc.reviewNote : '' }}
                   </span>
                 } @else {
                   <span class="small muted">{{ slot.hint }}</span>
                 }
               </div>
               <div class="vf-doc-acts">
-                @if (doc) { <button class="btn btn-ghost btn-sm" (click)="view(doc)">Voir</button> }
+                @if (doc) { <button class="btn btn-ghost btn-sm" (click)="view(doc)">{{ 'Voir' | t }}</button> }
                 @if (doc?.status !== 1) {
                   <label class="btn btn-secondary btn-sm vf-upload" [class.disabled]="uploading[slot.type]">
-                    {{ uploading[slot.type] ? 'Envoi…' : doc ? 'Remplacer' : 'Déposer' }}
+                    {{ uploading[slot.type] ? ('Envoi…' | t) : doc ? ('Remplacer' | t) : ('Déposer' | t) }}
                     <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden (change)="upload($event, slot.type)" [disabled]="uploading[slot.type]" />
                   </label>
                 }
                 @if (doc && doc.status !== 1) {
-                  <button class="icon-btn-plain" (click)="remove(doc)" aria-label="Retirer la pièce"><app-icon name="trash" [size]="16" /></button>
+                  <button class="icon-btn-plain" (click)="remove(doc)" [attr.aria-label]="'Retirer la pièce' | t"><app-icon name="trash" [size]="16" /></button>
                 }
               </div>
             </div>
           }
           @if (docError) { <p class="error" role="alert">{{ docError }}</p> }
-          <p class="muted small">JPG, PNG, WEBP ou PDF · 8 Mo maximum par fichier.</p>
+          <p class="muted small">{{ 'JPG, PNG, WEBP ou PDF · 8 Mo maximum par fichier.' | t }}</p>
         </section>
       }
     } @else {
-      <p class="muted">Chargement…</p>
+      <p class="muted">{{ 'Chargement…' | t }}</p>
     }
   </div>
   `,
@@ -120,8 +124,8 @@ const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
     .vf-head h1 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 4px; }
     .vf-head p { margin: 0 0 16px; }
     .vf-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-    .vf-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; border-left: 4px solid #F7B928; }
-    .vf-banner.ok { border-left-color: #31A24C; }
+    .vf-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; border-inline-start: 4px solid #F7B928; }
+    .vf-banner.ok { border-inline-start-color: #31A24C; }
     .vf-banner.ok app-icon { color: #1E7B34; }
     .vf-banner div { display: flex; flex-direction: column; }
     .vf-banner span { color: var(--muted); font-size: 14px; }
@@ -156,7 +160,7 @@ const DOC_SLOTS: { type: DocumentType; label: string; hint: string }[] = [
 export class VerificationComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   private toast = inject(ToastService);
-  readonly slots = DOC_SLOTS;
+  readonly slots = DOC_SLOTS();
   /** Indication « mode développement » seulement quand l'API tourne en local. */
   readonly devHint = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(environment.apiUrl);
   readonly spaces = /\D/g;
@@ -174,16 +178,24 @@ export class VerificationComponent implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   get pendingDocs() { return !!this.st?.documents.some(d => d.status === 0); }
-  get docsComplete() { return DOC_SLOTS.every(s => this.st?.documents.some(d => d.type === s.type && d.status !== 2)); }
+  get docsComplete() { return this.slots.every(s => this.st?.documents.some(d => d.type === s.type && d.status !== 2)); }
 
   ngOnInit() { this.refresh(); }
   ngOnDestroy() { clearInterval(this.timer); }
 
   private refresh() { this.api.verificationStatus().subscribe(s => this.st = s); }
 
-  docOf(t: DocumentType) { return this.st?.documents.find(d => d.type === t) ?? null; }
-  size(b: number) { return b > 1024 * 1024 ? (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' Mo' : Math.ceil(b / 1024) + ' Ko'; }
-  pretty(p?: string | null) { return p ? p.replace(/^\+216(\d{2})(\d{3})(\d{3})$/, '+216 $1 $2 $3') : ''; }
+  docOf(type: DocumentType) { return this.st?.documents.find(d => d.type === type) ?? null; }
+  size(b: number) {
+    return b > 1024 * 1024
+      ? t('{n} Mo', { n: num(b / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) })
+      : t('{n} Ko', { n: num(Math.ceil(b / 1024), { useGrouping: false }) });
+  }
+  /** « +216 22 123 456 », isolé de gauche à droite dans une page en arabe. */
+  pretty(p?: string | null) {
+    const s = p ? p.replace(/^\+216(\d{2})(\d{3})(\d{3})$/, '+216 $1 $2 $3') : '';
+    return s && IS_RTL ? '\u2066' + s + '\u2069' : s;
+  }
 
   sendCode() {
     this.busy = true;
@@ -196,7 +208,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         clearInterval(this.timer);
         this.timer = setInterval(() => { if (--this.cooldown <= 0) clearInterval(this.timer); }, 1000);
       },
-      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, 'Envoi impossible.'); }
+      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, t('Envoi impossible.')); }
     });
   }
 
@@ -209,10 +221,10 @@ export class VerificationComponent implements OnInit, OnDestroy {
         this.codeSent = false;
         this.changingPhone = false;
         this.code = '';
-        this.toast.show('Numéro confirmé.');
+        this.toast.show(t('Numéro confirmé.'));
         this.refresh();
       },
-      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, 'Code incorrect.'); }
+      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, t('Code incorrect.')); }
     });
   }
 
@@ -221,16 +233,16 @@ export class VerificationComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { this.docError = 'Fichier trop volumineux (8 Mo maximum).'; return; }
+    if (file.size > 8 * 1024 * 1024) { this.docError = t('Fichier trop volumineux (8 Mo maximum).'); return; }
     this.docError = '';
     this.uploading[type] = true;
     this.api.uploadVerificationDoc(file, type).subscribe({
       next: d => {
         this.uploading[type] = false;
         if (this.st) this.st = { ...this.st, documents: [...this.st.documents.filter(x => x.type !== type || x.status === 1), d] };
-        this.toast.show('Pièce déposée. Elle sera examinée par l’équipe Sna3i.');
+        this.toast.show(t('Pièce déposée. Elle sera examinée par l’équipe Sna3i.'));
       },
-      error: (e: HttpErrorResponse) => { this.uploading[type] = false; this.docError = this.msg(e, 'Dépôt impossible.'); }
+      error: (e: HttpErrorResponse) => { this.uploading[type] = false; this.docError = this.msg(e, t('Dépôt impossible.')); }
     });
   }
 
@@ -249,9 +261,10 @@ export class VerificationComponent implements OnInit, OnDestroy {
         if (win) win.location.href = url; else window.location.href = url;
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       },
-      error: () => { win?.close(); this.docError = 'Fichier introuvable.'; }
+      error: () => { win?.close(); this.docError = t('Fichier introuvable.'); }
     });
   }
 
-  private msg(e: HttpErrorResponse, fallback: string) { return typeof e.error === 'string' && e.error ? e.error : fallback; }
+  /** Message de l'API (traduit par le dictionnaire api.ts), sinon le message de repli déjà traduit. */
+  private msg(e: HttpErrorResponse, fallback: string) { return typeof e.error === 'string' && e.error ? t(e.error) : fallback; }
 }

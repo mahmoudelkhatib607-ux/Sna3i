@@ -14,13 +14,15 @@ import { ChatDockService } from '../messages/chat-dock.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ColorIconComponent, tradeIcon } from '../../shared/color-icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { IS_RTL, t, list } from '../../core/i18n/i18n';
 
 const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2ABBA7', '#FB724B', '#0A7CFF', '#8C6B4F', '#FF66BF'];
 
 @Component({
   selector: 'app-feed',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, PostMediaComponent, PostCardComponent, MentionInputComponent, IconComponent, AvatarComponent, ColorIconComponent],
+  imports: [FormsModule, RouterLink, DatePipe, PostMediaComponent, PostCardComponent, MentionInputComponent, IconComponent, AvatarComponent, ColorIconComponent, I18N],
   template: `
   <div class="home">
     <!-- ============ Colonne gauche : raccourcis ============ -->
@@ -40,61 +42,61 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
       }
       <a class="side-item" routerLink="/search">
         <app-color-icon name="artisans" [size]="36" />
-        <span class="side-label">Trouver un artisan</span>
+        <span class="side-label">{{ 'Trouver un artisan' | t }}</span>
       </a>
       @if (auth.isLoggedIn()) {
         <a class="side-item" routerLink="/messages">
           <app-color-icon name="messages" [size]="36" />
-          <span class="side-label">Messages</span>
+          <span class="side-label">{{ 'Messages' | t }}</span>
         </a>
         <a class="side-item" routerLink="/demandes">
           <app-color-icon name="jobs" [size]="36" />
-          <span class="side-label">Demandes de travaux</span>
+          <span class="side-label">{{ 'Demandes de travaux' | t }}</span>
         </a>
         <a class="side-item" routerLink="/agenda">
           <app-color-icon name="agenda" [size]="36" />
-          <span class="side-label">Agenda</span>
+          <span class="side-label">{{ 'Agenda' | t }}</span>
         </a>
         <a class="side-item" routerLink="/notifications">
           <app-color-icon name="notifications" [size]="36" />
-          <span class="side-label">Notifications</span>
+          <span class="side-label">{{ 'Notifications' | t }}</span>
         </a>
         @if (auth.isArtisan) {
           <a class="side-item" routerLink="/tableau-de-bord">
             <app-color-icon name="dashboard" [size]="36" />
-            <span class="side-label">Tableau de bord</span>
+            <span class="side-label">{{ 'Tableau de bord' | t }}</span>
           </a>
           <a class="side-item" routerLink="/profile">
             <app-color-icon name="pro" [size]="36" />
-            <span class="side-label">Profil professionnel</span>
+            <span class="side-label">{{ 'Profil professionnel' | t }}</span>
           </a>
           <a class="side-item" routerLink="/verification">
             <app-color-icon name="verify" [size]="36" />
-            <span class="side-label">Vérification</span>
+            <span class="side-label">{{ 'Vérification' | t }}</span>
           </a>
         }
         @if (auth.isAdmin) {
           <a class="side-item" routerLink="/admin">
             <app-color-icon name="admin" [size]="36" />
-            <span class="side-label">Administration</span>
+            <span class="side-label">{{ 'Administration' | t }}</span>
           </a>
         }
       } @else {
         <a class="side-item" routerLink="/login">
           <app-color-icon name="login" [size]="36" />
-          <span class="side-label">Se connecter</span>
+          <span class="side-label">{{ 'Se connecter' | t }}</span>
         </a>
         <a class="side-item" routerLink="/register">
           <app-color-icon name="register" [size]="36" />
-          <span class="side-label">Créer un compte</span>
+          <span class="side-label">{{ 'Créer un compte' | t }}</span>
         </a>
       }
 
       <div class="side-divider"></div>
-      <h3 class="side-title">Vos raccourcis métiers</h3>
+      <h3 class="side-title">{{ 'Vos raccourcis métiers' | t }}</h3>
       <button class="side-item compact" [class.active]="tradeId === null" (click)="setTrade(null)">
         <app-color-icon name="trades" [size]="36" />
-        <span class="side-label">Tous les métiers</span>
+        <span class="side-label">{{ 'Tous les métiers' | t }}</span>
       </button>
       @for (t of visibleTrades; track t.id) {
         <button class="side-item compact" [class.active]="tradeId === t.id" (click)="setTrade(t.id)">
@@ -103,26 +105,26 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
           } @else {
             <span class="side-ic square" [style.background]="tradeColor(t.id)"><app-icon name="wrench" [size]="18" /></span>
           }
-          <span class="side-label">{{ t.name }}</span>
+          <span class="side-label">{{ t.name | t }}</span>
         </button>
       }
       @if (trades.length > 6) {
         <button class="side-item compact" (click)="showAllTrades = !showAllTrades">
           <span class="side-ic gray"><app-icon [name]="showAllTrades ? 'chevronUp' : 'chevronDown'" [size]="24" /></span>
-          <span class="side-label">{{ showAllTrades ? 'Voir moins' : 'Voir plus' }}</span>
+          <span class="side-label">{{ (showAllTrades ? 'Voir moins' : 'Voir plus') | t }}</span>
         </button>
       }
 
       <div class="side-divider"></div>
-      <h3 class="side-title">Ville</h3>
+      <h3 class="side-title">{{ 'Ville' | t }}</h3>
       <div class="side-select">
         <app-icon name="place" [size]="20" />
-        <select [ngModel]="cityId" (ngModelChange)="setCity($event)" aria-label="Filtrer par ville">
-          <option [ngValue]="null">Toute la Tunisie</option>
-          @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        <select [ngModel]="cityId" (ngModelChange)="setCity($event)" [attr.aria-label]="'Filtrer par ville' | t">
+          <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
+          @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
         </select>
       </div>
-      <div class="side-foot">Sna3i · Artisans de Tunisie © 2026</div>
+      <div class="side-foot">{{ 'Sna3i · Artisans de Tunisie © 2026' | t }}</div>
     </aside>
 
     <!-- ============ Colonne centrale : fil ============ -->
@@ -131,14 +133,14 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 
         @if (tradeId !== null || cityId !== null) {
           <div class="filter-bar">
-            <span class="muted">Filtré par</span>
+            <span class="muted">{{ 'Filtré par' | t }}</span>
             @if (tradeId !== null) {
-              <button class="chip active" (click)="setTrade(null)">{{ tradeName }} <app-icon name="close" [size]="14" /></button>
+              <button class="chip active" (click)="setTrade(null)">{{ tradeName | t }} <app-icon name="close" [size]="14" /></button>
             }
             @if (cityId !== null) {
-              <button class="chip active" (click)="setCity(null)">{{ cityName }} <app-icon name="close" [size]="14" /></button>
+              <button class="chip active" (click)="setCity(null)">{{ cityName | t }} <app-icon name="close" [size]="14" /></button>
             }
-            <button class="btn btn-flat btn-sm" (click)="clearFilters()">Tout effacer</button>
+            <button class="btn btn-flat btn-sm" (click)="clearFilters()">{{ 'Tout effacer' | t }}</button>
           </div>
         }
 
@@ -147,15 +149,15 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
           <div class="card composer">
             <a [routerLink]="['/artisans', auth.userId]"><app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" /></a>
             <button class="composer-input" (click)="openComposer()">
-              Quoi de neuf{{ auth.fullName() ? ', ' + firstName(auth.fullName()) : '' }} ?
+              {{ (auth.fullName() ? 'Quoi de neuf, {name} ?' : 'Quoi de neuf ?') | t: { name: firstName(auth.fullName()) } }}
             </button>
-            <button class="composer-ic" (click)="openComposer()" data-tip="Photo/vidéo" aria-label="Photo ou vidéo">
+            <button class="composer-ic" (click)="openComposer()" [attr.data-tip]="'Photo/vidéo' | t" [attr.aria-label]="'Photo ou vidéo' | t">
               <app-color-icon name="gallery" [size]="28" />
             </button>
-            <button class="composer-ic" (click)="openComposer()" data-tip="Réalisation" aria-label="Réalisation">
+            <button class="composer-ic" (click)="openComposer()" [attr.data-tip]="'Réalisation' | t" [attr.aria-label]="'Réalisation' | t">
               <app-color-icon name="pro" [size]="28" />
             </button>
-            <button class="composer-ic" (click)="openComposer('bg1')" data-tip="Texte coloré" aria-label="Texte coloré">
+            <button class="composer-ic" (click)="openComposer('bg1')" [attr.data-tip]="'Texte coloré' | t" [attr.aria-label]="'Texte coloré' | t">
               <app-color-icon name="textbg" [size]="28" />
             </button>
           </div>
@@ -163,35 +165,35 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
           <div class="card composer">
             <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
             <a class="composer-input" routerLink="/demandes" [queryParams]="{ nouvelle: 1 }">
-              De quels travaux avez-vous besoin{{ auth.fullName() ? ', ' + firstName(auth.fullName()) : '' }} ?
+              {{ (auth.fullName() ? 'De quels travaux avez-vous besoin, {name} ?' : 'De quels travaux avez-vous besoin ?') | t: { name: firstName(auth.fullName()) } }}
             </a>
-            <a class="composer-ic" routerLink="/search" data-tip="Rechercher" aria-label="Rechercher">
+            <a class="composer-ic" routerLink="/search" [attr.data-tip]="'Rechercher' | t" [attr.aria-label]="'Rechercher' | t">
               <app-color-icon name="search" [size]="28" />
             </a>
-            <a class="composer-ic" routerLink="/demandes" [queryParams]="{ nouvelle: 1 }" data-tip="Demande de travaux" aria-label="Publier une demande de travaux">
+            <a class="composer-ic" routerLink="/demandes" [queryParams]="{ nouvelle: 1 }" [attr.data-tip]="'Demande de travaux' | t" [attr.aria-label]="'Publier une demande de travaux' | t">
               <app-color-icon name="jobs" [size]="28" />
             </a>
-            <a class="composer-ic" routerLink="/agenda" data-tip="Agenda" aria-label="Agenda">
+            <a class="composer-ic" routerLink="/agenda" [attr.data-tip]="'Agenda' | t" [attr.aria-label]="'Agenda' | t">
               <app-color-icon name="agenda" [size]="28" />
             </a>
           </div>
         } @else {
           <div class="card welcome">
             <div>
-              <h3>Bienvenue sur Sna3i</h3>
-              <p class="muted">Connectez-vous pour suivre des artisans, commenter leurs réalisations et demander des devis.</p>
+              <h3>{{ 'Bienvenue sur Sna3i' | t }}</h3>
+              <p class="muted">{{ 'Connectez-vous pour suivre des artisans, commenter leurs réalisations et demander des devis.' | t }}</p>
             </div>
             <div class="welcome-actions">
-              <a routerLink="/login" class="btn btn-primary">Se connecter</a>
-              <a routerLink="/register" class="btn btn-green">Créer un compte</a>
+              <a routerLink="/login" class="btn btn-primary">{{ 'Se connecter' | t }}</a>
+              <a routerLink="/register" class="btn btn-green">{{ 'Créer un compte' | t }}</a>
             </div>
           </div>
         }
 
         <!-- Stories -->
         <div class="stories-wrap">
-          <button class="row-nav left" [class.hidden]="storiesStart" (click)="scrollStories(-1)" aria-label="Précédent">
-            <app-icon name="chevronLeft" [size]="24" />
+          <button class="row-nav left" [class.hidden]="storiesStart" (click)="scrollStories(-1)" [attr.aria-label]="'Précédent' | t">
+            <app-icon name="chevronLeft" [size]="24" class="rtl-flip" />
           </button>
           <div class="stories" #storiesEl (scroll)="onStoriesScroll()">
             @if (auth.isLoggedIn()) {
@@ -204,7 +206,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
                   }
                 </div>
                 <div class="story-create-btn"><app-icon name="plus" [size]="24" /></div>
-                <div class="story-create-label">Créer une story</div>
+                <div class="story-create-label">{{ 'Créer une story' | t }}</div>
                 <input #storyInput type="file" accept="image/*" hidden (change)="onStoryFile($event)" />
               </div>
             }
@@ -221,12 +223,12 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
             @if (!auth.isLoggedIn() && !storyGroups.length) {
               <div class="story story-empty">
                 <app-icon name="camera" [size]="32" />
-                <span>Les stories des artisans apparaîtront ici</span>
+                <span>{{ 'Les stories des artisans apparaîtront ici' | t }}</span>
               </div>
             }
           </div>
-          <button class="row-nav right" [class.hidden]="storiesEnd" (click)="scrollStories(1)" aria-label="Suivant">
-            <app-icon name="chevronRight" [size]="24" />
+          <button class="row-nav right" [class.hidden]="storiesEnd" (click)="scrollStories(1)" [attr.aria-label]="'Suivant' | t">
+            <app-icon name="chevronRight" [size]="24" class="rtl-flip" />
           </button>
         </div>
 
@@ -234,12 +236,12 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
         @if (auth.isLoggedIn() && suggestions.length) {
           <div class="card sg">
             <div class="sg-head">
-              <h3>Artisans que vous pourriez suivre</h3>
-              <a routerLink="/search" class="btn btn-flat btn-sm">Voir tout</a>
+              <h3>{{ 'Artisans que vous pourriez suivre' | t }}</h3>
+              <a routerLink="/search" class="btn btn-flat btn-sm">{{ 'Voir tout' | t }}</a>
             </div>
             <div class="sg-wrap">
-              <button class="row-nav left" [class.hidden]="suggStart" (click)="scrollSuggestions(-1)" aria-label="Précédent">
-                <app-icon name="chevronLeft" [size]="24" />
+              <button class="row-nav left" [class.hidden]="suggStart" (click)="scrollSuggestions(-1)" [attr.aria-label]="'Précédent' | t">
+                <app-icon name="chevronLeft" [size]="24" class="rtl-flip" />
               </button>
               <div class="sg-row" #suggEl (scroll)="onSuggScroll()">
                 @for (a of suggestions; track a.userId) {
@@ -251,7 +253,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
                         <div class="sg-photo-fallback"><app-icon name="person" [size]="96" /></div>
                       }
                     </a>
-                    <button class="sg-x" (click)="dismissSuggestion(a)" aria-label="Retirer">
+                    <button class="sg-x" (click)="dismissSuggestion(a)" [attr.aria-label]="'Retirer' | t">
                       <app-icon name="close" [size]="16" />
                     </button>
                     <div class="sg-info">
@@ -259,21 +261,21 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
                         {{ a.fullName }}
                         @if (a.isVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
                       </a>
-                      <div class="sg-sub">{{ a.trades.join(', ') || 'Artisan' }}</div>
+                      <div class="sg-sub">{{ tradesOf(a) }}</div>
                       <div class="sg-sub">
-                        @if (a.cityName) { {{ a.cityName }} }
+                        @if (a.cityName) { {{ a.cityName | t }} }
                         @if (a.reviewsCount) { · <span class="stars">★</span> {{ a.averageRating }} }
                       </div>
                       <button class="btn btn-secondary btn-block" (click)="followSuggestion(a)" [disabled]="followBusy[a.userId]">
-                        <app-icon name="personAdd" [size]="18" /> Suivre
+                        <app-icon name="personAdd" [size]="18" /> {{ 'Suivre' | t }}
                       </button>
-                      <button class="btn btn-ghost btn-block" (click)="dismissSuggestion(a)">Retirer</button>
+                      <button class="btn btn-ghost btn-block" (click)="dismissSuggestion(a)">{{ 'Retirer' | t }}</button>
                     </div>
                   </div>
                 }
               </div>
-              <button class="row-nav right" [class.hidden]="suggEnd" (click)="scrollSuggestions(1)" aria-label="Suivant">
-                <app-icon name="chevronRight" [size]="24" />
+              <button class="row-nav right" [class.hidden]="suggEnd" (click)="scrollSuggestions(1)" [attr.aria-label]="'Suivant' | t">
+                <app-icon name="chevronRight" [size]="24" class="rtl-flip" />
               </button>
             </div>
           </div>
@@ -298,17 +300,17 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
         @if (hiddenCount) {
           <div class="card hidden-note">
             <app-icon name="close" [size]="18" />
-            <span>{{ hiddenCount }} publication{{ hiddenCount > 1 ? 's masquées' : ' masquée' }}.</span>
-            <button class="btn btn-flat btn-sm" (click)="unhideAll()">Annuler</button>
+            <span>{{ hiddenCount | tn: '{n} publication masquée.' : '{n} publications masquées.' }}</span>
+            <button class="btn btn-flat btn-sm" (click)="unhideAll()">{{ 'Annuler' | t }}</button>
           </div>
         }
         @if (!loading && !posts.length) {
           <div class="card empty-state">
             <div class="empty-ic"><app-icon name="photo" [size]="36" /></div>
-            <h3>Aucune publication</h3>
-            <p>Aucune réalisation ne correspond à ces filtres pour le moment.</p>
+            <h3>{{ 'Aucune publication' | t }}</h3>
+            <p>{{ 'Aucune réalisation ne correspond à ces filtres pour le moment.' | t }}</p>
             @if (tradeId !== null || cityId !== null) {
-              <button class="btn btn-secondary" (click)="clearFilters()">Effacer les filtres</button>
+              <button class="btn btn-secondary" (click)="clearFilters()">{{ 'Effacer les filtres' | t }}</button>
             }
           </div>
         }
@@ -324,8 +326,8 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     <div class="modal-overlay" (click)="closeComposer()">
       <div class="modal pc-modal" (click)="$event.stopPropagation()">
         <header class="modal-head">
-          <h3>Créer une publication</h3>
-          <button class="modal-close" (click)="closeComposer()" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+          <h3>{{ 'Créer une publication' | t }}</h3>
+          <button class="modal-close" (click)="closeComposer()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
 
         <div class="pc-body" [class.drag]="dragActive"
@@ -334,7 +336,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
             <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
             <div>
               <div class="pc-name">{{ auth.fullName() }}</div>
-              <div class="pc-sub"><app-icon name="globe" [size]="12" /> Public · Réalisation</div>
+              <div class="pc-sub"><app-icon name="globe" [size]="12" /> {{ 'Public · Réalisation' | t }}</div>
             </div>
           </div>
 
@@ -343,22 +345,22 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
                [style.background]="(newBackground && !selectedFiles.length) ? backgroundCss(newBackground) : null">
             <app-mention-input #descInput class="pc-mention" [big]="true" (changed)="newDesc = $event"
                       [class.centered]="newBackground && !selectedFiles.length"
-                      [placeholder]="'Quoi de neuf, ' + firstName(auth.fullName()) + ' ? (@ pour mentionner)'" />
+                      [placeholder]="'Quoi de neuf, {name} ? (@ pour mentionner)' | t: { name: firstName(auth.fullName()) }" />
           </div>
 
           @if (!selectedFiles.length) {
             <div class="pc-bgs">
               <button class="pc-swatch pc-swatch-none" [class.active]="!newBackground"
-                      (click)="newBackground=null" title="Sans fond">Aa</button>
+                      (click)="newBackground=null" [title]="'Sans fond' | t">Aa</button>
               @for (b of bgPresets; track b.id) {
                 <button class="pc-swatch" [class.active]="newBackground===b.id"
                         [style.background]="b.css" (click)="newBackground=b.id"
-                        [attr.aria-label]="'Fond ' + b.id"></button>
+                        [attr.aria-label]="'Fond {id}' | t: { id: b.id }"></button>
               }
             </div>
           }
 
-          @if (dragActive) { <div class="pc-drophint">Déposez vos photos / vidéos ici</div> }
+          @if (dragActive) { <div class="pc-drophint">{{ 'Déposez vos photos / vidéos ici' | t }}</div> }
 
           @if (selectedFiles.length) {
             <div class="pc-media">
@@ -370,7 +372,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
                   } @else {
                     <img [src]="previewUrls[i]" alt="" />
                   }
-                  <button type="button" class="rm" (click)="removeFile(i)" aria-label="Retirer"><app-icon name="close" [size]="14" /></button>
+                  <button type="button" class="rm" (click)="removeFile(i)" [attr.aria-label]="'Retirer' | t"><app-icon name="close" [size]="14" /></button>
                 </div>
               }
             </div>
@@ -378,24 +380,24 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 
           <div class="pc-selects">
             <div class="field">
-              <label>Métier</label>
+              <label>{{ 'Métier' | t }}</label>
               <select [(ngModel)]="newTrade">
-                <option [ngValue]="null" disabled>Choisir…</option>
-                @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+                <option [ngValue]="null" disabled>{{ 'Choisir…' | t }}</option>
+                @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name | t }}</option> }
               </select>
             </div>
             <div class="field">
-              <label>Ville</label>
+              <label>{{ 'Ville' | t }}</label>
               <select [(ngModel)]="newCity">
-                <option [ngValue]="null" disabled>Choisir…</option>
-                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+                <option [ngValue]="null" disabled>{{ 'Choisir…' | t }}</option>
+                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
               </select>
             </div>
           </div>
 
           <div class="pc-addbar">
-            <span>Ajouter à votre publication</span>
-            <label class="pc-addmedia" title="Photo / Vidéo">
+            <span>{{ 'Ajouter à votre publication' | t }}</span>
+            <label class="pc-addmedia" [title]="'Photo / Vidéo' | t">
               <app-icon name="photo" [size]="24" style="color:#45BD62" />
               <input type="file" accept="image/*,video/*" multiple hidden (change)="onFilesSelected($event)" />
             </label>
@@ -405,7 +407,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
         <div class="pc-foot">
           <button class="btn btn-primary btn-block" (click)="publish()"
                   [disabled]="uploading || !newDesc.trim() || !newTrade || !newCity">
-            {{ uploading ? 'Publication…' : 'Publier' }}
+            {{ (uploading ? 'Publication…' : 'Publier') | t }}
           </button>
         </div>
       </div>
@@ -415,8 +417,8 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
   <!-- Visionneuse de stories -->
   @if (viewing; as g) {
     <div class="sv-overlay" (click)="closeStory()">
-      <button class="sv-arrow sv-arrow-left" (click)="prevStory(); $event.stopPropagation()" aria-label="Précédent">
-        <app-icon name="chevronLeft" [size]="28" />
+      <button class="sv-arrow sv-arrow-left" (click)="prevStory(); $event.stopPropagation()" [attr.aria-label]="'Précédent' | t">
+        <app-icon name="chevronLeft" [size]="28" class="rtl-flip" />
       </button>
 
       <div class="sv-stage" (click)="$event.stopPropagation()"
@@ -437,22 +439,22 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
             <strong>{{ g.authorName }}</strong>
             <span>{{ g.stories[viewStoryIdx].createdAt | date:'d MMM, HH:mm' }}</span>
           </div>
-          <button class="sv-close" (click)="closeStory()" aria-label="Fermer"><app-icon name="close" [size]="26" /></button>
+          <button class="sv-close" (click)="closeStory()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="26" /></button>
         </div>
 
         <img class="sv-media" [src]="g.stories[viewStoryIdx].mediaUrl" alt="" />
         @if (g.stories[viewStoryIdx].caption) {
-          <p class="sv-caption">{{ g.stories[viewStoryIdx].caption }}</p>
+          <p class="sv-caption" dir="auto">{{ g.stories[viewStoryIdx].caption }}</p>
         }
 
-        <button class="sv-zone sv-zone-left" (click)="zoneClick('prev')" aria-label="Précédent"></button>
-        <button class="sv-zone sv-zone-right" (click)="zoneClick('next')" aria-label="Suivant"></button>
+        <button class="sv-zone sv-zone-left" (click)="zoneClick('prev')" [attr.aria-label]="'Précédent' | t"></button>
+        <button class="sv-zone sv-zone-right" (click)="zoneClick('next')" [attr.aria-label]="'Suivant' | t"></button>
 
         @if (storyPaused) { <div class="sv-paused">⏸</div> }
       </div>
 
-      <button class="sv-arrow sv-arrow-right" (click)="nextStory(); $event.stopPropagation()" aria-label="Suivant">
-        <app-icon name="chevronRight" [size]="28" />
+      <button class="sv-arrow sv-arrow-right" (click)="nextStory(); $event.stopPropagation()" [attr.aria-label]="'Suivant' | t">
+        <app-icon name="chevronRight" [size]="28" class="rtl-flip" />
       </button>
     </div>
   }
@@ -497,8 +499,8 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     }
     .row-nav:hover { background: var(--hover); }
     .row-nav.hidden { display: none; }
-    .row-nav.left { left: 8px; }
-    .row-nav.right { right: 8px; }
+    .row-nav.left { inset-inline-start: 8px; }
+    .row-nav.right { inset-inline-end: 8px; }
 
     /* ---------- Stories ---------- */
     .stories-wrap { position: relative; margin-bottom: 16px; }
@@ -518,7 +520,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
       background: linear-gradient(to bottom, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 60%, rgba(0,0,0,.6) 100%);
     }
     .story-avatar {
-      position: absolute; top: 10px; left: 10px; z-index: 2; border-radius: 50%; padding: 4px;
+      position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2; border-radius: 50%; padding: 4px;
       background: var(--blue); display: flex;
     }
     .story-avatar app-avatar { box-shadow: 0 0 0 2px #fff; border-radius: 50%; }
@@ -555,8 +557,8 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .composer { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px 16px; }
     .composer > a { display: flex; text-decoration: none !important; }
     .composer-input {
-      flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; text-align: left;
-      background: var(--bg); border: none; border-radius: 20px; padding: 0 12px; margin-right: 4px;
+      flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; text-align: start;
+      background: var(--bg); border: none; border-radius: 20px; padding: 0 12px; margin-inline-end: 4px;
       color: var(--muted); font-size: 17px; cursor: pointer; text-decoration: none !important;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
@@ -575,10 +577,10 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 
     /* ---------- Outils de publication (··· et ×) ---------- */
     .post-header { position: relative; }
-    .post-tools { position: relative; display: flex; align-self: flex-start; gap: 0; margin: -4px -8px 0 0; }
+    .post-tools { position: relative; display: flex; align-self: flex-start; gap: 0; margin: -4px 0 0; margin-inline-end: -8px; }
     .post-tools .icon-btn-plain { color: var(--muted); }
     .post-tools .icon-btn-plain.on { background: var(--btn-gray); }
-    .post-menu { right: 36px; top: 40px; min-width: 300px; }
+    .post-menu { inset-inline-end: 36px; top: 40px; min-width: 300px; }
     .post-menu .menu-item app-icon { color: var(--ink); }
     .hidden-note { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--muted); }
     .hidden-note span { flex: 1; color: var(--ink); }
@@ -608,7 +610,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     }
     .sg-photo-fallback app-icon { transform: translateY(10%) scale(1.5); }
     .sg-x {
-      position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+      position: absolute; top: 8px; inset-inline-end: 8px; width: 28px; height: 28px; border-radius: 50%;
       border: none; cursor: pointer; background: rgba(0,0,0,.45); color: #fff;
       display: flex; align-items: center; justify-content: center;
     }
@@ -673,7 +675,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .pc-thumb { position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #000; }
     .pc-thumb img, .pc-thumb video { width: 100%; height: 100%; object-fit: cover; }
     .pc-thumb .rm {
-      position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: none; border-radius: 50%;
+      position: absolute; top: 4px; inset-inline-end: 4px; width: 24px; height: 24px; border: none; border-radius: 50%;
       background: #fff; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center;
       box-shadow: 0 1px 3px rgba(0,0,0,.3);
     }
@@ -685,7 +687,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .pc-selects .field { flex: 1; margin: 0; }
     .pc-addbar {
       display: flex; align-items: center; justify-content: space-between;
-      border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px 16px; margin-top: 8px;
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px; padding-inline-start: 16px; margin-top: 8px;
       font-weight: 600; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,.05);
     }
     .pc-addmedia {
@@ -706,9 +708,9 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .cm-empty strong { color: var(--ink); font-size: 17px; margin-top: 4px; }
     .cmodal-compose { display: flex; gap: 8px; align-items: center; padding: 8px 16px 12px; border-top: 1px solid var(--line-soft); }
     .cm-input { flex: 1; position: relative; display: flex; align-items: center; }
-    .cm-input input { padding-right: 44px; }
+    .cm-input input { padding-inline-end: 44px; }
     .cm-send {
-      position: absolute; right: 4px; width: 32px; height: 32px; border: none; border-radius: 50%;
+      position: absolute; inset-inline-end: 4px; width: 32px; height: 32px; border: none; border-radius: 50%;
       background: none; color: var(--blue); cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
     .cm-send:hover:not(:disabled) { background: var(--btn-gray); }
@@ -734,14 +736,14 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .sv-top-meta { display: flex; flex-direction: column; line-height: 1.25; }
     .sv-top-meta strong { font-size: 15px; }
     .sv-top-meta span { font-size: 13px; opacity: .85; }
-    .sv-close { margin-left: auto; background: none; border: none; color: #fff; cursor: pointer; display: flex; }
+    .sv-close { margin-inline-start: auto; background: none; border: none; color: #fff; cursor: pointer; display: flex; }
     .sv-caption {
       position: absolute; bottom: 20px; left: 16px; right: 16px; z-index: 3; margin: 0;
       color: #fff; font-size: 15px; text-align: center; text-shadow: 0 1px 6px rgba(0,0,0,.8);
     }
     .sv-zone { position: absolute; top: 60px; bottom: 0; width: 40%; z-index: 2; background: none; border: none; cursor: pointer; padding: 0; }
-    .sv-zone-left { left: 0; }
-    .sv-zone-right { right: 0; width: 60%; }
+    .sv-zone-left { inset-inline-start: 0; }
+    .sv-zone-right { inset-inline-end: 0; width: 60%; }
     .sv-paused {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 3;
       font-size: 40px; color: rgba(255,255,255,.85); pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,.6);
@@ -761,7 +763,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     @media (max-width: 1100px) {
       .home { grid-template-columns: 280px minmax(0, 1fr); }
       .home-spacer { display: none; }
-      .home-center { padding-right: 88px; }   /* place pour les bulles de contacts */
+      .home-center { padding-inline-end: 88px; }   /* place pour les bulles de contacts */
     }
     @media (max-width: 900px) {
       .home { grid-template-columns: minmax(0, 1fr); }
@@ -793,7 +795,8 @@ export class FeedComponent implements OnInit, OnDestroy {
   scrollStories(dir: number) { this.scrollRow(this.storiesEl, dir, 360); }
   scrollSuggestions(dir: number) { this.scrollRow(this.suggEl, dir, 360); }
   private scrollRow(ref: ElementRef<HTMLElement> | undefined, dir: number, amount: number) {
-    ref?.nativeElement.scrollBy({ left: dir * amount, behavior: 'smooth' });
+    // De droite à gauche (arabe), « suivant » fait défiler la rangée vers la gauche.
+    ref?.nativeElement.scrollBy({ left: dir * amount * (IS_RTL ? -1 : 1), behavior: 'smooth' });
   }
 
   onStoriesScroll() { const e = this.edges(this.storiesEl); this.storiesStart = e.start; this.storiesEnd = e.end; }
@@ -806,9 +809,10 @@ export class FeedComponent implements OnInit, OnDestroy {
   private edges(ref?: ElementRef<HTMLElement>) {
     const el = ref?.nativeElement;
     if (!el) return { start: true, end: true };
+    const x = Math.abs(el.scrollLeft); // négatif de droite à gauche
     return {
-      start: el.scrollLeft <= 1,
-      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+      start: x <= 1,
+      end: x + el.clientWidth >= el.scrollWidth - 1
     };
   }
   tradeId: number | null = null;
@@ -1135,11 +1139,12 @@ export class FeedComponent implements OnInit, OnDestroy {
     return g.stories.every(s => this.seenStories.has(s.id));
   }
 
+  // Flèches du clavier : de droite à gauche, la story suivante est à gauche.
   @HostListener('document:keydown.arrowright')
-  onArrowRight() { if (this.viewing) this.nextStory(); }
+  onArrowRight() { if (this.viewing) { if (IS_RTL) this.prevStory(); else this.nextStory(); } }
 
   @HostListener('document:keydown.arrowleft')
-  onArrowLeft() { if (this.viewing) this.prevStory(); }
+  onArrowLeft() { if (this.viewing) { if (IS_RTL) this.nextStory(); else this.prevStory(); } }
 
   ngOnDestroy() { this.clearStoryTimer(); }
 
@@ -1153,6 +1158,8 @@ export class FeedComponent implements OnInit, OnDestroy {
   get visibleTrades(): Trade[] { return this.showAllTrades ? this.trades : this.trades.slice(0, 6); }
   get tradeName() { return this.trades.find(t => t.id === this.tradeId)?.name ?? ''; }
   get cityName() { return this.cities.find(c => c.id === this.cityId)?.name ?? ''; }
+  /** Métiers d'un artisan suggéré, traduits (« Artisan » s'il n'en a pas). */
+  tradesOf(a: ArtisanCard) { return list(a.trades.map(x => t(x))) || t('Artisan'); }
   tradeColor(id: number) { return TRADE_COLORS[id % TRADE_COLORS.length]; }
   /** Vignette illustrée du métier (null → carré coloré + clé par défaut). */
   tradeIconOf(name: string) { return tradeIcon(name); }
@@ -1186,8 +1193,8 @@ export class FeedComponent implements OnInit, OnDestroy {
   get hiddenCount() { return this.posts.filter(p => this.hiddenPosts.has(p.id)).length; }
   hidePost(p: Post) {
     this.hiddenPosts.add(p.id);
-    this.toast.show('Publication masquée. Vous verrez moins de publications de ce type.', {
-      label: 'Annuler', run: () => this.unhide([p.id])
+    this.toast.show(t('Publication masquée. Vous verrez moins de publications de ce type.'), {
+      label: t('Annuler'), run: () => this.unhide([p.id])
     });
   }
   unhideAll() { this.unhide([...this.hiddenPosts]); }

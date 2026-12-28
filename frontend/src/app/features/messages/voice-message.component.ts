@@ -1,15 +1,18 @@
 import { Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 /**
  * Lecteur de message vocal façon Messenger : bouton lecture/pause, forme d'onde
  * (barres) cliquable pour naviguer, et durée. Fond bleu si message envoyé (mine).
+ * Toujours de gauche à droite, même en arabe (comme les commandes de lecture des lecteurs média).
  */
 @Component({
   selector: 'app-voice-message',
   standalone: true,
+  imports: [I18N],
   template: `
-  <div class="vm" [class.mine]="mine">
-    <button class="vm-btn" (click)="toggle()" [attr.aria-label]="playing ? 'Pause' : 'Lecture'">
+  <div class="vm" [class.mine]="mine" dir="ltr">
+    <button class="vm-btn" (click)="toggle()" [attr.aria-label]="(playing ? 'Pause' : 'Lecture') | t">
       @if (playing) {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
       } @else {
@@ -51,7 +54,7 @@ import { Component, ElementRef, Input, ViewChild } from '@angular/core';
     .vm.mine .vm-bar { background: rgba(255,255,255,.4); }
     .vm-bar.on { background: #65676b; }
     .vm.mine .vm-bar.on { background: #fff; }
-    .vm-time { flex-shrink: 0; font-size: 12px; color: var(--muted); min-width: 34px; text-align: right; }
+    .vm-time { flex-shrink: 0; font-size: 12px; color: var(--muted); min-width: 34px; text-align: end; }
     .vm.mine .vm-time { color: rgba(255,255,255,.9); }
   `]
 })

@@ -28,20 +28,31 @@ public static class TunisTime
         TimeZoneInfo.ConvertTimeToUtc(
             DateTime.SpecifyKind(day.ToDateTime(TimeOnly.MinValue).AddMinutes(minuteOfDay), DateTimeKind.Unspecified), Zone);
 
-    /// <summary>« mar. 29 déc. à 10:00 ».</summary>
-    public static string Format(DateTime utc)
+    /// <summary>Arabe de Tunisie : mois « جانفي، فيفري… », chiffres latins.</summary>
+    public static readonly CultureInfo ArTn = CultureInfo.GetCultureInfo("ar-TN");
+
+    /// <summary>« mar. 29 déc. à 10:00 » (ar : « الثلاثاء 29 ديسمبر، الساعة 10:00 »).</summary>
+    public static string Format(DateTime utc, string lang = Langs.Fr)
     {
         var l = ToLocal(utc);
-        return l.ToString("ddd d MMM", Fr) + " à " + l.ToString("HH:mm", Fr);
+        var hour = l.ToString("HH:mm", Fr);
+        return Langs.Normalize(lang) switch
+        {
+            Langs.Ar => l.ToString("dddd d MMMM", ArTn) + "، الساعة " + hour,
+            Langs.Aeb => l.ToString("dddd d MMMM", ArTn) + " مع " + hour,
+            _ => l.ToString("ddd d MMM", Fr) + " à " + hour
+        };
     }
 
     /// <summary>« demain à 10:00 », « aujourd'hui à 15:30 » ou la date complète.</summary>
-    public static string Relative(DateTime utc)
+    public static string Relative(DateTime utc, string lang = Langs.Fr)
     {
         var l = ToLocal(utc);
         var d = DateOnly.FromDateTime(l);
-        if (d == Today) return "aujourd'hui à " + l.ToString("HH:mm", Fr);
-        if (d == Today.AddDays(1)) return "demain à " + l.ToString("HH:mm", Fr);
-        return Format(utc);
+        var hour = l.ToString("HH:mm", Fr);
+        lang = Langs.Normalize(lang);
+        if (d == Today) return lang switch { Langs.Ar => "اليوم، الساعة " + hour, Langs.Aeb => "اليوم مع " + hour, _ => "aujourd'hui à " + hour };
+        if (d == Today.AddDays(1)) return lang switch { Langs.Ar => "غدًا، الساعة " + hour, Langs.Aeb => "غدوة مع " + hour, _ => "demain à " + hour };
+        return Format(utc, lang);
     }
 }

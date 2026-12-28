@@ -15,11 +15,13 @@ import { BeforeAfterComponent } from '../../shared/before-after.component';
 import { BookingComponent } from '../agenda/booking.component';
 import { PortfolioItem } from '../../core/models/models';
 import { switchMap } from 'rxjs';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t, list } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-artisan-detail',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterComponent, BookingComponent],
+  imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterComponent, BookingComponent, I18N],
   host: { '(document:click)': 'moreOpen = false' },
   template: `
   @if (a) {
@@ -37,59 +39,59 @@ import { switchMap } from 'rxjs';
             <div class="id">
               <h1>
                 {{ a.fullName }}
-                @if (a.isVerified) { <span class="verified-badge big" title="Artisan vérifié"><app-icon name="check" [size]="14" /></span> }
+                @if (a.isVerified) { <span class="verified-badge big" [title]="'Artisan vérifié' | t"><app-icon name="check" [size]="14" /></span> }
               </h1>
               <div class="followers">
-                <strong>{{ a.followersCount }}</strong> abonné{{ a.followersCount > 1 ? 's' : '' }}
-                @if (a.reviewsCount) { · <span class="stars">★</span> {{ a.averageRating }} ({{ a.reviewsCount }} avis) }
+                <strong>{{ a.followersCount }}</strong> {{ a.followersCount | tn: 'abonné' : 'abonnés' }}
+                @if (a.reviewsCount) { · <span class="stars">★</span> {{ a.averageRating }} ({{ a.reviewsCount | tn: '{n} avis' : '{n} avis' }}) }
                 @if (!isMe && !a.blockedByMe && presence.label(a.userId); as st) { · <span class="pf-presence" [class.on]="presence.isOnline(a.userId)">{{ st }}</span> }
               </div>
               <div class="trade-chips">
-                @for (t of a.trades; track t) { <span class="badge badge-trade">{{ t }}</span> }
+                @for (tr of a.trades; track tr) { <span class="badge badge-trade">{{ tr | t }}</span> }
                 <span class="badge" [class.badge-avail]="a.availability===0" [class.badge-busy]="a.availability===1">
-                  ● {{ a.availability === 0 ? 'Disponible' : 'Occupé' }}
+                  ● {{ (a.availability === 0 ? 'Disponible' : 'Occupé') | t }}
                 </span>
-                @if (a.acceptsUrgent) { <span class="badge pf-urgent"><app-icon name="flash" [size]="12" /> Urgences acceptées</span> }
+                @if (a.acceptsUrgent) { <span class="badge pf-urgent"><app-icon name="flash" [size]="12" /> {{ 'Urgences acceptées' | t }}</span> }
               </div>
               @if (a.responseTimeLabel || a.phoneVerified) {
                 <div class="pf-trust">
-                  @if (a.responseTimeLabel) { <span [class.fast]="a.fastResponder"><app-icon name="timer" [size]="15" /> {{ a.responseTimeLabel }}</span> }
-                  @if (a.phoneVerified) { <span><app-icon name="phoneCheck" [size]="15" /> Téléphone confirmé</span> }
+                  @if (a.responseTimeLabel) { <span [class.fast]="a.fastResponder"><app-icon name="timer" [size]="15" /> {{ a.responseTimeLabel | t }}</span> }
+                  @if (a.phoneVerified) { <span><app-icon name="phoneCheck" [size]="15" /> {{ 'Téléphone confirmé' | t }}</span> }
                 </div>
               }
             </div>
             <div class="actions">
               @if (isMe) {
-                <a class="btn btn-primary" routerLink="/profile"><app-icon name="edit" [size]="16" /> Modifier le profil</a>
+                <a class="btn btn-primary" routerLink="/profile"><app-icon name="edit" [size]="16" /> {{ 'Modifier le profil' | t }}</a>
               } @else if (canContact && a.blockedByMe) {
-                <button class="btn btn-secondary" [disabled]="blockBusy" (click)="unblock()"><app-icon name="block" [size]="16" /> Débloquer</button>
+                <button class="btn btn-secondary" [disabled]="blockBusy" (click)="unblock()"><app-icon name="block" [size]="16" /> {{ 'Débloquer' | t }}</button>
               } @else if (canContact) {
                 @if (a.isFollowedByMe) {
                   <button class="btn btn-ghost" [disabled]="followBusy" (click)="toggleFollow()">
-                    <app-icon name="check" [size]="16" /> Abonné
+                    <app-icon name="check" [size]="16" /> {{ 'Abonné' | t }}
                   </button>
                 } @else {
                   <button class="btn btn-primary" [disabled]="followBusy" (click)="toggleFollow()">
-                    <app-icon name="personAdd" [size]="16" /> Suivre
+                    <app-icon name="personAdd" [size]="16" /> {{ 'Suivre' | t }}
                   </button>
                 }
-                <button class="btn btn-ghost" (click)="contact()"><app-icon name="chat" [size]="16" /> Message</button>
-                <button class="btn btn-ghost" (click)="booking = true"><app-icon name="calendar" [size]="16" /> Rendez-vous</button>
-                <button class="btn btn-secondary" (click)="contact()"><app-icon name="quote" [size]="16" /> Demander un devis</button>
+                <button class="btn btn-ghost" (click)="contact()"><app-icon name="chat" [size]="16" /> {{ 'Message' | t }}</button>
+                <button class="btn btn-ghost" (click)="booking = true"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</button>
+                <button class="btn btn-secondary" (click)="contact()"><app-icon name="quote" [size]="16" /> {{ 'Demander un devis' | t }}</button>
               } @else if (!auth.isLoggedIn()) {
-                <a class="btn btn-primary" routerLink="/login"><app-icon name="personAdd" [size]="16" /> Suivre</a>
-                <a class="btn btn-ghost" routerLink="/login"><app-icon name="calendar" [size]="16" /> Rendez-vous</a>
+                <a class="btn btn-primary" routerLink="/login"><app-icon name="personAdd" [size]="16" /> {{ 'Suivre' | t }}</a>
+                <a class="btn btn-ghost" routerLink="/login"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</a>
               }
               @if (canContact) {
                 <div class="pf-more" (click)="$event.stopPropagation()">
-                  <button class="btn btn-ghost pf-more-btn" (click)="moreOpen = !moreOpen" aria-label="Plus d'options"><app-icon name="more" [size]="18" /></button>
+                  <button class="btn btn-ghost pf-more-btn" (click)="moreOpen = !moreOpen" [attr.aria-label]="'Plus d’options' | t"><app-icon name="more" [size]="18" /></button>
                   @if (moreOpen) {
                     <div class="menu-pop pf-more-menu">
-                      <button class="menu-item" (click)="report()"><app-icon name="flag" [size]="20" /> Signaler le profil</button>
+                      <button class="menu-item" (click)="report()"><app-icon name="flag" [size]="20" /> {{ 'Signaler le profil' | t }}</button>
                       @if (!a.blockedByMe) {
-                        <button class="menu-item" (click)="block()"><app-icon name="block" [size]="20" /> Bloquer</button>
+                        <button class="menu-item" (click)="block()"><app-icon name="block" [size]="20" /> {{ 'Bloquer' | t }}</button>
                       } @else {
-                        <button class="menu-item" (click)="unblock()"><app-icon name="block" [size]="20" /> Débloquer</button>
+                        <button class="menu-item" (click)="unblock()"><app-icon name="block" [size]="20" /> {{ 'Débloquer' | t }}</button>
                       }
                     </div>
                   }
@@ -99,12 +101,12 @@ import { switchMap } from 'rxjs';
           </div>
           <div class="divider" style="margin:0 16px"></div>
           <nav class="tabs">
-            <button [class.active]="tab==='posts'" (click)="tab='posts'">Publications</button>
-            <button [class.active]="tab==='photos'" (click)="tab='photos'">Photos</button>
+            <button [class.active]="tab==='posts'" (click)="tab='posts'">{{ 'Publications' | t }}</button>
+            <button [class.active]="tab==='photos'" (click)="tab='photos'">{{ 'Photos' | t }}</button>
             @if (a.beforeAfter.length || isMe) {
-              <button [class.active]="tab==='beforeAfter'" (click)="tab='beforeAfter'">Avant / Après <span class="count">{{ a.beforeAfter.length }}</span></button>
+              <button [class.active]="tab==='beforeAfter'" (click)="tab='beforeAfter'">{{ 'Avant / Après' | t }} <span class="count">{{ a.beforeAfter.length }}</span></button>
             }
-            <button [class.active]="tab==='reviews'" (click)="tab='reviews'">Avis <span class="count">{{ a.reviewsCount }}</span></button>
+            <button [class.active]="tab==='reviews'" (click)="tab='reviews'">{{ 'Avis' | t }} <span class="count">{{ a.reviewsCount }}</span></button>
           </nav>
         </div>
       </div>
@@ -112,29 +114,29 @@ import { switchMap } from 'rxjs';
       <div class="pf-body">
         <aside class="pf-side">
           <div class="card">
-            <h2 class="card-title">Intro</h2>
-            @if (a.bio) { <p class="bio">{{ a.bio }}</p> <div class="divider"></div> }
-            <div class="intro-row"><app-icon name="work" [size]="20" /><span>{{ a.trades.join(', ') || 'Artisan' }}</span></div>
-            <div class="intro-row"><app-icon name="place" [size]="20" /><span>Habite à <strong>{{ a.cityName || '—' }}</strong></span></div>
-            <div class="intro-row"><app-icon name="clock" [size]="20" /><span><strong>{{ a.yearsExperience }}</strong> an{{ a.yearsExperience > 1 ? 's' : '' }} d'expérience</span></div>
-            <div class="intro-row"><app-icon name="star" [size]="20" /><span>Note de <strong>{{ a.averageRating }}</strong> sur {{ a.reviewsCount }} avis</span></div>
-            <div class="intro-row"><app-icon name="people" [size]="20" /><span>Suivi par <strong>{{ a.followersCount }}</strong> personne{{ a.followersCount > 1 ? 's' : '' }}</span></div>
+            <h2 class="card-title">{{ 'Intro' | t }}</h2>
+            @if (a.bio) { <p class="bio" dir="auto">{{ a.bio }}</p> <div class="divider"></div> }
+            <div class="intro-row"><app-icon name="work" [size]="20" /><span>{{ tradesLabel }}</span></div>
+            <div class="intro-row"><app-icon name="place" [size]="20" /><span [innerHTML]="'Habite à <strong>{city}</strong>' | thtml: { city: (a.cityName | t) || '—' }"></span></div>
+            <div class="intro-row"><app-icon name="clock" [size]="20" /><span [innerHTML]="(a.yearsExperience > 1 ? '<strong>{n}</strong> ans d’expérience' : '<strong>{n}</strong> an d’expérience') | thtml: { n: a.yearsExperience }"></span></div>
+            <div class="intro-row"><app-icon name="star" [size]="20" /><span [innerHTML]="'Note de <strong>{note}</strong> sur {n} avis' | thtml: { note: a.averageRating, n: a.reviewsCount }"></span></div>
+            <div class="intro-row"><app-icon name="people" [size]="20" /><span [innerHTML]="(a.followersCount > 1 ? 'Suivi par <strong>{n}</strong> personnes' : 'Suivi par <strong>{n}</strong> personne') | thtml: { n: a.followersCount }"></span></div>
             @if (a.isVerified) {
-              <div class="intro-row"><app-icon name="shield" [size]="20" /><span>Artisan vérifié par Sna3i</span></div>
+              <div class="intro-row"><app-icon name="shield" [size]="20" /><span>{{ 'Artisan vérifié par Sna3i' | t }}</span></div>
             }
             @if (a.responseTimeLabel) {
-              <div class="intro-row"><app-icon name="timer" [size]="20" /><span>{{ a.responseTimeLabel }}</span></div>
+              <div class="intro-row"><app-icon name="timer" [size]="20" /><span>{{ a.responseTimeLabel | t }}</span></div>
             }
             @if (a.acceptsUrgent) {
-              <div class="intro-row"><app-icon name="flash" [size]="20" /><span>Intervient en <strong>urgence</strong></span></div>
+              <div class="intro-row"><app-icon name="flash" [size]="20" /><span [innerHTML]="'Intervient en <strong>urgence</strong>' | thtml"></span></div>
             }
           </div>
 
           @if (photos.length) {
             <div class="card">
               <div class="card-head">
-                <h2 class="card-title">Photos</h2>
-                <button class="btn btn-flat btn-sm" (click)="tab='photos'">Toutes les photos</button>
+                <h2 class="card-title">{{ 'Photos' | t }}</h2>
+                <button class="btn btn-flat btn-sm" (click)="tab='photos'">{{ 'Toutes les photos' | t }}</button>
               </div>
               <div class="photo-grid">
                 @for (url of photos.slice(0, 9); track url) {
@@ -150,15 +152,15 @@ import { switchMap } from 'rxjs';
             @if (!a.portfolio.length) {
               <div class="card empty-state">
                 <div class="empty-ic"><app-icon name="photo" [size]="36" /></div>
-                <h3>Aucune publication</h3>
-                <p>{{ isMe ? 'Partagez vos réalisations depuis l’accueil.' : 'Cet artisan n’a encore rien publié.' }}</p>
+                <h3>{{ 'Aucune publication' | t }}</h3>
+                <p>{{ (isMe ? 'Partagez vos réalisations depuis l’accueil.' : 'Cet artisan n’a encore rien publié.') | t }}</p>
               </div>
             }
             @if (a.blockedByMe) {
               <div class="card empty-state">
                 <div class="empty-ic"><app-icon name="block" [size]="36" /></div>
-                <h3>Vous avez bloqué {{ a.fullName }}</h3>
-                <p>Débloquez cette personne pour voir ses publications et la contacter.</p>
+                <h3>{{ 'Vous avez bloqué {name}' | t: { name: a.fullName } }}</h3>
+                <p>{{ 'Débloquez cette personne pour voir ses publications et la contacter.' | t }}</p>
               </div>
             }
             @for (p of a.portfolio; track p.id) {
@@ -168,13 +170,13 @@ import { switchMap } from 'rxjs';
 
           @if (tab==='photos') {
             <div class="card">
-              <h2 class="card-title">Photos</h2>
+              <h2 class="card-title">{{ 'Photos' | t }}</h2>
               @if (photos.length) {
                 <div class="photo-grid big">
                   @for (url of photos; track url) { <img [src]="url" alt="" loading="lazy" /> }
                 </div>
               } @else {
-                <p class="muted">Aucune photo pour le moment.</p>
+                <p class="muted">{{ 'Aucune photo pour le moment.' | t }}</p>
               }
             </div>
           }
@@ -182,22 +184,22 @@ import { switchMap } from 'rxjs';
           @if (tab==='beforeAfter') {
             @if (isMe) {
               <div class="card ba-form">
-                <h2 class="card-title">Ajouter une réalisation avant / après</h2>
+                <h2 class="card-title">{{ 'Ajouter une réalisation avant / après' | t }}</h2>
                 <div class="ba-picks">
                   @for (k of ['before', 'after']; track k) {
                     <label class="ba-pick" [class.has]="baPreview[k]">
                       @if (baPreview[k]) { <img [src]="baPreview[k]" alt="" /> } @else { <app-icon name="photo" [size]="28" /> }
-                      <span>{{ k === 'before' ? 'Photo avant' : 'Photo après' }}</span>
+                      <span>{{ (k === 'before' ? 'Photo avant' : 'Photo après') | t }}</span>
                       <input type="file" accept="image/*" hidden (change)="pickBa($event, k)" />
                     </label>
                   }
                 </div>
-                <input [(ngModel)]="baTitle" maxlength="120" placeholder="Titre (ex. : Rénovation d’une façade à La Marsa)" />
-                <textarea [(ngModel)]="baDesc" maxlength="1000" rows="2" placeholder="Description (facultatif)" class="ba-desc"></textarea>
+                <input [(ngModel)]="baTitle" maxlength="120" [placeholder]="'Titre (ex. : Rénovation d’une façade à La Marsa)' | t" dir="auto" />
+                <textarea [(ngModel)]="baDesc" maxlength="1000" rows="2" [placeholder]="'Description (facultatif)' | t" class="ba-desc" dir="auto"></textarea>
                 @if (baError) { <div class="error">{{ baError }}</div> }
                 <div class="ba-form-actions">
                   <button class="btn btn-primary" [disabled]="baBusy || !baFiles['before'] || !baFiles['after'] || baTitle.trim().length < 2" (click)="saveBa()">
-                    {{ baBusy ? 'Envoi…' : 'Publier la réalisation' }}
+                    {{ (baBusy ? 'Envoi…' : 'Publier la réalisation') | t }}
                   </button>
                 </div>
               </div>
@@ -207,40 +209,40 @@ import { switchMap } from 'rxjs';
                 <app-before-after [before]="it.beforeUrl" [after]="it.afterUrl" [label]="it.title" />
                 <div class="ba-body">
                   <div>
-                    <strong>{{ it.title }}</strong>
-                    @if (it.description) { <p>{{ it.description }}</p> }
+                    <strong dir="auto">{{ it.title }}</strong>
+                    @if (it.description) { <p dir="auto">{{ it.description }}</p> }
                     <span class="small muted">{{ it.createdAt | date:'d MMMM y' }}</span>
                   </div>
-                  @if (isMe) { <button class="icon-btn-plain" (click)="deleteBa(it)" aria-label="Supprimer la réalisation"><app-icon name="trash" [size]="18" /></button> }
+                  @if (isMe) { <button class="icon-btn-plain" (click)="deleteBa(it)" [attr.aria-label]="'Supprimer la réalisation' | t"><app-icon name="trash" [size]="18" /></button> }
                 </div>
               </div>
             }
             @if (!a.beforeAfter.length && !isMe) {
-              <div class="card empty-state"><p class="muted">Aucune réalisation avant / après.</p></div>
+              <div class="card empty-state"><p class="muted">{{ 'Aucune réalisation avant / après.' | t }}</p></div>
             }
           }
 
           @if (tab==='reviews') {
             @if (canReview) {
               <div class="card review-form">
-                <div class="rf-verified"><app-icon name="shield" [size]="16" /> Votre avis sera publié comme <strong>avis vérifié</strong> : vous avez accepté un devis de {{ firstName(a.fullName) }}.</div>
+                <div class="rf-verified"><app-icon name="shield" [size]="16" /> <span [innerHTML]="'Votre avis sera publié comme <strong>avis vérifié</strong> : vous avez accepté un devis de {name}.' | thtml: { name: firstName(a.fullName) }"></span></div>
                 <div class="rf-head">
                   <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
                   <div>
-                    <strong>Recommandez-vous {{ firstName(a.fullName) }} ?</strong>
+                    <strong>{{ 'Recommandez-vous {name} ?' | t: { name: firstName(a.fullName) } }}</strong>
                     <div class="rf-stars">
                       @for (s of [1,2,3,4,5]; track s) {
-                        <button type="button" [class.on]="s <= myRating" (click)="myRating=s" [attr.aria-label]="s + ' étoiles'">
+                        <button type="button" [class.on]="s <= myRating" (click)="myRating=s" [attr.aria-label]="s | tn: '{n} étoile' : '{n} étoiles'">
                           <app-icon name="star" [size]="28" />
                         </button>
                       }
                     </div>
                   </div>
                 </div>
-                <textarea [(ngModel)]="myComment" placeholder="Décrivez votre expérience…" rows="3"></textarea>
+                <textarea [(ngModel)]="myComment" [placeholder]="'Décrivez votre expérience…' | t" rows="3" dir="auto"></textarea>
                 @if (reviewError) { <div class="error">{{ reviewError }}</div> }
-                <div style="text-align:right;margin-top:8px">
-                  <button class="btn btn-primary" [disabled]="!myRating" (click)="submitReview()">Publier mon avis</button>
+                <div style="text-align:end;margin-top:8px">
+                  <button class="btn btn-primary" [disabled]="!myRating" (click)="submitReview()">{{ 'Publier mon avis' | t }}</button>
                 </div>
               </div>
             }
@@ -248,15 +250,15 @@ import { switchMap } from 'rxjs';
               <div class="card rf-hint">
                 <span class="rf-hint-ic"><app-icon name="shield" [size]="20" /></span>
                 <div>
-                  <strong>Des avis 100 % vérifiés</strong>
-                  <p class="muted">Sur Sna3i, seuls les clients ayant accepté un devis de {{ firstName(a.fullName) }} peuvent laisser un avis. Demandez un devis pour travailler avec {{ firstName(a.fullName) }}.</p>
-                  <button class="btn btn-secondary btn-sm" (click)="contact()"><app-icon name="quote" [size]="16" /> Demander un devis</button>
+                  <strong>{{ 'Des avis 100 % vérifiés' | t }}</strong>
+                  <p class="muted">{{ 'Sur Sna3i, seuls les clients ayant accepté un devis de {name} peuvent laisser un avis. Demandez un devis pour travailler avec {name}.' | t: { name: firstName(a.fullName) } }}</p>
+                  <button class="btn btn-secondary btn-sm" (click)="contact()"><app-icon name="quote" [size]="16" /> {{ 'Demander un devis' | t }}</button>
                 </div>
               </div>
             }
             <div class="card">
-              <h2 class="card-title">Avis
-                @if (a.reviewsCount) { <span class="muted rating-sum">· <span class="stars">★</span> {{ a.averageRating }} sur 5</span> }
+              <h2 class="card-title">{{ 'Avis' | t }}
+                @if (a.reviewsCount) { <span class="muted rating-sum">· <span class="stars">★</span> {{ '{note} sur 5' | t: { note: a.averageRating } }}</span> }
               </h2>
               @for (r of a.reviews; track r.id) {
                 <div class="review">
@@ -265,14 +267,14 @@ import { switchMap } from 'rxjs';
                     <div class="review-top">
                       <strong>{{ r.clientName }}</strong>
                       <span class="stars">{{ stars(r.rating) }}</span>
-                      @if (r.isVerified) { <span class="rv-badge" title="Avis laissé après un devis accepté"><app-icon name="check" [size]="12" /> Avis vérifié</span> }
+                      @if (r.isVerified) { <span class="rv-badge" [title]="'Avis laissé après un devis accepté' | t"><app-icon name="check" [size]="12" /> {{ 'Avis vérifié' | t }}</span> }
                     </div>
-                    @if (r.comment) { <p>{{ r.comment }}</p> }
+                    @if (r.comment) { <p dir="auto">{{ r.comment }}</p> }
                     <div class="small muted">{{ r.createdAt | date:'d MMMM y' }}</div>
                   </div>
                 </div>
               }
-              @if (!a.reviews.length) { <p class="muted">Pas encore d'avis.</p> }
+              @if (!a.reviews.length) { <p class="muted">{{ 'Pas encore d’avis.' | t }}</p> }
             </div>
           }
         </section>
@@ -280,14 +282,14 @@ import { switchMap } from 'rxjs';
     </div>
     @if (booking) { <app-booking [artisanId]="a.userId" [artisanName]="a.fullName" (closed)="booking = false" /> }
   } @else if (loading) {
-    <div class="container"><div class="card empty-state"><p>Chargement…</p></div></div>
+    <div class="container"><div class="card empty-state"><p>{{ 'Chargement…' | t }}</p></div></div>
   } @else {
     <div class="container">
       <div class="card empty-state">
         <div class="empty-ic"><app-icon name="person" [size]="36" /></div>
-        <h3>Ce profil n'est pas disponible</h3>
-        <p>Le lien est peut-être incorrect ou le profil a été supprimé.</p>
-        <a routerLink="/feed" class="btn btn-primary">Retour à l'accueil</a>
+        <h3>{{ 'Ce profil n’est pas disponible' | t }}</h3>
+        <p>{{ 'Le lien est peut-être incorrect ou le profil a été supprimé.' | t }}</p>
+        <a routerLink="/feed" class="btn btn-primary">{{ 'Retour à l’accueil' | t }}</a>
       </div>
     </div>
   }
@@ -312,9 +314,9 @@ import { switchMap } from 'rxjs';
     .pf-presence.on { color: #31A24C; font-weight: 600; }
     .pf-more { position: relative; }
     .pf-more-btn { padding: 0 12px; }
-    .pf-more-menu { right: 0; top: 44px; min-width: 240px; z-index: 30; }
+    .pf-more-menu { inset-inline-end: 0; top: 44px; min-width: 240px; z-index: 30; }
     .pf-more-menu .menu-item app-icon { color: var(--ink); }
-    .rv-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #31A24C; background: #E7F3E8; border-radius: 10px; padding: 1px 8px 1px 6px; }
+    .rv-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #31A24C; background: #E7F3E8; border-radius: 10px; padding-block: 1px; padding-inline: 6px 8px; }
     .rf-verified { display: flex; gap: 6px; align-items: center; font-size: 13px; color: #31A24C; background: #E7F3E8; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; }
     .rf-hint { display: flex; gap: 12px; align-items: flex-start; padding: 16px; }
     .rf-hint p { margin: 4px 0 10px; font-size: 14px; }
@@ -338,7 +340,7 @@ import { switchMap } from 'rxjs';
     .avatar-ring { border-radius: 50%; padding: 4px; background: #fff; display: flex; }
     .id { flex: 1; min-width: 240px; padding-bottom: 8px; }
     .id h1 { margin: 0; font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
-    .verified-badge.big { width: 22px; height: 22px; margin-left: 6px; }
+    .verified-badge.big { width: 22px; height: 22px; margin-inline-start: 6px; }
     .followers { color: var(--muted); font-size: 15px; font-weight: 600; margin-top: 4px; }
     .followers strong { color: var(--muted); }
     .trade-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -355,7 +357,7 @@ import { switchMap } from 'rxjs';
     .tabs button.active::after {
       content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--blue); border-radius: 3px 3px 0 0;
     }
-    .tabs .count { font-weight: 400; margin-left: 2px; }
+    .tabs .count { font-weight: 400; margin-inline-start: 2px; }
 
     .pf-body {
       max-width: 1100px; margin: 0 auto; padding: 16px;
@@ -465,7 +467,7 @@ export class ArtisanDetailComponent implements OnInit {
     if (!this.a) return;
     this.blockBusy = true;
     this.api.unblockUser(this.a.userId).subscribe({
-      next: () => { this.blockBusy = false; this.toast.show(`${this.a!.fullName} est débloqué(e).`); this.ngOnInit(); },
+      next: () => { this.blockBusy = false; this.toast.show(t('{name} est débloqué(e).', { name: this.a!.fullName })); this.ngOnInit(); },
       error: () => this.blockBusy = false
     });
   }
@@ -496,7 +498,8 @@ export class ArtisanDetailComponent implements OnInit {
     this.reviewError = '';
     this.api.addReview(this.id, this.myRating, this.myComment).subscribe({
       next: () => this.ngOnInit(),
-      error: e => this.reviewError = e?.error ?? 'Échec de l’envoi.'
+      // Message de l'API traduit s'il figure dans le dictionnaire (i18n/*/api.ts).
+      error: e => this.reviewError = typeof e?.error === 'string' ? t(e.error) : t('Échec de l’envoi.')
     });
   }
   pickBa(ev: Event, k: string) {
@@ -504,7 +507,7 @@ export class ArtisanDetailComponent implements OnInit {
     const f = input.files?.[0];
     input.value = '';
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { this.baError = 'Image trop volumineuse (5 Mo maximum).'; return; }
+    if (f.size > 5 * 1024 * 1024) { this.baError = t('Image trop volumineuse (5 Mo maximum).'); return; }
     if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!);
     this.baFiles[k] = f;
     this.baPreview[k] = URL.createObjectURL(f);
@@ -523,16 +526,20 @@ export class ArtisanDetailComponent implements OnInit {
         this.a!.beforeAfter = [it, ...this.a!.beforeAfter];
         for (const k of ['before', 'after']) { if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!); this.baPreview[k] = null; this.baFiles[k] = null; }
         this.baTitle = ''; this.baDesc = '';
-        this.toast.show('Réalisation ajoutée à votre profil.');
+        this.toast.show(t('Réalisation ajoutée à votre profil.'));
       },
-      error: e => { this.baBusy = false; this.baError = typeof e?.error === 'string' ? e.error : 'Envoi impossible.'; }
+      error: e => { this.baBusy = false; this.baError = typeof e?.error === 'string' ? t(e.error) : t('Envoi impossible.'); }
     });
   }
   deleteBa(it: PortfolioItem) {
     this.api.deleteBeforeAfter(it.id).subscribe(() => {
       if (this.a) this.a.beforeAfter = this.a.beforeAfter.filter(x => x.id !== it.id);
-      this.toast.show('Réalisation supprimée.');
+      this.toast.show(t('Réalisation supprimée.'));
     });
+  }
+  /** Métiers de l'artisan (traduits), sinon « Artisan ». */
+  get tradesLabel(): string {
+    return list((this.a?.trades ?? []).map(x => t(x))) || t('Artisan');
   }
   initials(name: string) {
     return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();

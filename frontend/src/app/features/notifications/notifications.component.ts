@@ -5,22 +5,23 @@ import { ApiService } from '../../core/services/api.service';
 import { RealtimeService } from '../../core/services/realtime.service';
 import { AppNotification } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [DatePipe, IconComponent],
+  imports: [DatePipe, IconComponent, I18N],
   template: `
   <div class="np-page">
     <div class="card np-card">
       <div class="np-head">
-        <h1>Notifications</h1>
-        <button class="btn btn-flat btn-sm" (click)="markAll()" [disabled]="!unreadCount">Tout marquer comme lu</button>
+        <h1>{{ 'Notifications' | t }}</h1>
+        <button class="btn btn-flat btn-sm" (click)="markAll()" [disabled]="!unreadCount">{{ 'Tout marquer comme lu' | t }}</button>
       </div>
       <div class="np-tabs">
-        <button class="chip" [class.active]="tab==='all'" (click)="tab='all'">Toutes</button>
+        <button class="chip" [class.active]="tab==='all'" (click)="tab='all'">{{ 'Toutes' | t }}</button>
         <button class="chip" [class.active]="tab==='unread'" (click)="tab='unread'">
-          Non lues @if (unreadCount) { ({{ unreadCount }}) }
+          {{ 'Non lues' | t }} @if (unreadCount) { ({{ unreadCount }}) }
         </button>
       </div>
 
@@ -28,8 +29,9 @@ import { IconComponent } from '../../shared/icon.component';
         <button class="np-item" (click)="open(n)">
           <span class="np-ic" [style.background]="color(n.type)"><app-icon [name]="icon(n.type)" [size]="26" /></span>
           <span class="np-body">
+            <!-- Titre et texte déjà traduits par le serveur -->
             <span class="np-title" [class.read]="n.isRead">{{ n.title }}</span>
-            @if (n.body) { <span class="np-text">{{ n.body }}</span> }
+            @if (n.body) { <span class="np-text" dir="auto">{{ n.body }}</span> }
             <span class="np-time" [class.read]="n.isRead">{{ n.createdAt | date:'EEEE d MMM, HH:mm' }}</span>
           </span>
           @if (!n.isRead) { <span class="np-dot"></span> }
@@ -38,8 +40,8 @@ import { IconComponent } from '../../shared/icon.component';
       @if (!visible.length) {
         <div class="empty-state">
           <div class="empty-ic"><app-icon name="bell" [size]="36" /></div>
-          <h3>{{ tab === 'unread' ? 'Vous êtes à jour' : 'Aucune notification' }}</h3>
-          <p>{{ tab === 'unread' ? 'Aucune notification non lue.' : 'Vos messages, devis et avis apparaîtront ici.' }}</p>
+          <h3>{{ (tab === 'unread' ? 'Vous êtes à jour' : 'Aucune notification') | t }}</h3>
+          <p>{{ (tab === 'unread' ? 'Aucune notification non lue.' : 'Vos messages, devis et avis apparaîtront ici.') | t }}</p>
         </div>
       }
     </div>
@@ -53,7 +55,7 @@ import { IconComponent } from '../../shared/icon.component';
     .np-tabs { display: flex; gap: 8px; padding: 12px 8px; }
     .np-item {
       display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: none; background: none;
-      border-radius: 8px; cursor: pointer; text-align: left;
+      border-radius: 8px; cursor: pointer; text-align: start;
     }
     .np-item:hover { background: var(--hover); }
     .np-ic {

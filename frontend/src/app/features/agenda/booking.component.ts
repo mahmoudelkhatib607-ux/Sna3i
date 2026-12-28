@@ -6,42 +6,44 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../../core/services/api.service';
 import { FreeDay } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** Prise de rendez-vous : jour, créneau d'une heure (heure de Tunis), adresse et précisions. */
 @Component({
   selector: 'app-booking',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, IconComponent],
+  imports: [FormsModule, DatePipe, RouterLink, IconComponent, I18N],
   template: `
   <div class="bk-backdrop" (click)="closed.emit()">
     <div class="bk" role="dialog" aria-modal="true" aria-labelledby="bk-title" (click)="$event.stopPropagation()">
       <header class="bk-head">
-        <h2 id="bk-title">Prendre rendez-vous</h2>
-        <button class="icon-btn" (click)="closed.emit()" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+        <h2 id="bk-title">{{ 'Prendre rendez-vous' | t }}</h2>
+        <button class="icon-btn" (click)="closed.emit()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
       </header>
 
       @if (done) {
         <div class="bk-done">
           <span class="bk-done-ic"><app-icon name="calendarClock" [size]="32" /></span>
-          <h3>Demande envoyée</h3>
-          <p>{{ artisanName }} doit confirmer le rendez-vous du <strong>{{ picked | date:'EEEE d MMMM à HH:mm':'+0100' }}</strong>. Vous serez notifié, et un rappel vous sera envoyé la veille.</p>
+          <h3>{{ 'Demande envoyée' | t }}</h3>
+          <p [innerHTML]="'{name} doit confirmer le rendez-vous du <strong>{date}</strong>. Vous serez notifié, et un rappel vous sera envoyé la veille.' | thtml: { name: artisanName, date: (picked | date: ('EEEE d MMMM à HH:mm' | t) : '+0100') }"></p>
           <div class="bk-actions">
-            <a class="btn btn-secondary" routerLink="/agenda" (click)="closed.emit()">Voir mon agenda</a>
-            <button class="btn btn-primary" (click)="closed.emit()">Terminé</button>
+            <a class="btn btn-secondary" routerLink="/agenda" (click)="closed.emit()">{{ 'Voir mon agenda' | t }}</a>
+            <button class="btn btn-primary" (click)="closed.emit()">{{ 'Terminé' | t }}</button>
           </div>
         </div>
       } @else {
-        <p class="muted bk-sub">Avec <strong>{{ artisanName }}</strong> · créneaux d’une heure, heure de Tunis</p>
+        <p class="muted bk-sub" [innerHTML]="'Avec <strong>{name}</strong> · créneaux d’une heure, heure de Tunis' | thtml: { name: artisanName }"></p>
 
         @if (loading) {
-          <p class="muted">Chargement des disponibilités…</p>
+          <p class="muted">{{ 'Chargement des disponibilités…' | t }}</p>
         } @else if (!hasAny) {
           <div class="bk-empty">
             <app-icon name="calendar" [size]="28" />
-            <p>Aucun créneau libre dans les deux prochaines semaines. Écrivez à {{ artisanName }} pour convenir d’une date.</p>
+            <p>{{ 'Aucun créneau libre dans les deux prochaines semaines. Écrivez à {name} pour convenir d’une date.' | t: { name: artisanName } }}</p>
           </div>
         } @else {
-          <div class="bk-days" role="listbox" aria-label="Jour">
+          <div class="bk-days" role="listbox" [attr.aria-label]="'Jour' | t">
             @for (d of days; track d.date) {
               <button role="option" class="bk-day" [class.active]="d.date === day" [disabled]="!d.slots.length"
                       [attr.aria-selected]="d.date === day" (click)="selectDay(d.date)">
@@ -51,24 +53,24 @@ import { IconComponent } from '../../shared/icon.component';
               </button>
             }
           </div>
-          <div class="bk-slots" role="listbox" aria-label="Heure">
+          <div class="bk-slots" role="listbox" [attr.aria-label]="'Heure' | t">
             @for (s of slotsOfDay; track s.startAt) {
               <button role="option" class="bk-slot" [class.active]="s.startAt === picked" [attr.aria-selected]="s.startAt === picked" (click)="picked = s.startAt">{{ s.label }}</button>
             } @empty {
-              <p class="muted small">Aucun créneau ce jour-là.</p>
+              <p class="muted small">{{ 'Aucun créneau ce jour-là.' | t }}</p>
             }
           </div>
 
-          <label for="bk-addr">Adresse de l’intervention</label>
-          <input id="bk-addr" [(ngModel)]="address" maxlength="300" placeholder="Rue, quartier, ville" />
-          <label for="bk-note" class="bk-mt">Précisions <span class="muted">(facultatif)</span></label>
-          <textarea id="bk-note" [(ngModel)]="note" maxlength="1000" rows="2" placeholder="Visite pour un devis, travaux à prévoir…"></textarea>
+          <label for="bk-addr">{{ 'Adresse de l’intervention' | t }}</label>
+          <input id="bk-addr" dir="auto" [(ngModel)]="address" maxlength="300" [placeholder]="'Rue, quartier, ville' | t" />
+          <label for="bk-note" class="bk-mt">{{ 'Précisions' | t }} <span class="muted">{{ '(facultatif)' | t }}</span></label>
+          <textarea id="bk-note" dir="auto" [(ngModel)]="note" maxlength="1000" rows="2" [placeholder]="'Visite pour un devis, travaux à prévoir…' | t"></textarea>
 
           @if (error) { <p class="error" role="alert">{{ error }}</p> }
           <div class="bk-actions">
-            <button class="btn btn-ghost" (click)="closed.emit()">Annuler</button>
+            <button class="btn btn-ghost" (click)="closed.emit()">{{ 'Annuler' | t }}</button>
             <button class="btn btn-primary" [disabled]="!picked || busy" (click)="book()">
-              {{ busy ? 'Envoi…' : picked ? 'Demander · ' + (picked | date:'EEE d MMM, HH:mm':'+0100') : 'Choisissez un créneau' }}
+              {{ busy ? ('Envoi…' | t) : picked ? ('Demander · {date}' | t: { date: (picked | date:'EEE d MMM, HH:mm':'+0100') }) : ('Choisissez un créneau' | t) }}
             </button>
           </div>
         }
@@ -81,7 +83,7 @@ import { IconComponent } from '../../shared/icon.component';
     .bk { background: #fff; border-radius: 8px; box-shadow: var(--shadow-pop); width: min(540px, 100%); max-height: 92vh; overflow-y: auto; padding: 0 16px 16px; }
     .bk-head { display: flex; align-items: center; justify-content: center; position: relative; height: 60px; border-bottom: 1px solid var(--line-soft); margin: 0 -16px 12px; }
     .bk-head h2 { font-size: 20px; margin: 0; }
-    .bk-head .icon-btn { position: absolute; right: 16px; }
+    .bk-head .icon-btn { position: absolute; inset-inline-end: 16px; }
     .bk-sub { margin: 0 0 12px; }
     .bk-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
     .bk-day { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line-soft); background: #fff; cursor: pointer; font: inherit; }
@@ -139,7 +141,7 @@ export class BookingComponent implements OnInit {
         if (!this.slotsOfDay.length) this.day = d.find(x => x.slots.length)?.date ?? '';
         if (this.picked && !this.slotsOfDay.some(s => s.startAt === this.picked)) this.picked = null;
       },
-      error: () => { this.loading = false; this.error = 'Disponibilités indisponibles pour le moment.'; }
+      error: () => { this.loading = false; this.error = t('Disponibilités indisponibles pour le moment.'); }
     });
   }
 
@@ -153,7 +155,7 @@ export class BookingComponent implements OnInit {
       next: () => { this.busy = false; this.done = true; },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.error = typeof e.error === 'string' && e.error ? e.error : 'Réservation impossible. Réessayez.';
+        this.error = typeof e.error === 'string' && e.error ? t(e.error) : t('Réservation impossible. Réessayez.');
         if (e.status === 409) this.load(true);
       }
     });

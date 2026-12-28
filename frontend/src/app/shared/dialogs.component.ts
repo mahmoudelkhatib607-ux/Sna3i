@@ -8,6 +8,8 @@ import { IconComponent } from './icon.component';
 import { MentionInputComponent } from './mention-input.component';
 import { ToastService } from './toast.service';
 import { plainMentions } from './rich-text.component';
+import { I18N } from '../core/i18n/i18n.pipes';
+import { t } from '../core/i18n/i18n';
 
 export interface ReportTarget {
   type: ReportTargetType;
@@ -31,7 +33,7 @@ export class DialogService {
   readonly share = signal<ShareRequest | null>(null);
   readonly block = signal<BlockRequest | null>(null);
 
-  openReport(t: ReportTarget) { this.report.set(t); }
+  openReport(target: ReportTarget) { this.report.set(target); }
   openShare(r: ShareRequest) { this.share.set(r); }
   confirmBlock(r: BlockRequest) { this.block.set(r); }
   closeAll() { this.report.set(null); this.share.set(null); this.block.set(null); }
@@ -40,6 +42,8 @@ export class DialogService {
   static postUrl(id: string) { return `${location.origin}/publications/${id}`; }
 }
 
+// Motifs envoyés tels quels (en français) à l'API et affichés traduits (pipe t), ici comme dans l'administration :
+// leurs traductions sont dans i18n/*/auth.ts. Ne pas les reformuler sans mettre à jour ces dictionnaires.
 const REASONS: Record<ReportTargetType, string[]> = {
   0: ['Spam ou arnaque', 'Contenu inapproprié', 'Fausse information', 'Harcèlement ou propos haineux', 'Ce n’est pas une vraie réalisation', 'Autre'],
   1: ['Faux profil ou usurpation d’identité', 'Arnaque', 'Harcèlement', 'Comportement inapproprié', 'Autre'],
@@ -49,48 +53,48 @@ const REASONS: Record<ReportTargetType, string[]> = {
 @Component({
   selector: 'app-dialogs',
   standalone: true,
-  imports: [FormsModule, AvatarComponent, IconComponent, MentionInputComponent],
+  imports: [FormsModule, AvatarComponent, IconComponent, MentionInputComponent, I18N],
   template: `
   <!-- Signaler -->
   @if (dlg.report(); as r) {
     <div class="modal-overlay" (click)="dlg.report.set(null)">
       <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="rp-title">
         <header class="modal-head">
-          <h3 id="rp-title">{{ reportDone ? 'Merci' : 'Signaler' }}</h3>
-          <button class="modal-close" (click)="dlg.report.set(null)" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+          <h3 id="rp-title">{{ (reportDone ? 'Merci' : 'Signaler') | t }}</h3>
+          <button class="modal-close" (click)="dlg.report.set(null)" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
         <div class="dl-body">
           @if (!reportDone) {
-            <p class="dl-lead">Pourquoi signalez-vous {{ r.type === 1 ? 'ce profil' : r.type === 2 ? 'ce commentaire' : 'cette publication' }} ?</p>
-            <p class="muted small">Votre signalement est anonyme. L’équipe Sna3i l’examinera.</p>
+            <p class="dl-lead">{{ reportQuestion(r.type) }}</p>
+            <p class="muted small">{{ 'Votre signalement est anonyme. L’équipe Sna3i l’examinera.' | t }}</p>
             @for (reason of reasons(r.type); track reason) {
               <label class="dl-radio">
                 <input type="radio" name="reason" [value]="reason" [(ngModel)]="reportReason" />
-                <span>{{ reason }}</span>
+                <span>{{ reason | t }}</span>
               </label>
             }
-            <textarea class="dl-details" rows="3" maxlength="1000" [(ngModel)]="reportDetails" placeholder="Précisions (facultatif)"></textarea>
+            <textarea class="dl-details" rows="3" maxlength="1000" [(ngModel)]="reportDetails" [placeholder]="'Précisions (facultatif)' | t" dir="auto"></textarea>
             @if (reportError) { <p class="error">{{ reportError }}</p> }
           } @else {
             <div class="dl-done">
               <span class="dl-done-ic"><app-icon name="check" [size]="28" /></span>
-              <p><strong>Votre signalement a bien été envoyé.</strong></p>
-              <p class="muted">Nous vous remercions de contribuer à la sécurité de Sna3i.</p>
+              <p><strong>{{ 'Votre signalement a bien été envoyé.' | t }}</strong></p>
+              <p class="muted">{{ 'Nous vous remercions de contribuer à la sécurité de Sna3i.' | t }}</p>
             </div>
             @if (r.user && r.user.id !== auth.userId) {
               <button class="dl-option" (click)="askBlockFromReport(r)">
                 <span class="dl-opt-ic"><app-icon name="block" [size]="20" /></span>
-                <span><strong>Bloquer {{ r.user.name }}</strong><small>Vous ne verrez plus ses publications et vous ne pourrez plus vous écrire ni vous appeler.</small></span>
+                <span><strong>{{ 'Bloquer {name}' | t: { name: r.user.name } }}</strong><small>{{ 'Vous ne verrez plus ses publications et vous ne pourrez plus vous écrire ni vous appeler.' | t }}</small></span>
               </button>
             }
           }
         </div>
         <footer class="dl-foot">
           @if (!reportDone) {
-            <button class="btn btn-flat" (click)="dlg.report.set(null)">Annuler</button>
-            <button class="btn btn-primary" [disabled]="!reportReason || reportBusy" (click)="sendReport(r)">Envoyer</button>
+            <button class="btn btn-flat" (click)="dlg.report.set(null)">{{ 'Annuler' | t }}</button>
+            <button class="btn btn-primary" [disabled]="!reportReason || reportBusy" (click)="sendReport(r)">{{ 'Envoyer' | t }}</button>
           } @else {
-            <button class="btn btn-primary" (click)="dlg.report.set(null)">Terminé</button>
+            <button class="btn btn-primary" (click)="dlg.report.set(null)">{{ 'Terminé' | t }}</button>
           }
         </footer>
       </div>
@@ -102,21 +106,21 @@ const REASONS: Record<ReportTargetType, string[]> = {
     <div class="modal-overlay" (click)="dlg.block.set(null)">
       <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="bl-title">
         <header class="modal-head">
-          <h3 id="bl-title">Bloquer {{ b.name }} ?</h3>
-          <button class="modal-close" (click)="dlg.block.set(null)" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+          <h3 id="bl-title">{{ 'Bloquer {name} ?' | t: { name: b.name } }}</h3>
+          <button class="modal-close" (click)="dlg.block.set(null)" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
         <div class="dl-body">
-          <p class="dl-lead">{{ b.name }} ne pourra plus :</p>
+          <p class="dl-lead">{{ '{name} ne pourra plus :' | t: { name: b.name } }}</p>
           <ul class="dl-list">
-            <li>vous envoyer de messages ni vous appeler ;</li>
-            <li>voir vos publications, vos stories ni votre profil ;</li>
-            <li>vous mentionner ni commenter vos publications.</li>
+            <li>{{ 'vous envoyer de messages ni vous appeler ;' | t }}</li>
+            <li>{{ 'voir vos publications, vos stories ni votre profil ;' | t }}</li>
+            <li>{{ 'vous mentionner ni commenter vos publications.' | t }}</li>
           </ul>
-          <p class="muted small">Vous ne verrez plus son contenu non plus. Les abonnements entre vous sont supprimés. {{ b.name }} ne sera pas prévenu(e). Vous pourrez débloquer à tout moment depuis « Personnes bloquées ».</p>
+          <p class="muted small">{{ 'Vous ne verrez plus son contenu non plus. Les abonnements entre vous sont supprimés. {name} ne sera pas prévenu(e). Vous pourrez débloquer à tout moment depuis « Personnes bloquées ».' | t: { name: b.name } }}</p>
         </div>
         <footer class="dl-foot">
-          <button class="btn btn-flat" (click)="dlg.block.set(null)">Annuler</button>
-          <button class="btn btn-primary" [disabled]="blockBusy" (click)="doBlock(b)">Bloquer</button>
+          <button class="btn btn-flat" (click)="dlg.block.set(null)">{{ 'Annuler' | t }}</button>
+          <button class="btn btn-primary" [disabled]="blockBusy" (click)="doBlock(b)">{{ 'Bloquer' | t }}</button>
         </footer>
       </div>
     </div>
@@ -127,25 +131,25 @@ const REASONS: Record<ReportTargetType, string[]> = {
     <div class="modal-overlay" (click)="dlg.share.set(null)">
       <div class="modal sh" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="sh-title">
         <header class="modal-head">
-          <h3 id="sh-title">Partager</h3>
-          <button class="modal-close" (click)="dlg.share.set(null)" aria-label="Fermer"><app-icon name="close" [size]="20" /></button>
+          <h3 id="sh-title">{{ 'Partager' | t }}</h3>
+          <button class="modal-close" (click)="dlg.share.set(null)" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
         <div class="dl-body">
           @if (auth.isArtisan) {
             <div class="sh-me">
               <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
-              <div><strong>{{ auth.fullName() }}</strong><small><app-icon name="globe" [size]="12" /> Fil d’actualité</small></div>
+              <div><strong>{{ auth.fullName() }}</strong><small><app-icon name="globe" [size]="12" /> {{ 'Fil d’actualité' | t }}</small></div>
             </div>
-            <app-mention-input #shareText [big]="true" placeholder="Dites quelque chose à propos de cette publication…" />
+            <app-mention-input #shareText [big]="true" [placeholder]="'Dites quelque chose à propos de cette publication…' | t" />
             <div class="sh-preview">
               <strong>{{ (s.post.sharedPost?.authorName) || s.post.authorName }}</strong>
-              <span>{{ preview(s.post) }}</span>
+              <span dir="auto">{{ preview(s.post) }}</span>
             </div>
-            <div class="sh-row"><button class="btn btn-primary" [disabled]="shareBusy" (click)="shareNow(s)">Partager maintenant</button></div>
+            <div class="sh-row"><button class="btn btn-primary" [disabled]="shareBusy" (click)="shareNow(s)">{{ 'Partager maintenant' | t }}</button></div>
             <hr class="divider" />
           }
-          <h4 class="sh-title">Envoyer en message</h4>
-          <input class="pill-input sh-search" [(ngModel)]="convFilter" placeholder="Rechercher une conversation" />
+          <h4 class="sh-title">{{ 'Envoyer en message' | t }}</h4>
+          <input class="pill-input sh-search" [(ngModel)]="convFilter" [placeholder]="'Rechercher une conversation' | t" dir="auto" />
           <div class="sh-convs">
             @for (c of filteredConvs(); track c.id) {
               <div class="sh-conv">
@@ -153,17 +157,18 @@ const REASONS: Record<ReportTargetType, string[]> = {
                 <span class="sh-conv-name">{{ c.otherUserName }}</span>
                 <button class="btn btn-sm" [class.btn-secondary]="!sent[c.id]" [class.btn-flat]="sent[c.id]"
                         [disabled]="sent[c.id] || c.isBlocked" (click)="sendTo(c, s.post)">
-                  {{ sent[c.id] ? 'Envoyé' : 'Envoyer' }}
+                  {{ (sent[c.id] ? 'Envoyé' : 'Envoyer') | t }}
                 </button>
               </div>
             } @empty {
-              <p class="muted small">{{ convs.length ? 'Aucune conversation trouvée.' : 'Aucune conversation pour le moment.' }}</p>
+              <p class="muted small">{{ (convs.length ? 'Aucune conversation trouvée.' : 'Aucune conversation pour le moment.') | t }}</p>
             }
           </div>
           <hr class="divider" />
           <button class="dl-option" (click)="copyLink(s.post)">
             <span class="dl-opt-ic"><app-icon name="link" [size]="20" /></span>
-            <span><strong>Copier le lien</strong><small>{{ link(s.post) }}</small></span>
+            <!-- Lien : toujours de gauche à droite (classe globale .ltr, active en arabe seulement). -->
+            <span><strong>{{ 'Copier le lien' | t }}</strong><small class="ltr">{{ link(s.post) }}</small></span>
           </button>
         </div>
       </div>
@@ -180,12 +185,12 @@ const REASONS: Record<ReportTargetType, string[]> = {
     .dl-done { text-align: center; padding: 8px 0 12px; }
     .dl-done p { margin: 4px 0; }
     .dl-done-ic { width: 56px; height: 56px; border-radius: 50%; background: #E7F3E8; color: #31A24C; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-    .dl-option { display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: none; text-align: left; padding: 8px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--ink); }
+    .dl-option { display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: none; text-align: start; padding: 8px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--ink); }
     .dl-option:hover { background: var(--hover); }
     .dl-option strong { display: block; font-size: 15px; }
     .dl-option small { display: block; color: var(--muted); font-size: 13px; word-break: break-all; }
     .dl-opt-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--btn-gray); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dl-list { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+    .dl-list { margin: 6px 0 10px; padding-inline-start: 20px; font-size: 15px; line-height: 1.6; }
     .sh { max-width: 548px; }
     .sh-me { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .sh-me strong { display: block; font-size: 15px; }
@@ -213,7 +218,12 @@ export class DialogsComponent {
   reportBusy = false;
   reportDone = false;
   reportError = '';
-  reasons(t: ReportTargetType) { return REASONS[t]; }
+  reasons(type: ReportTargetType) { return REASONS[type]; }
+  reportQuestion(type: ReportTargetType) {
+    return type === 1 ? t('Pourquoi signalez-vous ce profil ?')
+      : type === 2 ? t('Pourquoi signalez-vous ce commentaire ?')
+      : t('Pourquoi signalez-vous cette publication ?');
+  }
 
   // Blocage
   blockBusy = false;
@@ -250,7 +260,7 @@ export class DialogsComponent {
     this.reportError = '';
     this.api.report(r.type, r.id, this.reportReason, this.reportDetails.trim() || undefined).subscribe({
       next: () => { this.reportBusy = false; this.reportDone = true; },
-      error: () => { this.reportBusy = false; this.reportError = 'Impossible d’envoyer le signalement. Réessayez.'; }
+      error: () => { this.reportBusy = false; this.reportError = t('Impossible d’envoyer le signalement. Réessayez.'); }
     });
   }
 
@@ -266,10 +276,10 @@ export class DialogsComponent {
       next: () => {
         this.blockBusy = false;
         this.dlg.block.set(null);
-        this.toast.show(`${b.name} est bloqué(e).`);
+        this.toast.show(t('{name} est bloqué(e).', { name: b.name }));
         b.onDone?.();
       },
-      error: () => { this.blockBusy = false; this.toast.show('Le blocage a échoué. Réessayez.'); }
+      error: () => { this.blockBusy = false; this.toast.show(t('Le blocage a échoué. Réessayez.')); }
     });
   }
 
@@ -289,9 +299,9 @@ export class DialogsComponent {
         this.shareBusy = false;
         s.onShared?.(res.sharesCount);
         this.dlg.share.set(null);
-        this.toast.show('Publication partagée sur votre fil.');
+        this.toast.show(t('Publication partagée sur votre fil.'));
       },
-      error: () => { this.shareBusy = false; this.toast.show('Le partage a échoué.'); }
+      error: () => { this.shareBusy = false; this.toast.show(t('Le partage a échoué.')); }
     });
   }
 
@@ -299,14 +309,14 @@ export class DialogsComponent {
     const id = p.sharedPost?.id ?? p.id;
     this.sent[c.id] = true;
     this.api.sendMessage(c.id, '', id, 'post').subscribe({
-      error: () => { this.sent[c.id] = false; this.toast.show('Envoi impossible.'); }
+      error: () => { this.sent[c.id] = false; this.toast.show(t('Envoi impossible.')); }
     });
   }
 
   copyLink(p: Post) {
     const url = this.link(p);
     navigator.clipboard?.writeText(url).then(
-      () => this.toast.show('Lien copié dans le presse-papiers.'),
+      () => this.toast.show(t('Lien copié dans le presse-papiers.')),
       () => this.toast.show(url)
     );
   }

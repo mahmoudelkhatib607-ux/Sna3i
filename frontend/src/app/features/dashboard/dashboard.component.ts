@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { Dashboard } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
-import { dt } from '../../core/services/quote-pdf.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { IS_RTL, num, t, tn } from '../../core/i18n/i18n';
 
 interface Bar { x: number; y: number; w: number; h: number; day: string; count: number; slotX: number; slotW: number; path: string; }
 
@@ -15,15 +16,15 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, IconComponent],
+  imports: [DatePipe, RouterLink, IconComponent, I18N],
   template: `
   <div class="db">
     <header class="db-head">
-      <h1><span class="db-ic"><app-icon name="chart" [size]="22" /></span> Tableau de bord</h1>
+      <h1><span class="db-ic"><app-icon name="chart" [size]="22" /></span> {{ 'Tableau de bord' | t }}</h1>
       <!-- Filtre unique : il s'applique à tout ce qui suit -->
-      <div class="db-period" role="radiogroup" aria-label="Période">
+      <div class="db-period" role="radiogroup" [attr.aria-label]="'Période' | t">
         @for (p of periods; track p) {
-          <button role="radio" class="chip" [class.active]="days === p" [attr.aria-checked]="days === p" (click)="load(p)">{{ p }} jours</button>
+          <button role="radio" class="chip" [class.active]="days === p" [attr.aria-checked]="days === p" (click)="load(p)">{{ p | tn: '{n} jour' : '{n} jours' }}</button>
         }
       </div>
     </header>
@@ -33,50 +34,50 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
     @if (d; as d) {
       <div class="db-body" [class.refetch]="loading">
         <!-- Indicateurs -->
-        <section class="db-tiles" aria-label="Indicateurs">
+        <section class="db-tiles" [attr.aria-label]="'Indicateurs' | t">
           <div class="card tile">
-            <span class="t-label">Visites du profil</span>
+            <span class="t-label">{{ 'Visites du profil' | t }}</span>
             <span class="t-value">{{ fmt(d.views) }}</span>
             <span class="t-delta" [class.up]="d.views > d.viewsPrev" [class.down]="d.views < d.viewsPrev">
-              <app-icon [name]="d.views >= d.viewsPrev ? 'trending' : 'chevronDown'" [size]="14" /> {{ delta(d.views, d.viewsPrev) }} vs {{ d.days }} j précédents
+              <app-icon [name]="d.views >= d.viewsPrev ? 'trending' : 'chevronDown'" [size]="14" /> {{ '{delta} vs {n} j précédents' | t: { delta: delta(d.views, d.viewsPrev), n: d.days } }}
             </span>
           </div>
           <div class="card tile">
-            <span class="t-label">Nouveaux contacts</span>
+            <span class="t-label">{{ 'Nouveaux contacts' | t }}</span>
             <span class="t-value">{{ fmt(d.contacts) }}</span>
             <span class="t-delta" [class.up]="d.contacts > d.contactsPrev" [class.down]="d.contacts < d.contactsPrev">
-              <app-icon [name]="d.contacts >= d.contactsPrev ? 'trending' : 'chevronDown'" [size]="14" /> {{ delta(d.contacts, d.contactsPrev) }} vs {{ d.days }} j précédents
+              <app-icon [name]="d.contacts >= d.contactsPrev ? 'trending' : 'chevronDown'" [size]="14" /> {{ '{delta} vs {n} j précédents' | t: { delta: delta(d.contacts, d.contactsPrev), n: d.days } }}
             </span>
           </div>
           <div class="card tile">
-            <span class="t-label">Taux de réponse</span>
+            <span class="t-label">{{ 'Taux de réponse' | t }}</span>
             <span class="t-value">{{ d.responseRate }} %</span>
-            <span class="t-sub">{{ d.medianResponseMinutes != null ? 'Délai médian : ' + duration(d.medianResponseMinutes) : 'Pas encore assez de messages' }}</span>
+            <span class="t-sub">{{ d.medianResponseMinutes != null ? ('Délai médian : {duration}' | t: { duration: duration(d.medianResponseMinutes) }) : ('Pas encore assez de messages' | t) }}</span>
           </div>
           <div class="card tile">
-            <span class="t-label">Devis acceptés</span>
+            <span class="t-label">{{ 'Devis acceptés' | t }}</span>
             <span class="t-value">{{ d.quotesAccepted }} <small>/ {{ d.quotesSent }}</small></span>
-            <span class="t-sub">{{ d.quotesSent ? rate(d.quotesAccepted, d.quotesSent) + ' % d’acceptation · ' : '' }}{{ d.quotesPending }} en attente</span>
+            <span class="t-sub">{{ d.quotesSent ? ('{rate} % d’acceptation · {n} en attente' | t: { rate: rate(d.quotesAccepted, d.quotesSent), n: d.quotesPending }) : ('{n} en attente' | t: { n: d.quotesPending }) }}</span>
           </div>
           <div class="card tile">
-            <span class="t-label">Chiffre d’affaires accepté</span>
+            <span class="t-label">{{ 'Chiffre d’affaires accepté' | t }}</span>
             <span class="t-value">{{ money(d.revenue) }}</span>
-            <span class="t-sub">{{ d.quotesCompleted }} chantier{{ d.quotesCompleted > 1 ? 's' : '' }} terminé{{ d.quotesCompleted > 1 ? 's' : '' }}</span>
+            <span class="t-sub">{{ d.quotesCompleted | tn: '{n} chantier terminé' : '{n} chantiers terminés' }}</span>
           </div>
           <div class="card tile">
-            <span class="t-label">Note moyenne</span>
-            <span class="t-value">{{ d.reviewsCount ? d.averageRating.toLocaleString('fr-FR') : '–' }} <small class="stars">★</small></span>
-            <span class="t-sub">{{ d.reviewsCount }} avis</span>
+            <span class="t-label">{{ 'Note moyenne' | t }}</span>
+            <span class="t-value">{{ d.reviewsCount ? fmt(d.averageRating) : '–' }} <small class="stars">★</small></span>
+            <span class="t-sub">{{ d.reviewsCount | tn: '{n} avis' : '{n} avis' }}</span>
           </div>
           <div class="card tile">
-            <span class="t-label">Abonnés</span>
+            <span class="t-label">{{ 'Abonnés' | t }}</span>
             <span class="t-value">{{ fmt(d.followers) }}</span>
-            <span class="t-sub">+{{ d.newFollowers }} sur la période</span>
+            <span class="t-sub">{{ '+{n} sur la période' | t: { n: d.newFollowers } }}</span>
           </div>
           <div class="card tile">
-            <span class="t-label">Rendez-vous à venir</span>
+            <span class="t-label">{{ 'Rendez-vous à venir' | t }}</span>
             <span class="t-value">{{ d.upcomingAppointments }}</span>
-            <span class="t-sub">{{ d.pendingAppointments }} à confirmer</span>
+            <span class="t-sub">{{ '{n} à confirmer' | t: { n: d.pendingAppointments } }}</span>
           </div>
         </section>
 
@@ -84,17 +85,18 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
         <section class="card db-chart">
           <div class="c-head">
             <div>
-              <h2>Visites du profil par jour</h2>
-              <p class="muted small">Une visite par personne et par jour · {{ fmt(d.views) }} sur {{ d.days }} jours</p>
+              <h2>{{ 'Visites du profil par jour' | t }}</h2>
+              <p class="muted small">{{ 'Une visite par personne et par jour · {views} sur {period}' | t: { views: fmt(d.views), period: (d.days | tn: '{n} jour' : '{n} jours') } }}</p>
             </div>
             <button class="btn btn-ghost btn-sm" (click)="showTable = !showTable" [attr.aria-pressed]="showTable">
-              <app-icon [name]="showTable ? 'chart' : 'list'" [size]="16" /> {{ showTable ? 'Graphique' : 'Tableau' }}
+              <app-icon [name]="showTable ? 'chart' : 'list'" [size]="16" /> {{ (showTable ? 'Graphique' : 'Tableau') | t }}
             </button>
           </div>
 
           @if (!showTable) {
+            <!-- Axe du temps de gauche à droite, y compris en arabe (convention des graphiques) -->
             <div class="c-plot" #plot (pointerleave)="hover.set(null)">
-              <svg [attr.width]="width()" [attr.height]="H" role="img" [attr.aria-label]="'Histogramme des visites par jour, maximum ' + maxCount + ' visites'">
+              <svg [attr.width]="width()" [attr.height]="H" role="img" [attr.aria-label]="'Histogramme des visites par jour, maximum {n} visites' | t: { n: maxCount }">
                 <!-- Grille horizontale et graduations -->
                 @for (t of ticks; track t) {
                   <line [attr.x1]="padL" [attr.x2]="width() - padR" [attr.y1]="yOf(t)" [attr.y2]="yOf(t)" class="c-grid" />
@@ -111,18 +113,18 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
                 }
                 <!-- Dates -->
                 @for (b of xLabels; track b.day) {
-                  <text [attr.x]="b.x + b.w / 2" [attr.y]="H - 8" class="c-tick" text-anchor="middle">{{ b.day | date:'d MMM' }}</text>
+                  <text [attr.x]="b.x + b.w / 2" [attr.y]="H - 8" class="c-tick c-date" text-anchor="middle">{{ b.day | date:'d MMM' }}</text>
                 }
                 <!-- Zones de survol (plus larges que les barres), accessibles au clavier -->
                 @for (b of bars; track b.day) {
                   <rect [attr.x]="b.slotX" [attr.y]="padT" [attr.width]="b.slotW" [attr.height]="H - padT - padB" class="c-hit"
-                        tabindex="0" [attr.aria-label]="(b.day | date:'EEEE d MMMM') + ' : ' + b.count + ' visite' + (b.count > 1 ? 's' : '')"
+                        tabindex="0" [attr.aria-label]="'{label} : {value}' | t: { label: (b.day | date:'EEEE d MMMM'), value: (b.count | tn: '{n} visite' : '{n} visites') }"
                         (pointerenter)="hover.set(b)" (focus)="hover.set(b)" (blur)="hover.set(null)" />
                 }
               </svg>
               @if (hover(); as h) {
                 <div class="c-tip" [style.left.px]="tipLeft(h)" [style.top.px]="Math.max(h.y - 58, 0)">
-                  <strong>{{ h.count }} visite{{ h.count > 1 ? 's' : '' }}</strong>
+                  <strong>{{ h.count | tn: '{n} visite' : '{n} visites' }}</strong>
                   <span>{{ h.day | date:'EEE d MMM y' }}</span>
                 </div>
               }
@@ -130,7 +132,7 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
           } @else {
             <div class="c-table-wrap">
               <table class="c-table">
-                <thead><tr><th scope="col">Jour</th><th scope="col" class="num">Visites</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Jour' | t }}</th><th scope="col" class="num">{{ 'Visites' | t }}</th></tr></thead>
                 <tbody>
                   @for (v of d.viewsByDay.slice().reverse(); track v.day) {
                     <tr><td>{{ v.day | date:'EEEE d MMMM y' }}</td><td class="num">{{ v.count }}</td></tr>
@@ -144,44 +146,45 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
         <!-- Badges et actions -->
         <section class="db-cols">
           <div class="card db-badges">
-            <h2>Vos badges</h2>
+            <h2>{{ 'Vos badges' | t }}</h2>
             <div class="b-row" [class.on]="d.isVerified">
               <app-icon [name]="d.isVerified ? 'checkCircle' : 'shield'" [size]="22" />
-              <span><strong>Profil vérifié</strong><small>{{ d.isVerified ? 'Identité et activité contrôlées par Sna3i.' : 'Déposez votre CIN et votre patente.' }}</small></span>
-              @if (!d.isVerified) { <a class="btn btn-secondary btn-sm" routerLink="/verification">Faire vérifier</a> }
+              <span><strong>{{ 'Profil vérifié' | t }}</strong><small>{{ (d.isVerified ? 'Identité et activité contrôlées par Sna3i.' : 'Déposez votre CIN et votre patente.') | t }}</small></span>
+              @if (!d.isVerified) { <a class="btn btn-secondary btn-sm" routerLink="/verification">{{ 'Faire vérifier' | t }}</a> }
             </div>
             <div class="b-row" [class.on]="d.phoneVerified">
               <app-icon [name]="d.phoneVerified ? 'checkCircle' : 'phoneCheck'" [size]="22" />
-              <span><strong>Téléphone confirmé</strong><small>{{ d.phoneVerified ? 'Votre numéro est confirmé par SMS.' : 'Confirmez votre numéro en 1 minute.' }}</small></span>
-              @if (!d.phoneVerified) { <a class="btn btn-secondary btn-sm" routerLink="/verification">Confirmer</a> }
+              <span><strong>{{ 'Téléphone confirmé' | t }}</strong><small>{{ (d.phoneVerified ? 'Votre numéro est confirmé par SMS.' : 'Confirmez votre numéro en 1 minute.') | t }}</small></span>
+              @if (!d.phoneVerified) { <a class="btn btn-secondary btn-sm" routerLink="/verification">{{ 'Confirmer' | t }}</a> }
             </div>
             <div class="b-row" [class.on]="d.fastResponder">
               <app-icon [name]="d.fastResponder ? 'checkCircle' : 'timer'" [size]="22" />
-              <span><strong>Très réactif</strong><small>{{ d.fastResponder ? (d.responseLabel ?? 'Vous répondez vite.') : 'Répondez en moins d’une heure à 80 % des messages (sur 90 jours).' }}</small></span>
+              <!-- responseLabel : libellé envoyé par le serveur, traduit par le dictionnaire api.ts -->
+              <span><strong>{{ 'Très réactif' | t }}</strong><small>{{ !d.fastResponder ? ('Répondez en moins d’une heure à 80 % des messages (sur 90 jours).' | t) : d.responseLabel != null ? (d.responseLabel | t) : ('Vous répondez vite.' | t) }}</small></span>
             </div>
           </div>
           <div class="card db-todo">
-            <h2>À faire</h2>
+            <h2>{{ 'À faire' | t }}</h2>
             <a class="todo" routerLink="/demandes">
               <span class="todo-n">{{ d.openJobRequests }}</span>
-              <span>demande{{ d.openJobRequests > 1 ? 's' : '' }} de travaux ouverte{{ d.openJobRequests > 1 ? 's' : '' }} dans vos métiers</span>
-              <app-icon name="chevronRight" [size]="18" />
+              <span>{{ d.openJobRequests | tn: 'demande de travaux ouverte dans vos métiers' : 'demandes de travaux ouvertes dans vos métiers' }}</span>
+              <app-icon name="chevronRight" class="rtl-flip" [size]="18" />
             </a>
             <a class="todo" routerLink="/agenda">
               <span class="todo-n">{{ d.pendingAppointments }}</span>
-              <span>rendez-vous à confirmer</span>
-              <app-icon name="chevronRight" [size]="18" />
+              <span>{{ d.pendingAppointments | tn: 'rendez-vous à confirmer' : 'rendez-vous à confirmer' }}</span>
+              <app-icon name="chevronRight" class="rtl-flip" [size]="18" />
             </a>
             <a class="todo" routerLink="/messages">
               <span class="todo-n">{{ d.quotesPending }}</span>
-              <span>devis en attente de réponse du client</span>
-              <app-icon name="chevronRight" [size]="18" />
+              <span>{{ d.quotesPending | tn: 'devis en attente de réponse du client' : 'devis en attente de réponse du client' }}</span>
+              <app-icon name="chevronRight" class="rtl-flip" [size]="18" />
             </a>
           </div>
         </section>
       </div>
     } @else if (loading) {
-      <p class="muted db-center">Chargement…</p>
+      <p class="muted db-center">{{ 'Chargement…' | t }}</p>
     }
   </div>
   `,
@@ -206,7 +209,8 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
     .c-head h2 { font-size: 17px; margin: 0; }
     .c-head p { margin: 2px 0 0; }
     .c-plot { position: relative; margin-top: 8px; }
-    .c-plot svg { display: block; overflow: visible; }
+    .c-plot svg { display: block; overflow: visible; direction: ltr; }
+    :host-context([dir=rtl]) .c-date { direction: rtl; }
     .c-grid { stroke: #e7e7e7; stroke-width: 1; shape-rendering: crispEdges; }
     .c-base { stroke: #c2c2c2; stroke-width: 1; shape-rendering: crispEdges; }
     .c-tick { fill: #666666; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -220,9 +224,9 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
     .c-tip strong { color: #191919; font-size: 15px; }
     .c-table-wrap { max-height: 320px; overflow-y: auto; margin-top: 8px; }
     .c-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .c-table th, .c-table td { padding: 6px 8px; border-bottom: 1px solid #e7e7e7; text-align: left; }
+    .c-table th, .c-table td { padding: 6px 8px; border-bottom: 1px solid #e7e7e7; text-align: start; }
     .c-table th { color: #666666; font-weight: 600; position: sticky; top: 0; background: #fff; }
-    .c-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .c-table .num { text-align: end; font-variant-numeric: tabular-nums; }
     .c-table td:first-child::first-letter { text-transform: uppercase; }
     .db-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
     .db-cols h2 { font-size: 17px; margin: 0 0 8px; }
@@ -281,23 +285,32 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.error = '';
     this.api.dashboard(days).subscribe({
       next: d => { this.d = d; this.loading = false; this.hover.set(null); this.layout(); },
-      error: () => { this.loading = false; this.error = 'Statistiques indisponibles pour le moment.'; }
+      error: () => { this.loading = false; this.error = t('Statistiques indisponibles pour le moment.'); }
     });
   }
 
-  fmt(n: number) { return n.toLocaleString('fr-FR'); }
-  money(n: number) { return dt(n); }
+  fmt(n: number) { return num(n); }
+  /** Montant en dinars (« 1 250 DT » / « 1.250 د.ت »), comme dt() des devis. */
+  money(n: number) {
+    const s = num(Math.round(n * 100) / 100, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return s.replace(/[\u202f\u00a0]/g, ' ') + ' ' + t('DT');
+  }
   rate(a: number, b: number) { return b ? Math.round(100 * a / b) : 0; }
   delta(cur: number, prev: number) {
-    if (prev === 0) return cur === 0 ? '0' : '+' + cur;
-    const p = Math.round(100 * (cur - prev) / prev);
-    return (p > 0 ? '+' : '') + p + ' %';
+    let s: string;
+    if (prev === 0) s = cur === 0 ? '0' : '+' + cur;
+    else {
+      const p = Math.round(100 * (cur - prev) / prev);
+      s = (p > 0 ? '+' : '') + p + ' %';
+    }
+    // En arabe, « +12 % » garde son ordre de lecture (isolé de gauche à droite).
+    return IS_RTL ? '\u2066' + s + '\u2069' : s;
   }
   duration(min: number) {
-    if (min < 1) return 'moins d’une minute';
-    if (min < 60) return `${Math.round(min)} min`;
-    if (min < 1440) return `${Math.round(min / 60)} h`;
-    return `${Math.round(min / 1440)} j`;
+    if (min < 1) return t('moins d’une minute');
+    if (min < 60) return tn(Math.round(min), '{n} min', '{n} min');
+    if (min < 1440) return tn(Math.round(min / 60), '{n} h', '{n} h');
+    return tn(Math.round(min / 1440), '{n} j', '{n} j');
   }
 
   yOf(v: number) { return this.padT + (this.H - this.padT - this.padB) * (1 - v / this.yMax); }
@@ -320,7 +333,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const { top, step } = this.niceTicks(this.maxCount);
     this.yMax = top;
     this.ticks = [];
-    for (let t = 0; t <= top; t += step) this.ticks.push(t);
+    for (let v = 0; v <= top; v += step) this.ticks.push(v);
 
     const plotW = this.width() - this.padL - this.padR;
     const slot = plotW / series.length;

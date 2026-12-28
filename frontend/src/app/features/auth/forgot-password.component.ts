@@ -2,34 +2,36 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
 
 /** « Mot de passe oublié » : envoie un lien de réinitialisation par e-mail. */
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, I18N],
   template: `
   <div class="pw-page">
     <a routerLink="/login" class="pw-logo">sna3i</a>
     <form class="pw-card" (ngSubmit)="submit()">
-      <h2>Mot de passe oublié</h2>
+      <h2>{{ 'Mot de passe oublié' | t }}</h2>
       <div class="pw-body">
         @if (!sent) {
-          <p>Saisissez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
-          <input type="email" name="email" [(ngModel)]="email" placeholder="Adresse e-mail" autocomplete="email" required autofocus />
+          <p>{{ 'Saisissez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.' | t }}</p>
+          <input type="email" name="email" [(ngModel)]="email" [placeholder]="'Adresse e-mail' | t" autocomplete="email" required autofocus />
           @if (error) { <div class="error">{{ error }}</div> }
         } @else {
-          <p><strong>Vérifiez votre boîte de réception.</strong></p>
-          <p>Si un compte Sna3i est associé à <strong>{{ email }}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.</p>
-          <p class="muted small">Pensez à regarder dans les courriers indésirables.</p>
+          <p><strong>{{ 'Vérifiez votre boîte de réception.' | t }}</strong></p>
+          <p [innerHTML]="'Si un compte Sna3i est associé à <strong>{email}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.' | thtml: { email }"></p>
+          <p class="muted small">{{ 'Pensez à regarder dans les courriers indésirables.' | t }}</p>
         }
       </div>
       <div class="pw-foot">
-        <a routerLink="/login" class="btn btn-secondary-gray">{{ sent ? 'Retour à la connexion' : 'Annuler' }}</a>
+        <a routerLink="/login" class="btn btn-secondary-gray">{{ (sent ? 'Retour à la connexion' : 'Annuler') | t }}</a>
         @if (!sent) {
-          <button type="submit" class="btn btn-primary" [disabled]="loading">{{ loading ? 'Envoi…' : 'Envoyer le lien' }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="loading">{{ (loading ? 'Envoi…' : 'Envoyer le lien') | t }}</button>
         } @else {
-          <button type="button" class="btn btn-primary" (click)="sent = false">Renvoyer</button>
+          <button type="button" class="btn btn-primary" (click)="sent = false">{{ 'Renvoyer' | t }}</button>
         }
       </div>
     </form>
@@ -59,12 +61,12 @@ export class ForgotPasswordComponent {
 
   submit() {
     const email = this.email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.error = 'Saisissez une adresse e-mail valide.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.error = t('Saisissez une adresse e-mail valide.'); return; }
     this.error = '';
     this.loading = true;
     this.api.forgotPassword(email).subscribe({
       next: () => { this.loading = false; this.sent = true; },
-      error: () => { this.loading = false; this.error = 'Le service est momentanément indisponible. Réessayez.'; }
+      error: () => { this.loading = false; this.error = t('Le service est momentanément indisponible. Réessayez.'); }
     });
   }
 }

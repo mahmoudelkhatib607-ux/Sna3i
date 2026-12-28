@@ -74,10 +74,12 @@ public class JobRequestsController : ControllerBase
             .Select(p => p.UserId).Take(MaxNotified).ToListAsync();
 
         var trade = await _db.Trades.Where(t => t.Id == dto.TradeId).Select(t => t.Name).FirstAsync();
-        var where = city is null ? "" : $" à {city.Name}";
+        var jobBody = city is null
+            ? Loc.T("{0} : {1}", Loc.T(trade), job.Title)
+            : Loc.T("{0} à {1} : {2}", Loc.T(trade), Loc.T(city.Name), job.Title);
         await _notify.PushManyAsync(targets, NotificationType.JobRequest,
             job.IsUrgent ? "Demande urgente ⚡" : "Nouvelle demande de travaux",
-            $"{trade}{where} : {job.Title}", $"/demandes/{job.Id}");
+            jobBody, $"/demandes/{job.Id}");
 
         return (await ProjectAsync(_db.JobRequests.Where(j => j.Id == job.Id), me)).Single();
     }
@@ -163,7 +165,7 @@ public class JobRequestsController : ControllerBase
                 new MessageDto(m.Id, conv.Id, me, m.Body, m.SentAt, null, m.AttachmentUrl, m.AttachmentType));
         var name = (await _db.Users.FindAsync(me))!.FullName;
         await _notify.PushAsync(job.ClientId, NotificationType.JobRequest,
-            "Réponse à votre demande", $"{name} ({job.Trade.Name}) a répondu : {job.Title}", $"/messages/{conv.Id}");
+            "Réponse à votre demande", Loc.T("{0} ({1}) a répondu : {2}", name, Loc.T(job.Trade.Name), job.Title), $"/messages/{conv.Id}");
 
         return Ok(new { conversationId = conv.Id, already = false });
     }

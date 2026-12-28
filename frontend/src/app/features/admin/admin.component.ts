@@ -6,137 +6,138 @@ import { ApiService } from '../../core/services/api.service';
 import { AdminReport, ArtisanCard, VerificationDocument, VerificationQueueItem } from '../../core/models/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
+import { IS_RTL, t } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, AvatarComponent],
+  imports: [DatePipe, FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="container">
-    <h2>Back-office</h2>
+    <h2>{{ 'Back-office' | t }}</h2>
 
     @if (stats) {
       <div class="stats">
-        <div class="stat"><div class="n">{{ stats.users }}</div><div class="l">Utilisateurs</div></div>
-        <div class="stat"><div class="n">{{ stats.artisans }}</div><div class="l">Artisans</div></div>
-        <div class="stat"><div class="n">{{ stats.verified }}</div><div class="l">Vérifiés</div></div>
-        <div class="stat"><div class="n">{{ stats.posts }}</div><div class="l">Publications</div></div>
-        <div class="stat"><div class="n">{{ stats.quotes }}</div><div class="l">Devis</div></div>
-        <div class="stat"><div class="n">{{ stats.acceptedQuotes }}</div><div class="l">Devis acceptés</div></div>
-        <div class="stat"><div class="n">{{ stats.reviews }}</div><div class="l">Avis</div></div>
-        <div class="stat" [class.alert]="stats.openReports"><div class="n">{{ stats.openReports ?? 0 }}</div><div class="l">Signalements ouverts</div></div>
-        <div class="stat" [class.alert]="stats.pendingVerifications"><div class="n">{{ stats.pendingVerifications ?? 0 }}</div><div class="l">Vérifications à traiter</div></div>
-        <div class="stat"><div class="n">{{ stats.openJobRequests ?? 0 }}</div><div class="l">Demandes de travaux ouvertes</div></div>
-        <div class="stat"><div class="n">{{ stats.upcomingAppointments ?? 0 }}</div><div class="l">Rendez-vous à venir</div></div>
+        <div class="stat"><div class="n">{{ stats.users }}</div><div class="l">{{ 'Utilisateurs' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.artisans }}</div><div class="l">{{ 'Artisans' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.verified }}</div><div class="l">{{ 'Vérifiés' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.posts }}</div><div class="l">{{ 'Publications' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.quotes }}</div><div class="l">{{ 'Devis' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.acceptedQuotes }}</div><div class="l">{{ 'Devis acceptés' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.reviews }}</div><div class="l">{{ 'Avis' | t }}</div></div>
+        <div class="stat" [class.alert]="stats.openReports"><div class="n">{{ stats.openReports ?? 0 }}</div><div class="l">{{ 'Signalements ouverts' | t }}</div></div>
+        <div class="stat" [class.alert]="stats.pendingVerifications"><div class="n">{{ stats.pendingVerifications ?? 0 }}</div><div class="l">{{ 'Vérifications à traiter' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.openJobRequests ?? 0 }}</div><div class="l">{{ 'Demandes de travaux ouvertes' | t }}</div></div>
+        <div class="stat"><div class="n">{{ stats.upcomingAppointments ?? 0 }}</div><div class="l">{{ 'Rendez-vous à venir' | t }}</div></div>
       </div>
     }
 
-    <h3>Signalements</h3>
+    <h3>{{ 'Signalements' | t }}</h3>
     @for (r of reports; track r.id) {
       <div class="card rp">
         <div class="rp-head">
           <span class="rp-type">{{ typeLabel(r.targetType) }}</span>
-          <strong>{{ r.reason }}</strong>
-          @if (r.sameTargetCount > 1) { <span class="rp-count">{{ r.sameTargetCount }} signalements</span> }
+          <!-- Motif choisi dans une liste fixe (boîte de signalement) : traduit s'il figure au dictionnaire -->
+          <strong>{{ r.reason | t }}</strong>
+          @if (r.sameTargetCount > 1) { <span class="rp-count">{{ r.sameTargetCount | tn: '{n} signalement' : '{n} signalements' }}</span> }
           <span class="muted small rp-date">{{ r.createdAt | date:'d MMM, HH:mm' }}</span>
         </div>
-        <div class="small">
-          Visé : <strong>{{ r.targetUserName || '—' }}</strong> · signalé par {{ r.reporterName }}
-        </div>
-        @if (r.excerpt) { <blockquote class="rp-excerpt">{{ r.excerpt }}</blockquote> }
-        @if (r.details) { <div class="small muted">Précisions : {{ r.details }}</div> }
+        <div class="small" [innerHTML]="'Visé : <strong>{target}</strong> · signalé par {reporter}' | thtml: { target: r.targetUserName || '—', reporter: r.reporterName }"></div>
+        @if (r.excerpt) { <blockquote class="rp-excerpt" dir="auto">{{ r.excerpt }}</blockquote> }
+        @if (r.details) { <div class="small muted">{{ 'Précisions :' | t }} <span dir="auto">{{ r.details }}</span></div> }
         <div class="rp-actions">
-          @if (r.targetType === 0) { <a class="btn btn-flat btn-sm" [routerLink]="['/publications', r.targetId]" target="_blank">Voir la publication</a> }
-          @if (r.targetType === 1 && r.targetUserId) { <a class="btn btn-flat btn-sm" [routerLink]="['/artisans', r.targetUserId]" target="_blank">Voir le profil</a> }
+          @if (r.targetType === 0) { <a class="btn btn-flat btn-sm" [routerLink]="['/publications', r.targetId]" target="_blank">{{ 'Voir la publication' | t }}</a> }
+          @if (r.targetType === 1 && r.targetUserId) { <a class="btn btn-flat btn-sm" [routerLink]="['/artisans', r.targetUserId]" target="_blank">{{ 'Voir le profil' | t }}</a> }
           <span class="rp-spacer"></span>
-          <button class="btn btn-ghost btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'dismiss')">Rejeter</button>
+          <button class="btn btn-ghost btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'dismiss')">{{ 'Rejeter' | t }}</button>
           @if (r.targetType !== 1) {
-            <button class="btn btn-secondary btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'delete')">Supprimer le contenu</button>
+            <button class="btn btn-secondary btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'delete')">{{ 'Supprimer le contenu' | t }}</button>
           }
           @if (r.targetUserId) {
-            <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[r.id]" (click)="resolve(r, 'suspend')">Suspendre le compte</button>
+            <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[r.id]" (click)="resolve(r, 'suspend')">{{ 'Suspendre le compte' | t }}</button>
           }
         </div>
       </div>
     }
-    @if (!reports.length) { <p class="muted">Aucun signalement en attente.</p> }
+    @if (!reports.length) { <p class="muted">{{ 'Aucun signalement en attente.' | t }}</p> }
 
-    <h3 style="margin-top:28px">File de vérification</h3>
-    <p class="small muted vq-intro">Artisans ayant confirmé leur téléphone ou déposé des pièces. Contrôlez que le nom de la CIN correspond au profil et que la patente est lisible.</p>
+    <h3 style="margin-top:28px">{{ 'File de vérification' | t }}</h3>
+    <p class="small muted vq-intro">{{ 'Artisans ayant confirmé leur téléphone ou déposé des pièces. Contrôlez que le nom de la CIN correspond au profil et que la patente est lisible.' | t }}</p>
     @for (v of queue; track v.userId) {
       <div class="card vq">
         <div class="vq-head">
           <app-avatar [name]="v.fullName" [src]="v.avatarUrl" [size]="40" />
           <div class="vq-id">
             <a [routerLink]="['/artisans', v.userId]" target="_blank"><strong>{{ v.fullName }}</strong></a>
-            <span class="muted small"> — {{ v.cityName || 'ville inconnue' }} · inscrit le {{ v.createdAt | date:'d MMM y' }}</span>
-            <div class="chip-row vq-trades">@for (t of v.trades; track t) { <span class="badge badge-trade">{{ t }}</span> }</div>
+            <span class="muted small"> — {{ v.cityName ? (v.cityName | t) : ('ville inconnue' | t) }} · {{ 'inscrit le {date}' | t: { date: (v.createdAt | date:'d MMM y') } }}</span>
+            <div class="chip-row vq-trades">@for (tr of v.trades; track tr) { <span class="badge badge-trade">{{ tr | t }}</span> }</div>
           </div>
         </div>
         <div class="vq-checks">
           <span class="vq-check" [class.ok]="v.phoneConfirmed">
             <app-icon [name]="v.phoneConfirmed ? 'checkCircle' : 'dismissCircle'" [size]="16" />
-            Téléphone {{ v.phoneConfirmed ? 'confirmé' : 'non confirmé' }}@if (v.phoneNumber) { <span class="muted"> · {{ v.phoneNumber }}</span> }
+            {{ (v.phoneConfirmed ? 'Téléphone confirmé' : 'Téléphone non confirmé') | t }}@if (v.phoneNumber) { <span class="muted"> · {{ ltr(v.phoneNumber) }}</span> }
           </span>
           @for (k of docTypes; track k.type) {
             @let d = docOf(v, k.type);
             <span class="vq-check" [class.ok]="d?.status === 1" [class.wait]="d?.status === 0" [class.ko]="d?.status === 2">
               <app-icon [name]="!d ? 'dismissCircle' : d.status === 1 ? 'checkCircle' : d.status === 0 ? 'hourglass' : 'dismissCircle'" [size]="16" />
-              {{ k.label }} : {{ !d ? 'absente' : docStatus[d.status] }}
-              @if (d) { <button class="btn btn-flat btn-sm vq-view" (click)="viewDoc(d)"><app-icon name="eye" [size]="14" /> Voir</button> }
+              {{ '{label} : {value}' | t: { label: k.label, value: d ? docStatus[d.status] : ('absente' | t) } }}
+              @if (d) { <button class="btn btn-flat btn-sm vq-view" (click)="viewDoc(d)"><app-icon name="eye" [size]="14" /> {{ 'Voir' | t }}</button> }
             </span>
           }
         </div>
         @if (rejectFor === v.userId) {
           <div class="vq-reject">
-            <input [(ngModel)]="rejectNote" maxlength="300" placeholder="Motif communiqué à l’artisan (ex. : CIN illisible, nom différent du profil)" />
-            <button class="btn btn-ghost btn-sm" (click)="rejectFor = null">Annuler</button>
-            <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[v.userId]" (click)="reject(v)">Refuser</button>
+            <input dir="auto" [(ngModel)]="rejectNote" maxlength="300" [placeholder]="'Motif communiqué à l’artisan (ex. : CIN illisible, nom différent du profil)' | t" />
+            <button class="btn btn-ghost btn-sm" (click)="rejectFor = null">{{ 'Annuler' | t }}</button>
+            <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[v.userId]" (click)="reject(v)">{{ 'Refuser' | t }}</button>
           </div>
         } @else {
           <div class="rp-actions">
             <span class="rp-spacer"></span>
-            <button class="btn btn-ghost btn-sm" [disabled]="busy[v.userId] || !hasPending(v)" (click)="rejectFor = v.userId; rejectNote = ''">Refuser les pièces</button>
-            <button class="btn btn-primary btn-sm" [disabled]="busy[v.userId]" (click)="verifyQ(v)"><app-icon name="checkCircle" [size]="16" /> Valider et attribuer le badge</button>
+            <button class="btn btn-ghost btn-sm" [disabled]="busy[v.userId] || !hasPending(v)" (click)="rejectFor = v.userId; rejectNote = ''">{{ 'Refuser les pièces' | t }}</button>
+            <button class="btn btn-primary btn-sm" [disabled]="busy[v.userId]" (click)="verifyQ(v)"><app-icon name="checkCircle" [size]="16" /> {{ 'Valider et attribuer le badge' | t }}</button>
           </div>
         }
       </div>
     }
-    @if (!queue.length) { <p class="muted">Aucune demande de vérification en attente.</p> }
+    @if (!queue.length) { <p class="muted">{{ 'Aucune demande de vérification en attente.' | t }}</p> }
 
     <details class="vq-others" (toggle)="othersOpen = $any($event.target).open">
-      <summary>Autres artisans non vérifiés ({{ pending.length }}) — validation manuelle sans pièces</summary>
+      <summary>{{ 'Autres artisans non vérifiés ({n}) — validation manuelle sans pièces' | t: { n: pending.length } }}</summary>
       <!-- Rendu seulement à l'ouverture, par tranches de 50 : la liste peut compter des milliers d'artisans. -->
       @if (othersOpen) {
       @for (a of pending.slice(0, othersShown); track a.userId) {
         <div class="card" style="display:flex;align-items:center;gap:12px;margin:8px 0">
           <div style="flex:1">
-            <strong>{{ a.fullName }}</strong> <span class="muted small">— {{ a.cityName }}</span>
+            <strong>{{ a.fullName }}</strong> <span class="muted small">— {{ a.cityName | t }}</span>
             <div class="chip-row" style="margin-top:4px">
-              @for (t of a.trades; track t) { <span class="badge badge-trade">{{ t }}</span> }
+              @for (tr of a.trades; track tr) { <span class="badge badge-trade">{{ tr | t }}</span> }
             </div>
           </div>
-          <button class="btn btn-secondary btn-sm" (click)="verify(a)">Vérifier ✓</button>
+          <button class="btn btn-secondary btn-sm" (click)="verify(a)">{{ 'Vérifier ✓' | t }}</button>
         </div>
       }
       @if (pending.length > othersShown) {
-        <button class="btn btn-secondary btn-sm" (click)="othersShown = othersShown + 50">Afficher 50 de plus ({{ pending.length - othersShown }} restants)</button>
+        <button class="btn btn-secondary btn-sm" (click)="othersShown = othersShown + 50">{{ 'Afficher 50 de plus ({n} restants)' | t: { n: pending.length - othersShown } }}</button>
       }
-      @if (!pending.length) { <p class="muted">Aucun artisan en attente.</p> }
+      @if (!pending.length) { <p class="muted">{{ 'Aucun artisan en attente.' | t }}</p> }
       }
     </details>
 
-    <h3 style="margin-top:28px">Avis signalés</h3>
+    <h3 style="margin-top:28px">{{ 'Avis signalés' | t }}</h3>
     @for (r of reported; track r.id) {
       <div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
         <div style="flex:1">
           <strong>{{ r.client }}</strong> — {{ r.rating }}/5
-          @if (r.comment) { <div class="small muted">{{ r.comment }}</div> }
+          @if (r.comment) { <div class="small muted" dir="auto">{{ r.comment }}</div> }
         </div>
-        <button class="btn btn-ghost btn-sm" (click)="hide(r)">Masquer</button>
+        <button class="btn btn-ghost btn-sm" (click)="hide(r)">{{ 'Masquer' | t }}</button>
       </div>
     }
-    @if (!reported.length) { <p class="muted">Aucun avis signalé.</p> }
+    @if (!reported.length) { <p class="muted">{{ 'Aucun avis signalé.' | t }}</p> }
   </div>
   `,
   styles: [`
@@ -149,8 +150,8 @@ import { IconComponent } from '../../shared/icon.component';
     .rp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .rp-type { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); background: var(--btn-gray); border-radius: 4px; padding: 2px 6px; }
     .rp-count { font-size: 12px; font-weight: 700; color: #E41E3F; }
-    .rp-date { margin-left: auto; }
-    .rp-excerpt { margin: 0; padding: 8px 12px; background: var(--bg); border-left: 3px solid var(--line); border-radius: 4px; font-size: 14px; white-space: pre-wrap; }
+    .rp-date { margin-inline-start: auto; }
+    .rp-excerpt { margin: 0; padding: 8px 12px; background: var(--bg); border-inline-start: 3px solid var(--line); border-radius: 4px; font-size: 14px; white-space: pre-wrap; }
     .rp-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .rp-spacer { flex: 1; }
     .rp-danger { background: #E41E3F; }
@@ -165,7 +166,7 @@ import { IconComponent } from '../../shared/icon.component';
     .vq-check.ok { color: #1E7B34; }
     .vq-check.wait { color: #8A5A00; }
     .vq-check.ko { color: #B3261E; }
-    .vq-view { margin-left: 4px; padding: 2px 8px; }
+    .vq-view { margin-inline-start: 4px; padding: 2px 8px; }
     .vq-reject { display: flex; gap: 6px; align-items: center; }
     .vq-reject input { flex: 1; }
     .vq-others { margin-top: 12px; }
@@ -179,8 +180,8 @@ export class AdminComponent implements OnInit {
   othersShown = 50;
   rejectFor: string | null = null;
   rejectNote = '';
-  readonly docTypes = [{ type: 0, label: 'CIN recto' }, { type: 1, label: 'CIN verso' }, { type: 2, label: 'Patente' }];
-  readonly docStatus = ['à contrôler', 'validée', 'refusée'];
+  readonly docTypes = [{ type: 0, label: t('CIN recto') }, { type: 1, label: t('CIN verso') }, { type: 2, label: t('Patente') }];
+  readonly docStatus = [t('à contrôler'), t('validée'), t('refusée')];
   busy: Record<string, boolean> = {};
   constructor(private api: ApiService) {}
   ngOnInit() { this.refresh(); }
@@ -216,10 +217,12 @@ export class AdminComponent implements OnInit {
       error: () => this.busy[v.userId] = false
     });
   }
-  typeLabel(t: number) { return ['Publication', 'Profil', 'Commentaire'][t] ?? 'Contenu'; }
+  typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire')][k] ?? t('Contenu'); }
+  /** Numéro de téléphone : garde son ordre de gauche à droite dans une page en arabe. */
+  ltr(s: string) { return IS_RTL ? '\u2066' + s + '\u2069' : s; }
   resolve(r: AdminReport, action: 'dismiss' | 'delete' | 'suspend') {
-    const msg = action === 'suspend' ? `Suspendre le compte de ${r.targetUserName} ?`
-      : action === 'delete' ? 'Supprimer définitivement ce contenu ?' : null;
+    const msg = action === 'suspend' ? t('Suspendre le compte de {name} ?', { name: r.targetUserName })
+      : action === 'delete' ? t('Supprimer définitivement ce contenu ?') : null;
     if (msg && !confirm(msg)) return;
     this.busy[r.id] = true;
     this.api.adminResolveReport(r.id, action).subscribe({

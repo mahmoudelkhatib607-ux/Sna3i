@@ -4,12 +4,13 @@ import { ApiService } from '../../core/services/api.service';
 import { Post } from '../../core/models/models';
 import { PostCardComponent } from './post-card.component';
 import { IconComponent } from '../../shared/icon.component';
+import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Lien permanent d'une publication : /publications/:id (commentaires affichés dessous). */
 @Component({
   selector: 'app-post-page',
   standalone: true,
-  imports: [RouterLink, PostCardComponent, IconComponent],
+  imports: [RouterLink, PostCardComponent, IconComponent, I18N],
   template: `
   <div class="pp">
     @if (loading) {
@@ -19,9 +20,9 @@ import { IconComponent } from '../../shared/icon.component';
     } @else {
       <div class="card empty-state">
         <div class="empty-ic"><app-icon name="eyeOff" [size]="36" /></div>
-        <h3>Ce contenu n’est pas disponible</h3>
-        <p>Le lien est peut-être rompu, ou la publication a été supprimée.</p>
-        <a routerLink="/feed" class="btn btn-primary">Retour au fil d’actualité</a>
+        <h3>{{ 'Ce contenu n’est pas disponible' | t }}</h3>
+        <p>{{ 'Le lien est peut-être rompu, ou la publication a été supprimée.' | t }}</p>
+        <a routerLink="/feed" class="btn btn-primary">{{ 'Retour au fil d’actualité' | t }}</a>
       </div>
     }
   </div>

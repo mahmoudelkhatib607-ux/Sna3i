@@ -1,4 +1,6 @@
+using System.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Sna3i.Api.Enums;
 using Sna3i.Api.Models;
@@ -230,9 +232,180 @@ public static class DemoSeeder
         Console.WriteLine($"[DemoSeeder] Terminé : {count} comptes créés en {sw.Elapsed.TotalSeconds:0.0}s " +
                           $"(mot de passe commun : {DemoPassword}).");
 
-        // Les notes tirées ci-dessus ne sont que des cibles : on crée les avis correspondants.
+        // Les notes et compteurs tirés ci-dessus ne sont que des cibles : on crée les avis,
+        // réactions et commentaires correspondants.
         await BackfillReviewsAsync(db);
+        await BackfillPostActivityAsync(db);
     }
+
+    // Commentaires de visiteurs sur les publications, et réponses de l'auteur.
+    private static readonly string[] CommentTexts =
+    {
+        "Super travail ! 👏",
+        "Très beau résultat, bravo.",
+        "C'est très propre, félicitations.",
+        "Magnifique finition !",
+        "Du beau travail, comme toujours.",
+        "Très pro 👍",
+        "J'adore le résultat !",
+        "Bravo, ça change tout !",
+        "Combien pour un travail similaire ?",
+        "Je vous envoie un message pour un devis.",
+        "Vous êtes disponible la semaine prochaine ?",
+        "Vous intervenez aussi le week-end ?",
+        "Quels matériaux avez-vous utilisés ?",
+        "Merci pour le travail réalisé chez nous, je recommande."
+    };
+
+    private static readonly string[] AuthorReplies =
+    {
+        "Merci beaucoup ! 🙏",
+        "Merci ! N'hésitez pas à m'envoyer un message pour un devis.",
+        "Avec plaisir, contactez-moi en message privé.",
+        "Merci pour votre confiance !"
+    };
+
+    /// <summary>
+    /// Même principe que les avis, pour les publications : crée les réactions et commentaires
+    /// annoncés par les compteurs (comptes démo tirés au hasard, jamais l'auteur pour une réaction),
+    /// puis recalcule les compteurs à partir des lignes réelles. Sans effet s'il n'y a plus d'écart.
+    /// Plus d'un million de lignes : insertion en masse (SqlBulkCopy) plutôt que par EF.
+    /// </summary>
+    public static async Task BackfillPostActivityAsync(AppDbContext db)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
+
+        var posts = await db.Posts
+            .Select(p => new
+            {
+                p.Id, p.AuthorId, p.CreatedAt, p.LikesCount, p.CommentsCount,
+                Likes = p.Likes.Count(),
+                Comments = p.Comments.Count()
+            })
+            .Where(p => p.LikesCount > p.Likes || p.CommentsCount > p.Comments)
+            .ToListAsync();
+
+        var userIds = await db.Users
+            .Where(u => u.Email!.EndsWith("@" + DemoDomain))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        if (posts.Count > 0 && userIds.Count > 1)
+        {
+            // Une seule réaction par utilisateur et par publication (clé PostId + UserId).
+            var existingLikers = (await db.PostLikes.Select(l => new { l.PostId, l.UserId }).ToListAsync())
+                .ToLookup(l => l.PostId, l => l.UserId);
+
+            var likes = new DataTable();
+            likes.Columns.Add("PostId", typeof(Guid));
+            likes.Columns.Add("UserId", typeof(Guid));
+            likes.Columns.Add("CreatedAt", typeof(DateTime));
+            likes.Columns.Add("Reaction", typeof(int));
+            var comments = new DataTable();
+            comments.Columns.Add("Id", typeof(Guid));
+            comments.Columns.Add("PostId", typeof(Guid));
+            comments.Columns.Add("UserId", typeof(Guid));
+            comments.Columns.Add("Body", typeof(string));
+            comments.Columns.Add("CreatedAt", typeof(DateTime));
+
+            var rng = new Random(2028);
+            var now = DateTime.UtcNow;
+            long likeRows = 0, commentRows = 0;
+
+            await db.Database.OpenConnectionAsync();
+            try
+            {
+                var conn = (SqlConnection)db.Database.GetDbConnection();
+                foreach (var p in posts)
+                {
+                    // Date aléatoire entre la publication (+1 min) et maintenant.
+                    var span = Math.Max(0, (now - p.CreatedAt).TotalSeconds - 60);
+                    DateTime After() => p.CreatedAt.AddSeconds(60 + rng.NextDouble() * span);
+
+                    var missingLikes = Math.Min(p.LikesCount - p.Likes, userIds.Count - 1 - p.Likes);
+                    if (missingLikes > 0)
+                    {
+                        var used = new HashSet<Guid>(existingLikers[p.Id]) { p.AuthorId };
+                        for (var tries = missingLikes * 20; missingLikes > 0 && tries > 0; tries--)
+                        {
+                            var userId = userIds[rng.Next(userIds.Count)];
+                            if (!used.Add(userId)) continue;
+                            likes.Rows.Add(p.Id, userId, After(), (int)RandomReaction(rng));
+                            missingLikes--;
+                        }
+                    }
+
+                    var missingComments = p.CommentsCount - p.Comments;
+                    if (missingComments > 0)
+                    {
+                        // Dates triées : l'auteur ne répond jamais avant le premier commentaire.
+                        var dates = Enumerable.Range(0, missingComments).Select(_ => After()).Order().ToList();
+                        for (var k = 0; k < dates.Count; k++)
+                        {
+                            var isReply = k > 0 && rng.NextDouble() < 0.12;
+                            Guid userId;
+                            do userId = userIds[rng.Next(userIds.Count)]; while (!isReply && userId == p.AuthorId);
+                            comments.Rows.Add(Guid.NewGuid(), p.Id,
+                                isReply ? p.AuthorId : userId,
+                                isReply ? AuthorReplies[rng.Next(AuthorReplies.Length)] : CommentTexts[rng.Next(CommentTexts.Length)],
+                                dates[k]);
+                        }
+                    }
+
+                    if (likes.Rows.Count >= 100_000)
+                    {
+                        likeRows += await BulkInsertAsync(conn, "PostLikes", likes);
+                        Console.WriteLine($"[DemoSeeder] {likeRows} réactions, {commentRows} commentaires… ({sw.Elapsed.TotalSeconds:0.0}s)");
+                    }
+                    if (comments.Rows.Count >= 50_000) commentRows += await BulkInsertAsync(conn, "PostComments", comments);
+                }
+                if (likes.Rows.Count > 0) likeRows += await BulkInsertAsync(conn, "PostLikes", likes);
+                if (comments.Rows.Count > 0) commentRows += await BulkInsertAsync(conn, "PostComments", comments);
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+            Console.WriteLine($"[DemoSeeder] {likeRows} réactions et {commentRows} commentaires créés sur {posts.Count} publications.");
+        }
+
+        var updated = await db.Database.ExecuteSqlRawAsync("""
+            UPDATE p
+            SET LikesCount = (SELECT COUNT(*) FROM PostLikes l WHERE l.PostId = p.Id),
+                CommentsCount = (SELECT COUNT(*) FROM PostComments c WHERE c.PostId = p.Id),
+                SharesCount = (SELECT COUNT(*) FROM Posts s WHERE s.SharedPostId = p.Id)
+            FROM Posts p
+            """);
+        Console.WriteLine($"[DemoSeeder] Compteurs recalculés sur {updated} publications ({sw.Elapsed.TotalSeconds:0.0}s).");
+    }
+
+    private static async Task<int> BulkInsertAsync(SqlConnection conn, string table, DataTable rows)
+    {
+        // CheckConstraints : les clés étrangères restent vérifiées (et donc « approuvées » par SQL Server).
+        using var bulk = new SqlBulkCopy(conn, SqlBulkCopyOptions.CheckConstraints, null)
+        {
+            DestinationTableName = table,
+            BatchSize = 20_000,
+            BulkCopyTimeout = 0
+        };
+        foreach (DataColumn c in rows.Columns) bulk.ColumnMappings.Add(c.ColumnName, c.ColumnName);
+        await bulk.WriteToServerAsync(rows);
+        var n = rows.Rows.Count;
+        rows.Clear();
+        return n;
+    }
+
+    /// <summary>Réaction tirée au hasard, « J'aime » largement en tête.</summary>
+    private static ReactionType RandomReaction(Random rng) => rng.Next(100) switch
+    {
+        < 62 => ReactionType.Like,
+        < 82 => ReactionType.Love,
+        < 92 => ReactionType.Bravo,
+        < 97 => ReactionType.Wow,
+        < 99 => ReactionType.Haha,
+        _ => ReactionType.Sad
+    };
 
     // Commentaires d'avis par note (index 0 = 1★ … 4 = 5★), formulés sans genre.
     private static readonly string[][] ReviewComments =
@@ -278,7 +451,7 @@ public static class DemoSeeder
     /// d'avis annoncé dépasse les avis réellement visibles, crée les avis manquants (clients de
     /// démo tirés au hasard, notes autour de la moyenne annoncée), puis recalcule note et nombre
     /// d'avis à partir des avis réels. Sans effet s'il n'y a plus d'écart.
-    /// Lancé à la fin de <see cref="SeedAsync"/>, ou seul : dotnet run -- seedreviews.
+    /// Lancé à la fin de <see cref="SeedAsync"/>, ou seul : dotnet run -- seedactivity.
     /// </summary>
     public static async Task BackfillReviewsAsync(AppDbContext db)
     {

@@ -3,12 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Sna3i.Api.Data;
-using Sna3i.Api.Dtos;
-using Sna3i.Api.Enums;
-using Sna3i.Api.Models;
-using Sna3i.Api.Services;
-using Sna3i.Api.Services.Push;
 
 namespace Sna3i.Api.Hubs;
 
@@ -93,7 +87,7 @@ public class ChatHub : Hub
                 .Select(c => c.ClientId == user ? c.ArtisanId : c.ClientId)
             .Union(db.Follows.Where(f => f.ArtisanId == user).Select(f => f.FollowerId))
             .Union(db.Follows.Where(f => f.FollowerId == user).Select(f => f.ArtisanId))
-            .Except(Services.SocialRules.BlockedWith(db, user))
+            .Except(SocialRules.BlockedWith(db, user))
             .ToListAsync();
         if (related.Count == 0) return;
         await clients.Groups(related.Select(id => id.ToString()).ToList())

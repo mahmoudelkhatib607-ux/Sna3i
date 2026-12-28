@@ -1,0 +1,97 @@
+# Architecture du backend Sna3i
+
+Clean Architecture en 4 projets, domaine modélisé en DDD, cas d'utilisation en CQRS (fait maison, sans librairie).
+Les dépendances vont toujours vers l'intérieur :
+
+```
+Sna3i.Api ──► Sna3i.Infrastructure ──► Sna3i.Application ──► Sna3i.Domain
+    └──────────────────────────────────────►┘
+```
+
+| Projet | Contient | Ne dépend pas de |
+| --- | --- | --- |
+| **Sna3i.Domain** | Entités, agrégats, objets-valeurs, événements du domaine, erreurs métier. Un dossier par contexte métier (Quotes, Messaging, Social…). | EF Core, ASP.NET, SignalR |
+| **Sna3i.Application** | Commandes et requêtes (CQRS), leurs handlers d'écriture, validateurs, réactions aux événements, ports (interfaces) : dépôts, notifications, temps réel. DTO de l'API (`Contracts`). | EF Core, ASP.NET, SignalR |
+| **Sna3i.Infrastructure** | EF Core (`AppDbContext`, configurations, migrations), dépôts, handlers de lecture, Identity/JWT, push, e-mail, SMS, fichiers, tâches de fond. | Api |
+| **Sna3i.Api** | Contrôleurs minces, hubs SignalR, adaptateurs temps réel, `Program.cs` (composition). | — |
+
+Seule exception assumée : `ApplicationUser` hérite d'`IdentityUser<Guid>` (paquet `Microsoft.Extensions.Identity.Stores`
+dans le domaine), pour garder les navigations et le schéma existants.
+
+## Domaine
+
+- `Entity<TId>` : égalité par identifiant. `AggregateRoot<TId>` : enregistre des événements (`Raise`), publiés par l'unité de travail.
+- Les agrégats refactorisés (ex. `Quote`) ont des setters privés, une fabrique (`Quote.Create`) et des méthodes métier
+  (`Accept`, `Reject`, `AdvanceTo`) qui vérifient les règles et lèvent un événement (`QuoteAccepted`…).
+- Une règle métier non respectée renvoie un `Result` porteur d'une `Error` (pas d'exception). `DomainException` est réservée
+  aux appels incorrects (erreur de programmation) ; l'Api la traduit en 400.
+- Objets-valeurs : `record` immuables créés par une fabrique qui valide (`VatRate.Create`, `QuoteReference.Next`).
+- `Error.Message` est en français : c'est la clé de traduction côté Angular, renvoyée telle quelle au client.
+
+## Application : CQRS
+
+- `ICommand<T>` / `ICommand` (modifie l'état) et `IQuery<T>` (lecture) ; chaque handler renvoie `Result<T>`.
+- `IDispatcher.Send` exécute le handler à travers le pipeline, dans cet ordre :
+  1. `LoggingBehavior` : durée, motif des refus ;
+  2. `ValidationBehavior` : `IValidator<T>`, contrôles d'entrée sans accès à la base ;
+  3. `UnitOfWorkBehavior` (commandes seulement) : si le handler réussit, `IUnitOfWork.SaveChangesAsync`.
+- Un handler de commande charge l'agrégat par son dépôt, appelle la méthode métier, et c'est tout : **il n'appelle pas SaveChanges**.
+- Les handlers de **lecture** vivent dans l'infrastructure (`Persistence/Queries/<Contexte>`) : projections EF directes vers les DTO.
+- L'identité de l'utilisateur est un paramètre explicite des commandes et requêtes (`ArtisanId`, `UserId`…) : les cas
+  d'utilisation marchent aussi depuis un hub ou une tâche de fond.
+- Pour l'heure courante, injecter `TimeProvider` (jamais `DateTime.UtcNow` dans un handler ; le domaine reçoit `nowUtc` en paramètre).
+
+## Événements du domaine
+
+`UnitOfWork.SaveChangesAsync` :
+1. relève les événements des agrégats suivis et appelle les `IDomainEventHandler<E>`, **dans la même transaction**
+   (ex. devis accepté → demande de travaux attribuée) ;
+2. enregistre tout en un seul `SaveChanges` ;
+3. appelle les `IPostCommitHandler<E>` : temps réel, notifications, push. Leurs erreurs sont journalisées sans annuler l'opération.
+
+## Api
+
+- Les contrôleurs héritent d'`ApiControllerBase` : `Send(...)` (200 + valeur) ou `SendNoContent(...)` (204).
+- Traduction des erreurs, au format attendu par le front :
+
+  | `ErrorType` | Réponse |
+  | --- | --- |
+  | `Validation` | 400, message en texte brut |
+  | `NotFound` | 404 (ProblemDetails si pas de message) |
+  | `Forbidden` | 403 vide (`Forbid()`), ou 403 + texte si message |
+  | `Conflict` | 409 + texte |
+  | `Unauthorized` | 401 |
+
+- Les routes ne changent pas (pas de préfixe `/api`) : le contrat HTTP est vérifié par `tests/api-contract`.
+
+## Enregistrement automatique
+
+Aucun handler ni dépôt n'est déclaré à la main :
+- `AddApplication()` et `AddInfrastructure()` analysent leur assembly et enregistrent chaque handler de commande, requête,
+  événement et chaque validateur ;
+- toute classe de l'infrastructure qui implémente une interface non générique de `Sna3i.Application` (dépôt, service de lecture)
+  est enregistrée pour la requête HTTP, sauf si l'interface l'est déjà. Un adaptateur qui doit être un singleton se déclare
+  explicitement dans `DependencyInjection.cs`.
+
+## Persistance
+
+- Un fichier de configuration EF par contexte métier dans `Persistence/Configurations` (`IEntityTypeConfiguration<T>`),
+  appliqués par `ApplyConfigurationsFromAssembly`.
+- Toute modification du modèle se vérifie par une migration : une refactorisation ne doit produire qu'une migration **vide**.
+
+## Ajouter un cas d'utilisation (exemple : devis)
+
+1. **Domaine** : la règle dans l'agrégat (`Quote.Accept`), l'erreur dans `QuoteErrors`, l'événement dans `QuoteEvents`.
+2. **Application** : `RespondToQuoteCommand` et son handler dans `Quotes/Commands` ; les effets de bord dans
+   `Quotes/EventHandlers` (`IPostCommitHandler`).
+3. **Infrastructure** : la méthode du dépôt si besoin ; pour une lecture, le handler dans `Persistence/Queries/Quotes`.
+4. **Api** : une action d'une ligne dans le contrôleur (`SendNoContent(new RespondToQuoteCommand(...))`).
+5. **Tests** : règles métier dans `tests/Sna3i.Domain.Tests` ; contrat HTTP avec `tests/api-contract`.
+
+## Vérifications
+
+```powershell
+dotnet build backend/Sna3i.sln
+dotnet test backend/tests/Sna3i.Domain.Tests
+node tests/api-contract/contract.mjs <dll> out/nouveau.json ; node tests/api-contract/compare.mjs out/reference.json out/nouveau.json
+```

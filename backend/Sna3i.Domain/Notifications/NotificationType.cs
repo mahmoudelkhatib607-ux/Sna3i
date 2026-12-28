@@ -1,0 +1,15 @@
+namespace Sna3i.Domain.Notifications;
+
+/// <summary>Déclencheurs de notification (cf. CDC §4.9).</summary>
+public enum NotificationType
+{
+    Message = 0,
+    Quote = 1,
+    Review = 2,
+    Follow = 3,
+    Verification = 4,
+    Mention = 5,      // @mention dans une publication ou un commentaire
+    JobRequest = 6,   // demande de travaux
+    Appointment = 7,  // rendez-vous
+    Social = 8        // réaction, commentaire ou partage sur une publication
+}

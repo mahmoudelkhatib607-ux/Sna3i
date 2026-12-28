@@ -3,11 +3,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Sna3i.Api.Data;
-using Sna3i.Api.Hubs;
-using Sna3i.Api.Models;
-using Sna3i.Api.Services;
-using Sna3i.Api.Services.Push;
 
 namespace Sna3i.Api.Controllers;
 

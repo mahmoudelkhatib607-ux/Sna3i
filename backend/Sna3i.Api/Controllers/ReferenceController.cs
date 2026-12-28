@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Sna3i.Api.Data;
-using Sna3i.Api.Dtos;
 
 namespace Sna3i.Api.Controllers;
 

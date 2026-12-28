@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Sna3i.Api.Services;
 
 namespace Sna3i.Api.Controllers;
 

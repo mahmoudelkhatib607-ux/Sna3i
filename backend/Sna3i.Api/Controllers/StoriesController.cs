@@ -1,10 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Sna3i.Api.Data;
-using Sna3i.Api.Dtos;
-using Sna3i.Api.Models;
-using Sna3i.Api.Services;
 
 namespace Sna3i.Api.Controllers;
 

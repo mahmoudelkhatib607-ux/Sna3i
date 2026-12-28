@@ -1,0 +1,731 @@
+// Scénario déterministe du test de contrat : appelle les 95 endpoints HTTP de l'API Sna3i
+// (cas nominaux et cas d'erreur) et enregistre chaque réponse normalisée.
+//
+//   node run.mjs <apiUrl> <fichier de sortie> [dossier de la DLL lancée]
+//
+// Le dossier de la DLL sert à lire les SMS (App_Data/sms) et e-mails (App_Data/mails) simulés.
+// Prévu pour tourner sur une base Sna3i_Contract restaurée à neuf (voir contract.mjs).
+import crypto from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+import { httpRequest, multipart } from './http.mjs';
+import { createNormalizer } from './normalize.mjs';
+
+// ---------------------------------------------------------------------------------------------
+// Les 95 endpoints du contrat (méthode + route) : la couverture est vérifiée en fin d'exécution.
+// ---------------------------------------------------------------------------------------------
+export const ENDPOINTS = `
+GET /appointments
+GET /artisans/{id}/availability
+GET /artisans/{id}/slots
+GET /cities
+GET /push/public-key
+GET /trades
+GET /admin/artisans/pending
+GET /admin/reports
+GET /admin/reviews/reported
+GET /admin/stats
+GET /admin/verifications
+GET /artisans
+GET /artisans/following
+GET /artisans/me/dashboard
+GET /artisans/suggestions
+GET /artisans/{id}
+GET /conversations
+GET /quotes/{quoteId}
+GET /conversations/{id}/messages
+GET /conversations/{id}/quotes
+GET /job-requests/mine
+GET /job-requests/open
+GET /job-requests/{id}
+GET /notifications
+GET /notifications/unread-count
+GET /posts
+GET /posts/saved
+GET /posts/{id}
+GET /posts/{id}/comments
+GET /stories
+GET /users/blocked
+GET /users/presence
+GET /users/search
+GET /verification/documents/{id}/file
+GET /verification/me
+POST /appointments
+POST /appointments/{id}/cancel
+POST /appointments/{id}/confirm
+POST /appointments/{id}/decline
+PUT /artisans/me/availability
+POST /artisans/{id}/reviews
+POST /calls/decline
+DELETE /push/subscriptions
+POST /push/subscriptions
+POST /reviews/{id}/report
+POST /admin/artisans/{id}/reject
+POST /admin/artisans/{id}/verify
+POST /admin/reports/{id}/resolve
+POST /admin/reviews/{id}/hide
+POST /admin/users/{id}/suspend
+POST /artisans/me/avatar
+POST /artisans/me/before-after
+DELETE /artisans/me/before-after/{itemId}
+DELETE /artisans/{artisanId}/follow
+POST /artisans/{artisanId}/follow
+PUT /artisans/{id}
+POST /auth/forgot-password
+POST /auth/login
+POST /auth/register
+POST /auth/reset-password
+POST /conversations
+PUT /quotes/{quoteId}
+PUT /quotes/{quoteId}/progress
+POST /conversations/{id}/messages
+POST /conversations/{id}/quotes
+POST /job-requests
+POST /job-requests/{id}/close
+POST /job-requests/{id}/reopen
+POST /job-requests/{id}/respond
+POST /media/upload
+POST /notifications/read-all
+POST /notifications/{id}/read
+POST /posts
+DELETE /posts/{id}
+POST /posts/{id}/comments
+DELETE /posts/{id}/hide
+POST /posts/{id}/hide
+POST /posts/{id}/like
+POST /posts/{id}/photos
+DELETE /posts/{id}/react
+POST /posts/{id}/react
+DELETE /posts/{id}/save
+POST /posts/{id}/save
+POST /posts/{id}/share
+DELETE /posts/{postId}/comments/{commentId}
+POST /reports
+POST /stories
+POST /stories/upload
+PUT /users/me/language
+DELETE /users/{id}/block
+POST /users/{id}/block
+POST /verification/documents
+DELETE /verification/documents/{id}
+POST /verification/phone/send
+POST /verification/phone/verify
+`.trim().split('\n').map(l => l.trim());
+
+const GUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
+const endpointKey = (method, path) =>
+  `${method} ${path.split('?')[0].replace(GUID_RE, '{}').replace(/\/+$/, '').toLowerCase()}`;
+const ENDPOINT_KEYS = new Map(ENDPOINTS.map(e => {
+  const [m, p] = e.split(' ');
+  return [endpointKey(m, p.replace(/\{[^}]+\}/g, '00000000-0000-0000-0000-000000000000')), e];
+}));
+
+// ---------------------------------------------------------------------------------------------
+// Données de test (inventées) et fichiers générés en mémoire (octets identiques à chaque fois).
+// ---------------------------------------------------------------------------------------------
+const DEMO_PASSWORD = 'Test#2026';
+const ADMIN = { email: 'admin@sna3i.tn', password: 'Admin#2026' };
+const NEW_PASSWORD = 'Contrat#2026';
+const DOMAIN = 'contrat.sna3i.test';
+const ABSENT = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'; // GUID qui n'existe nulle part
+const PHONE = '29 000 101';                              // numéro inventé (format tunisien valide)
+
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = buf => { let c = 0xffffffff; for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([len, body, crc]);
+}
+/** Petite image PNG unie (deflate niveau 0 : octets stables quelle que soit la version de zlib). */
+function png(w, h, [r, g, b]) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const row = w * 3 + 1, raw = Buffer.alloc(row * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set([r, g, b], y * row + 1 + x * 3);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr), pngChunk('IDAT', zlib.deflateSync(raw, { level: 0 })), pngChunk('IEND', Buffer.alloc(0))]);
+}
+const PNG_BLUE = png(4, 4, [24, 119, 242]);
+const PNG_GREEN = png(4, 4, [66, 183, 42]);
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n', 'latin1');
+const FAKE_PDF = Buffer.from('<html>pas un pdf</html>', 'utf8');
+const file = (name, filename, type, data) => ({ name, filename, type, data });
+
+// ---------------------------------------------------------------------------------------------
+// Enregistreur : chaque appel est conservé brut, puis normalisé en fin d'exécution.
+// ---------------------------------------------------------------------------------------------
+function createRecorder(api) {
+  const steps = [];
+  const unexpected = [];
+  const covered = new Set();
+  const unknown = new Set();
+
+  async function call(label, method, path, { as = null, json, form, expect } = {}) {
+    const headers = {};
+    let body = null;
+    if (as) headers.Authorization = 'Bearer ' + as;
+    if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = Buffer.from(JSON.stringify(json), 'utf8'); }
+    if (form) { const m = multipart(form); headers['Content-Type'] = m.contentType; body = m.body; }
+
+    const res = await httpRequest(api, method, path, { headers, body });
+    const contentType = (res.headers['content-type'] || '').toLowerCase().replace(/\s+/g, '');
+    let kind = 'empty', parsed = null;
+    if (res.body.length) {
+      if (contentType.includes('json')) { kind = 'json'; parsed = JSON.parse(res.body.toString('utf8')); }
+      else if (contentType.startsWith('text/')) { kind = 'text'; parsed = res.body.toString('utf8'); }
+      else { kind = 'binary'; parsed = { size: res.body.length, sha256: crypto.createHash('sha256').update(res.body).digest('hex') }; }
+    }
+    steps.push({ n: steps.length + 1, step: label, method, path, status: res.status, contentType, kind, body: parsed });
+
+    const key = ENDPOINT_KEYS.get(endpointKey(method, path));
+    if (key) covered.add(key); else unknown.add(`${method} ${path}`);
+    const expected = expect === undefined ? null : [].concat(expect);
+    if (expected && !expected.includes(res.status)) {
+      unexpected.push({ n: steps.length, step: label, method, path, expected: expected.join('|'), status: res.status });
+      console.warn(`  ! étape ${steps.length} « ${label} » : statut ${res.status} (attendu ${expected.join('|')})`
+        + (kind === 'text' || kind === 'json' ? ' — ' + JSON.stringify(parsed).slice(0, 300) : ''));
+    }
+    return { status: res.status, body: parsed, kind };
+  }
+  return { call, steps, unexpected, covered, unknown };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lecture des SMS / e-mails simulés écrits par l'API lancée.
+// ---------------------------------------------------------------------------------------------
+const listFiles = dir => (existsSync(dir) ? readdirSync(dir) : []);
+function newFiles(dir, before) {
+  const known = new Set(before);
+  return listFiles(dir).filter(f => !known.has(f)).sort();
+}
+function decodeEml(raw) {
+  const sep = raw.search(/\r?\n\r?\n/);
+  const head = raw.slice(0, sep), body = raw.slice(sep).trim();
+  const enc = (/^Content-Transfer-Encoding:\s*(\S+)/im.exec(head)?.[1] || '').toLowerCase();
+  if (enc === 'base64') return Buffer.from(body.replace(/\s+/g, ''), 'base64').toString('utf8');
+  if (enc === 'quoted-printable') {
+    const bytes = body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    return Buffer.from(bytes, 'latin1').toString('utf8');
+  }
+  return body;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scénario
+// ---------------------------------------------------------------------------------------------
+export async function runScenario({ api, out, apiDir, windowStart = Date.now() - 1000, log = console.log }) {
+  const t0 = Date.now();
+  const { call, steps, unexpected, covered, unknown } = createRecorder(api);
+  const smsDir = join(apiDir, 'App_Data', 'sms');
+  const mailDir = join(apiDir, 'App_Data', 'mails');
+  const tok = {}, id = {};
+
+  async function login(label, key, email, password, expect = 200) {
+    const r = await call(label, 'POST', '/auth/login', { json: { email, password }, expect });
+    if (r.status === 200) { tok[key] = r.body.token; id[key] = r.body.userId; }
+    return r;
+  }
+  const idOf = (r, field = 'id') => (r && r.kind === 'json' && r.body && r.body[field]) || ABSENT;
+
+  // ===== 1. Référentiels publics et connexion =====
+  log('[run] référentiels, connexion, inscription');
+  await call('Métiers', 'GET', '/trades', { expect: 200 });
+  await call('Villes', 'GET', '/cities', { expect: 200 });
+  await call('Clé publique push', 'GET', '/push/public-key', { expect: 200 });
+  await call('Connexion : mauvais mot de passe', 'POST', '/auth/login', { json: { email: 'client6001@demo.sna3i.tn', password: 'Mauvais#1' }, expect: 401 });
+  await call('Connexion : e-mail inconnu', 'POST', '/auth/login', { json: { email: `inconnu@${DOMAIN}`, password: DEMO_PASSWORD }, expect: 401 });
+  await call('Connexion : mot de passe absent (validation)', 'POST', '/auth/login', { json: { email: 'client6001@demo.sna3i.tn' }, expect: 400 });
+  await login('Connexion client démo (Khaled Haddad)', 'K', 'client6001@demo.sna3i.tn', DEMO_PASSWORD);
+  await login('Connexion artisan démo (Rania Mejri)', 'R', 'artisan2@demo.sna3i.tn', DEMO_PASSWORD);
+  await login('Connexion artisan démo 5', 'H', 'artisan5@demo.sna3i.tn', DEMO_PASSWORD);
+  await login('Connexion admin', 'AD', ADMIN.email, ADMIN.password);
+
+  // ===== 2. Inscriptions =====
+  const reg = (email, fullName, roles, extra = {}) => ({ email, password: NEW_PASSWORD, fullName, roles, cityId: 1, ...extra });
+  await call('Inscription : aucun rôle (validation)', 'POST', '/auth/register', { json: reg(`vide@${DOMAIN}`, 'Sans Rôle', []), expect: 400 });
+  await call('Inscription : rôle Admin refusé', 'POST', '/auth/register', { json: reg(`admin@${DOMAIN}`, 'Faux Admin', ['Admin']), expect: 400 });
+  await call('Inscription : mot de passe trop faible', 'POST', '/auth/register', { json: { ...reg(`faible@${DOMAIN}`, 'Mot Faible', ['Client']), password: 'abcdef' }, expect: 400 });
+  await call('Inscription : e-mail invalide', 'POST', '/auth/register', { json: reg('pas-un-email', 'E-mail Invalide', ['Client']), expect: 400 });
+  let r = await call('Inscription nouveau client', 'POST', '/auth/register', { json: reg(`client@${DOMAIN}`, 'Client Contrat', ['Client']), expect: 200 });
+  tok.C = r.body?.token; id.C = r.body?.userId ?? ABSENT;
+  await call('Inscription : e-mail déjà utilisé', 'POST', '/auth/register', { json: reg(`client@${DOMAIN}`, 'Client Contrat', ['Client']), expect: 409 });
+  r = await call('Inscription nouvel artisan (plombier)', 'POST', '/auth/register', { json: reg(`artisan@${DOMAIN}`, 'Artisan Contrat', ['Artisan'], { tradeIds: [5] }), expect: 200 });
+  tok.A = r.body?.token; id.A = r.body?.userId ?? ABSENT;
+  r = await call('Inscription compte à suspendre (1)', 'POST', '/auth/register', { json: reg(`suspendu1@${DOMAIN}`, 'Suspendu Premier', ['Client']), expect: 200 });
+  tok.S1 = r.body?.token; id.S1 = r.body?.userId ?? ABSENT;
+  r = await call('Inscription compte à suspendre (2)', 'POST', '/auth/register', { json: reg(`suspendu2@${DOMAIN}`, 'Suspendu Second', ['Client']), expect: 200 });
+  tok.S2 = r.body?.token; id.S2 = r.body?.userId ?? ABSENT;
+  await login('Connexion nouveau client', 'C', `client@${DOMAIN}`, NEW_PASSWORD);
+
+  // ===== 3. Accès refusés =====
+  await call('Notifications sans jeton', 'GET', '/notifications', { expect: 401 });
+  await call('Conversations sans jeton', 'GET', '/conversations', { expect: 401 });
+  await call('Stats admin par un client', 'GET', '/admin/stats', { as: tok.C, expect: 403 });
+  await call('Stats admin sans jeton', 'GET', '/admin/stats', { expect: 401 });
+  await call('Upload sans jeton', 'POST', '/media/upload', { form: [file('files', 'a.png', 'image/png', PNG_BLUE)], expect: 401 });
+
+  // ===== 4. Langue =====
+  await call('Langue non prise en charge', 'PUT', '/users/me/language', { as: tok.C, json: { language: 'en' }, expect: 400 });
+  await call('Langue du client : derja', 'PUT', '/users/me/language', { as: tok.C, json: { language: 'aeb' }, expect: 204 });
+  await call('Langue sans jeton', 'PUT', '/users/me/language', { json: { language: 'fr' }, expect: 401 });
+
+  // ===== 5. Téléversements =====
+  log('[run] médias, profil artisan, recherche');
+  await call('Upload sans fichier', 'POST', '/media/upload', { as: tok.A, form: [{ name: 'note', value: 'rien' }], expect: 400 });
+  await call('Upload type non autorisé', 'POST', '/media/upload', { as: tok.A, form: [file('files', 'notes.txt', 'text/plain', Buffer.from('bonjour'))], expect: 400 });
+  r = await call('Upload de deux photos', 'POST', '/media/upload', { as: tok.A, form: [file('files', 'avant.png', 'image/png', PNG_BLUE), file('files', 'apres.png', 'image/png', PNG_GREEN)], expect: 200 });
+  const [U1, U2] = r.body?.urls ?? ['https://localhost/uploads/x.png', 'https://localhost/uploads/y.png'];
+  await call('Upload de 11 fichiers (max 10)', 'POST', '/media/upload', { as: tok.A, form: Array.from({ length: 11 }, (_, i) => file('files', `p${i}.png`, 'image/png', PNG_BLUE)), expect: 400 });
+
+  // ===== 6. Profil artisan =====
+  await call('Profil du nouvel artisan (anonyme)', 'GET', `/artisans/${id.A}`, { expect: 200 });
+  await call('Mise à jour du profil artisan', 'PUT', `/artisans/${id.A}`, { as: tok.A, json: { bio: 'Plombier chauffagiste, dépannage rapide sur le Grand Tunis.', yearsExperience: 7, cityId: 1, availability: 0, tradeIds: [5, 7], acceptsUrgent: true }, expect: 204 });
+  await call("Mise à jour du profil d'un autre artisan", 'PUT', `/artisans/${id.R}`, { as: tok.A, json: { bio: 'x', yearsExperience: 1, availability: 0 }, expect: 403 });
+  await call('Mise à jour de profil par un client', 'PUT', `/artisans/${id.A}`, { as: tok.C, json: { bio: 'x', yearsExperience: 1, availability: 0 }, expect: 403 });
+  await call('Photo de profil', 'POST', '/artisans/me/avatar', { as: tok.A, form: [file('file', 'avatar.png', 'image/png', PNG_BLUE)], expect: 200 });
+  await call('Photo de profil sans fichier', 'POST', '/artisans/me/avatar', { as: tok.A, form: [{ name: 'autre', value: 'x' }], expect: 400 });
+  r = await call('Avant/après : ajout', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Salle de bain rénovée', description: 'Remplacement complet de la tuyauterie.', beforeUrl: U1, afterUrl: U2 }, expect: 200 });
+  await call('Avant/après : photo hors /uploads', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Cuisine', beforeUrl: 'https://exemple.test/x.png', afterUrl: U2 }, expect: 400 });
+  await call('Avant/après : par un client', 'POST', '/artisans/me/before-after', { as: tok.C, json: { title: 'Cuisine', beforeUrl: U1, afterUrl: U2 }, expect: 403 });
+  r = await call('Avant/après : second ajout', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Chauffe-eau', beforeUrl: U2, afterUrl: U1 }, expect: 200 });
+  const BA2 = idOf(r);
+  await call('Avant/après : suppression', 'DELETE', `/artisans/me/before-after/${BA2}`, { as: tok.A, expect: 204 });
+  await call('Avant/après : suppression déjà faite', 'DELETE', `/artisans/me/before-after/${BA2}`, { as: tok.A, expect: 404 });
+  await call('Profil du nouvel artisan (client)', 'GET', `/artisans/${id.A}`, { as: tok.C, expect: 200 });
+  await call('Profil artisan inexistant', 'GET', `/artisans/${ABSENT}`, { expect: 404 });
+  await call('Profil artisan démo (anonyme)', 'GET', `/artisans/${id.R}`, { expect: 200 });
+
+  // ===== 7. Recherche d'artisans =====
+  await call('Recherche : 5 premiers', 'GET', '/artisans?take=5', { expect: 200 });
+  await call('Recherche : plombiers à Tunis', 'GET', '/artisans?tradeId=5&cityId=1&take=5', { as: tok.C, expect: 200 });
+  await call('Recherche par nom', 'GET', '/artisans?q=Contrat', { expect: 200 });
+  await call('Recherche près de Tunis (3 km)', 'GET', '/artisans?lat=36.8065&lng=10.1815&radiusKm=3&take=5', { expect: 200 });
+  await call('Recherche mieux notés, urgence, dispo, pagination', 'GET', '/artisans?topRated=true&urgent=true&availability=0&skip=2&take=4', { expect: 200 });
+  await call('Tableau de bord du nouvel artisan (7 j)', 'GET', '/artisans/me/dashboard?days=7', { as: tok.A, expect: 200 });
+  await call('Tableau de bord par un client', 'GET', '/artisans/me/dashboard', { as: tok.C, expect: 403 });
+  await call('Tableau de bord artisan démo (30 j)', 'GET', '/artisans/me/dashboard?days=30', { as: tok.R, expect: 200 });
+
+  // ===== 8. Disponibilités, créneaux, rendez-vous =====
+  log('[run] agenda');
+  await call('Horaires par défaut', 'GET', `/artisans/${id.A}/availability`, { expect: 200 });
+  await call('Horaires : artisan inexistant', 'GET', `/artisans/${ABSENT}/availability`, { expect: 404 });
+  await call('Horaires définis par un client', 'PUT', '/artisans/me/availability', { as: tok.C, json: [{ dayOfWeek: 1, startMinute: 480, endMinute: 720 }], expect: 403 });
+  await call('Horaires : plage de moins d’une heure', 'PUT', '/artisans/me/availability', { as: tok.A, json: [{ dayOfWeek: 1, startMinute: 600, endMinute: 630 }], expect: 400 });
+  await call('Horaires : plages qui se chevauchent', 'PUT', '/artisans/me/availability', { as: tok.A, json: [{ dayOfWeek: 1, startMinute: 480, endMinute: 720 }, { dayOfWeek: 1, startMinute: 600, endMinute: 900 }], expect: 400 });
+  await call('Horaires : trop de plages', 'PUT', '/artisans/me/availability', { as: tok.A, json: Array.from({ length: 29 }, (_, i) => ({ dayOfWeek: i % 7, startMinute: 60 * Math.floor(i / 7), endMinute: 60 * Math.floor(i / 7) + 60 })), expect: 400 });
+  // Une plage 02:00–03:00 (heure de Tunis) chaque jour : le créneau du jour est toujours passé
+  // (préavis de 2 h) et ceux des jours suivants toujours libres → résultat indépendant de l'heure
+  // et du jour de lancement (éviter seulement de lancer à cheval sur minuit).
+  await call('Horaires : une plage chaque jour', 'PUT', '/artisans/me/availability', { as: tok.A, json: Array.from({ length: 7 }, (_, d) => ({ dayOfWeek: d, startMinute: 120, endMinute: 180 })), expect: 204 });
+  await call('Horaires définis', 'GET', `/artisans/${id.A}/availability`, { expect: 200 });
+  r = await call('Créneaux libres sur 5 jours', 'GET', `/artisans/${id.A}/slots?days=5`, { expect: 200 });
+  const slot = i => r.body?.[i]?.slots?.[0]?.startAt ?? '2000-01-01T00:00:00Z';
+  const [D1, D2, D3, D4] = [slot(1), slot(2), slot(3), slot(4)];
+  await call('Créneaux : artisan inexistant', 'GET', `/artisans/${ABSENT}/slots`, { expect: 404 });
+  await call('Rendez-vous avec soi-même', 'POST', '/appointments', { as: tok.A, json: { artisanId: id.A, startAt: D1 }, expect: 400 });
+  await call('Rendez-vous : artisan inexistant', 'POST', '/appointments', { as: tok.C, json: { artisanId: ABSENT, startAt: D1 }, expect: 404 });
+  r = await call('Rendez-vous J+1', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D1, note: 'Fuite sous l’évier', address: '12 rue de Marseille, Tunis' }, expect: 200 });
+  const AP1 = idOf(r);
+  await call('Rendez-vous : créneau déjà pris', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D1 }, expect: 409 });
+  const AP2 = idOf(await call('Rendez-vous J+2', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D2 }, expect: 200 }));
+  const AP3 = idOf(await call('Rendez-vous J+3', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D3, note: 'Devis sur place' }, expect: 200 }));
+  await call('Rendez-vous : 4e demande en attente', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D4 }, expect: 400 });
+  await call('Créneaux après réservations', 'GET', `/artisans/${id.A}/slots?days=5`, { expect: 200 });
+  await call('Confirmation par le client (interdit)', 'POST', `/appointments/${AP3}/confirm`, { as: tok.C, expect: 400 });
+  await call('Confirmation par un tiers', 'POST', `/appointments/${AP3}/confirm`, { as: tok.H, expect: 403 });
+  await call('Confirmation : rendez-vous inexistant', 'POST', `/appointments/${ABSENT}/confirm`, { as: tok.A, expect: 404 });
+  await call('Confirmation par l’artisan', 'POST', `/appointments/${AP3}/confirm`, { as: tok.A, expect: 204 });
+  await call('Refus par l’artisan', 'POST', `/appointments/${AP2}/decline`, { as: tok.A, expect: 204 });
+  await call('Refus déjà traité', 'POST', `/appointments/${AP2}/decline`, { as: tok.A, expect: 400 });
+  await call('Annulation par le client', 'POST', `/appointments/${AP1}/cancel`, { as: tok.C, expect: 204 });
+  await call('Annulation déjà faite', 'POST', `/appointments/${AP1}/cancel`, { as: tok.C, expect: 400 });
+  await call('Mes rendez-vous à venir (client)', 'GET', '/appointments', { as: tok.C, expect: 200 });
+  await call('Mes rendez-vous passés (client)', 'GET', '/appointments?scope=past', { as: tok.C, expect: 200 });
+  await call('Mes rendez-vous (artisan)', 'GET', '/appointments', { as: tok.A, expect: 200 });
+  await call('Rendez-vous sans jeton', 'GET', '/appointments', { expect: 401 });
+
+  // ===== 9. Conversation et messages =====
+  log('[run] messagerie, demande de travaux, devis, avis');
+  await call('Conversation avec soi-même', 'POST', '/conversations', { as: tok.A, json: { artisanId: id.A }, expect: 400 });
+  await call('Conversation avec un non-artisan', 'POST', '/conversations', { as: tok.C, json: { artisanId: id.S1 }, expect: 404 });
+  r = await call('Conversation client → artisan', 'POST', '/conversations', { as: tok.C, json: { artisanId: id.A }, expect: 200 });
+  const CV = idOf(r);
+  await call('Conversation retrouvée', 'POST', '/conversations', { as: tok.C, json: { artisanId: id.A }, expect: 200 });
+  await call('Message vide', 'POST', `/conversations/${CV}/messages`, { as: tok.C, json: { body: '' }, expect: 400 });
+  await call('Message : fausse carte « demande »', 'POST', `/conversations/${CV}/messages`, { as: tok.C, json: { body: '', attachmentUrl: ABSENT, attachmentType: 'job' }, expect: 400 });
+  await call('Message : publication introuvable', 'POST', `/conversations/${CV}/messages`, { as: tok.C, json: { body: '', attachmentUrl: 'pas-un-id', attachmentType: 'post' }, expect: 400 });
+  r = await call('Message du client', 'POST', `/conversations/${CV}/messages`, { as: tok.C, json: { body: 'Bonjour, j’ai une fuite sous l’évier, pouvez-vous passer cette semaine ?' }, expect: 200 });
+  await call('Message par un tiers', 'POST', `/conversations/${CV}/messages`, { as: tok.S1, json: { body: 'Intrus' }, expect: 403 });
+  await call('Message : conversation inexistante', 'POST', `/conversations/${ABSENT}/messages`, { as: tok.C, json: { body: 'x' }, expect: 404 });
+  await call('Historique lu par l’artisan', 'GET', `/conversations/${CV}/messages`, { as: tok.A, expect: 200 });
+  const M2 = idOf(await call('Réponse de l’artisan', 'POST', `/conversations/${CV}/messages`, { as: tok.A, json: { body: 'Bonjour, oui je peux passer jeudi matin.' }, expect: 200 }));
+  await call('Photo envoyée par l’artisan', 'POST', `/conversations/${CV}/messages`, { as: tok.A, json: { body: '', attachmentUrl: U1 }, expect: 200 });
+  await call('Historique : 2 derniers', 'GET', `/conversations/${CV}/messages?take=2`, { as: tok.C, expect: 200 });
+  await call('Historique avant un message', 'GET', `/conversations/${CV}/messages?before=${M2}&take=10`, { as: tok.C, expect: 200 });
+  await call('Historique : message de référence inconnu', 'GET', `/conversations/${CV}/messages?before=${ABSENT}`, { as: tok.C, expect: 400 });
+  await call('Historique par un tiers', 'GET', `/conversations/${CV}/messages`, { as: tok.S1, expect: 403 });
+  await call('Historique : conversation inexistante', 'GET', `/conversations/${ABSENT}/messages`, { as: tok.C, expect: 404 });
+  await call('Mes conversations (client)', 'GET', '/conversations', { as: tok.C, expect: 200 });
+  await call('Mes conversations (artisan)', 'GET', '/conversations', { as: tok.A, expect: 200 });
+
+  // ===== 10. Demande de travaux =====
+  const job = { tradeId: 5, cityId: 1, title: 'Remplacement chauffe-eau', description: 'Chauffe-eau électrique de 80 L en panne, à remplacer rapidement.', budget: 850, isUrgent: true, preferredDate: '2027-03-15', photoUrls: [U1] };
+  await call('Demande : métier inconnu', 'POST', '/job-requests', { as: tok.C, json: { ...job, tradeId: 99 }, expect: 400 });
+  await call('Demande : ville inconnue', 'POST', '/job-requests', { as: tok.C, json: { ...job, cityId: 999 }, expect: 400 });
+  await call('Demande : photo externe', 'POST', '/job-requests', { as: tok.C, json: { ...job, photoUrls: ['https://exemple.test/x.jpg'] }, expect: 400 });
+  await call('Demande : titre trop court (validation)', 'POST', '/job-requests', { as: tok.C, json: { ...job, title: 'x' }, expect: 400 });
+  const J1 = idOf(await call('Demande de travaux', 'POST', '/job-requests', { as: tok.C, json: job, expect: 200 }));
+  await call('Demandes ouvertes (artisan)', 'GET', '/job-requests/open', { as: tok.A, expect: 200 });
+  await call('Demandes ouvertes filtrées', 'GET', '/job-requests/open?tradeId=5&cityId=1&urgent=true', { as: tok.A, expect: 200 });
+  await call('Demandes ouvertes par un client', 'GET', '/job-requests/open', { as: tok.C, expect: 403 });
+  await call('Détail de la demande (artisan)', 'GET', `/job-requests/${J1}`, { as: tok.A, expect: 200 });
+  await call('Détail de la demande (autre client)', 'GET', `/job-requests/${J1}`, { as: tok.S1, expect: 404 });
+  await call('Détail : demande inexistante', 'GET', `/job-requests/${ABSENT}`, { as: tok.C, expect: 404 });
+  await call('Réponse à une demande par un client', 'POST', `/job-requests/${J1}/respond`, { as: tok.C, json: { message: 'Je peux le faire' }, expect: 403 });
+  await call('Réponse trop courte (validation)', 'POST', `/job-requests/${J1}/respond`, { as: tok.A, json: { message: 'x' }, expect: 400 });
+  await call('Réponse de l’artisan à la demande', 'POST', `/job-requests/${J1}/respond`, { as: tok.A, json: { message: 'Bonjour, je peux remplacer votre chauffe-eau demain.' }, expect: 200 });
+  await call('Réponse déjà envoyée', 'POST', `/job-requests/${J1}/respond`, { as: tok.A, json: { message: 'Relance' }, expect: 200 });
+  await call('Réponse : demande inexistante', 'POST', `/job-requests/${ABSENT}/respond`, { as: tok.A, json: { message: 'Bonjour' }, expect: 404 });
+  await call('Mes demandes', 'GET', '/job-requests/mine', { as: tok.C, expect: 200 });
+  await call('Clôture par l’artisan (interdit)', 'POST', `/job-requests/${J1}/close`, { as: tok.A, expect: 403 });
+  await call('Clôture : demande inexistante', 'POST', `/job-requests/${ABSENT}/close`, { as: tok.C, expect: 404 });
+  await call('Clôture par le client', 'POST', `/job-requests/${J1}/close`, { as: tok.C, expect: 204 });
+  await call('Réponse à une demande clôturée', 'POST', `/job-requests/${J1}/respond`, { as: tok.R, json: { message: 'Bonjour' }, expect: 400 });
+  await call('Réouverture par l’artisan (interdit)', 'POST', `/job-requests/${J1}/reopen`, { as: tok.A, expect: 403 });
+  await call('Réouverture : demande inexistante', 'POST', `/job-requests/${ABSENT}/reopen`, { as: tok.C, expect: 404 });
+  await call('Réouverture par le client', 'POST', `/job-requests/${J1}/reopen`, { as: tok.C, expect: 204 });
+  await call('Demande rouverte', 'GET', `/job-requests/${J1}`, { as: tok.C, expect: 200 });
+
+  // ===== 11. Devis =====
+  const quote = {
+    title: 'Remplacement chauffe-eau 80 L', vatRate: 19, validDays: 30, depositPercent: 30, notes: 'Pièces garanties 2 ans.',
+    lines: [{ label: 'Chauffe-eau 80 L', amount: 0, quantity: 1, unit: 'u', unitPrice: 520 }, { label: "Main d'œuvre", amount: 0, quantity: 3, unit: 'h', unitPrice: 35 }]
+  };
+  await call('Devis créé par un client', 'POST', `/conversations/${CV}/quotes`, { as: tok.C, json: quote, expect: 403 });
+  await call('Devis créé par un autre artisan', 'POST', `/conversations/${CV}/quotes`, { as: tok.H, json: quote, expect: 403 });
+  await call('Devis : conversation inexistante', 'POST', `/conversations/${ABSENT}/quotes`, { as: tok.A, json: quote, expect: 404 });
+  await call('Devis : TVA invalide', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { ...quote, vatRate: 10 }, expect: 400 });
+  await call('Devis : ligne sans libellé', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { ...quote, lines: [{ label: ' ', amount: 10 }] }, expect: 400 });
+  await call('Devis : total nul', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { ...quote, lines: [{ label: 'Gratuit', amount: 0 }] }, expect: 400 });
+  const Q1 = idOf(await call('Devis principal (lié à la demande)', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: quote, expect: 200 }));
+  const Q2 = idOf(await call('Second devis sans validité', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { title: 'Détartrage', vatRate: 7, validDays: 0, lines: [{ label: 'Détartrage complet', amount: 120 }] }, expect: 200 }));
+  await call('Devis de la conversation', 'GET', `/conversations/${CV}/quotes`, { as: tok.C, expect: 200 });
+  await call('Devis de la conversation (tiers)', 'GET', `/conversations/${CV}/quotes`, { as: tok.S1, expect: 403 });
+  await call('Devis : conversation inexistante (liste)', 'GET', `/conversations/${ABSENT}/quotes`, { as: tok.C, expect: 404 });
+  await call('Document du devis (client)', 'GET', `/quotes/${Q1}`, { as: tok.C, expect: 200 });
+  await call('Document du devis (tiers)', 'GET', `/quotes/${Q1}`, { as: tok.H, expect: 403 });
+  await call('Document : devis inexistant', 'GET', `/quotes/${ABSENT}`, { as: tok.C, expect: 404 });
+  await call('Avis avant devis accepté', 'POST', `/artisans/${id.A}/reviews`, { as: tok.C, json: { rating: 5, comment: 'Trop tôt' }, expect: 403 });
+  await call('Réponse au devis par l’artisan (interdit)', 'PUT', `/quotes/${Q1}`, { as: tok.A, json: { accept: true }, expect: 403 });
+  await call('Réponse : devis inexistant', 'PUT', `/quotes/${ABSENT}`, { as: tok.C, json: { accept: true }, expect: 404 });
+  await call('Refus du second devis', 'PUT', `/quotes/${Q2}`, { as: tok.C, json: { accept: false }, expect: 204 });
+  await call('Devis déjà traité', 'PUT', `/quotes/${Q2}`, { as: tok.C, json: { accept: true }, expect: 400 });
+  await call('Avancement d’un devis en attente', 'PUT', `/quotes/${Q1}/progress`, { as: tok.A, json: { status: 3 }, expect: 400 });
+  await call('Acceptation du devis principal', 'PUT', `/quotes/${Q1}`, { as: tok.C, json: { accept: true }, expect: 204 });
+  await call('Avancement par un client', 'PUT', `/quotes/${Q1}/progress`, { as: tok.C, json: { status: 3 }, expect: 403 });
+  await call('Avancement par un autre artisan', 'PUT', `/quotes/${Q1}/progress`, { as: tok.H, json: { status: 3 }, expect: 403 });
+  await call('Avancement : devis inexistant', 'PUT', `/quotes/${ABSENT}/progress`, { as: tok.A, json: { status: 3 }, expect: 404 });
+  await call('Travaux démarrés', 'PUT', `/quotes/${Q1}/progress`, { as: tok.A, json: { status: 3 }, expect: 204 });
+  await call('Travaux démarrés (déjà)', 'PUT', `/quotes/${Q1}/progress`, { as: tok.A, json: { status: 3 }, expect: 400 });
+  await call('Travaux terminés', 'PUT', `/quotes/${Q1}/progress`, { as: tok.A, json: { status: 4 }, expect: 204 });
+  await call('Document du devis terminé (artisan)', 'GET', `/quotes/${Q1}`, { as: tok.A, expect: 200 });
+  await call('Demande attribuée puis clôturée', 'GET', `/job-requests/${J1}`, { as: tok.C, expect: 200 });
+  await call('Réouverture d’une demande attribuée (sans effet)', 'POST', `/job-requests/${J1}/reopen`, { as: tok.C, expect: 204 });
+  await call('Mes demandes après devis', 'GET', '/job-requests/mine', { as: tok.C, expect: 200 });
+
+  // ===== 12. Avis =====
+  await call('Avis sur soi-même', 'POST', `/artisans/${id.A}/reviews`, { as: tok.A, json: { rating: 5 }, expect: 400 });
+  await call('Avis : artisan inexistant', 'POST', `/artisans/${ABSENT}/reviews`, { as: tok.C, json: { rating: 5 }, expect: 404 });
+  await call('Avis : note hors limites (validation)', 'POST', `/artisans/${id.A}/reviews`, { as: tok.C, json: { rating: 6 }, expect: 400 });
+  const RV = idOf(await call('Avis vérifié du client', 'POST', `/artisans/${id.A}/reviews`, { as: tok.C, json: { rating: 5, comment: 'Travail propre et rapide, je recommande.' }, expect: 200 }));
+  await call('Avis en double', 'POST', `/artisans/${id.A}/reviews`, { as: tok.C, json: { rating: 4 }, expect: 409 });
+  await call('Avis sans jeton', 'POST', `/artisans/${id.A}/reviews`, { json: { rating: 4 }, expect: 401 });
+  await call('Profil avec avis', 'GET', `/artisans/${id.A}`, { as: tok.C, expect: 200 });
+  await call('Signalement de l’avis', 'POST', `/reviews/${RV}/report`, { as: tok.A, expect: 204 });
+  await call('Signalement : avis inexistant', 'POST', `/reviews/${ABSENT}/report`, { as: tok.A, expect: 404 });
+  await call('Avis signalés (admin)', 'GET', '/admin/reviews/reported', { as: tok.AD, expect: 200 });
+  await call('Avis signalés (client)', 'GET', '/admin/reviews/reported', { as: tok.C, expect: 403 });
+  await call('Masquage de l’avis', 'POST', `/admin/reviews/${RV}/hide`, { as: tok.AD, expect: 204 });
+  await call('Masquage : avis inexistant', 'POST', `/admin/reviews/${ABSENT}/hide`, { as: tok.AD, expect: 404 });
+  await call('Profil après masquage de l’avis', 'GET', `/artisans/${id.A}`, { expect: 200 });
+  await call('Avis signalés après masquage', 'GET', '/admin/reviews/reported', { as: tok.AD, expect: 200 });
+
+  // ===== 13. Publications =====
+  log('[run] publications, stories, abonnements, blocages');
+  await call('Publication par un client', 'POST', '/posts', { as: tok.C, json: { description: 'x', tradeId: 5, cityId: 1 }, expect: 403 });
+  await call('Publication sans texte (validation)', 'POST', '/posts', { as: tok.A, json: { tradeId: 5, cityId: 1 }, expect: 400 });
+  const P1 = idOf(await call('Publication avec photos et mention', 'POST', '/posts', { as: tok.A, json: { description: `Salle de bain refaite à Tunis 🚿 merci @[Rania Mejri](${id.R}) pour le carrelage !`, tradeId: 5, cityId: 1, photoUrls: [U1, U2] }, expect: 200 }));
+  const P2 = idOf(await call('Publication sur fond coloré', 'POST', '/posts', { as: tok.A, json: { description: 'Disponible cette semaine pour vos urgences.', tradeId: 5, cityId: 1, background: 'linear-gradient(135deg,#1877f2,#42b72a)' }, expect: 200 }));
+  const P3 = idOf(await call('Publication à modérer', 'POST', '/posts', { as: tok.A, json: { description: 'Promo exceptionnelle !!!', tradeId: 5, cityId: 1 }, expect: 200 }));
+  await call('Publication (lien permanent, anonyme)', 'GET', `/posts/${P1}`, { expect: 200 });
+  await call('Publication inexistante', 'GET', `/posts/${ABSENT}`, { expect: 404 });
+  await call('Fil d’actualité (client)', 'GET', '/posts?page=1&size=5', { as: tok.C, expect: 200 });
+  await call('Fil filtré (anonyme)', 'GET', '/posts?tradeId=5&cityId=1&size=3', { expect: 200 });
+  // Version de référence : 500 (DbUpdateConcurrencyException — PostPhoto.Id pré-rempli, ajouté via la
+  // navigation d'une publication suivie, est pris pour une mise à jour). Enregistré tel quel.
+  await call('Ajout de photo à la publication', 'POST', `/posts/${P1}/photos`, { as: tok.A, form: [file('files', 'detail.png', 'image/png', PNG_GREEN)], expect: [200, 500] });
+  await call('Ajout de photo par un autre artisan', 'POST', `/posts/${P1}/photos`, { as: tok.R, form: [file('files', 'x.png', 'image/png', PNG_GREEN)], expect: 403 });
+  await call('Ajout de photo : publication inexistante', 'POST', `/posts/${ABSENT}/photos`, { as: tok.A, form: [file('files', 'x.png', 'image/png', PNG_GREEN)], expect: 404 });
+  await call('Ajout de photo sans fichier', 'POST', `/posts/${P1}/photos`, { as: tok.A, form: [{ name: 'x', value: 'y' }], expect: 400 });
+  await call('Réaction « J’adore » (client)', 'POST', `/posts/${P1}/react`, { as: tok.C, json: { reaction: 1 }, expect: 200 });
+  await call('Réaction inconnue (validation)', 'POST', `/posts/${P1}/react`, { as: tok.C, json: { reaction: 9 }, expect: 400 });
+  await call('Réaction « Bravo » (artisan démo)', 'POST', `/posts/${P1}/react`, { as: tok.R, json: { reaction: 2 }, expect: 200 });
+  await call('Même réaction : retirée', 'POST', `/posts/${P1}/react`, { as: tok.C, json: { reaction: 1 }, expect: 200 });
+  await call('J’aime (client)', 'POST', `/posts/${P1}/like`, { as: tok.C, expect: 200 });
+  await call('J’aime (artisan 5)', 'POST', `/posts/${P1}/like`, { as: tok.H, expect: 200 });
+  await call('Retrait de réaction', 'DELETE', `/posts/${P1}/react`, { as: tok.H, expect: 200 });
+  await call('Réaction : publication inexistante', 'POST', `/posts/${ABSENT}/react`, { as: tok.C, json: { reaction: 0 }, expect: 404 });
+  await call('Commentaire vide', 'POST', `/posts/${P1}/comments`, { as: tok.C, json: { body: '   ' }, expect: 400 });
+  await call('Commentaire trop long', 'POST', `/posts/${P1}/comments`, { as: tok.C, json: { body: 'a'.repeat(2001) }, expect: 400 });
+  const CM1 = idOf(await call('Commentaire du client', 'POST', `/posts/${P1}/comments`, { as: tok.C, json: { body: 'Très beau travail, bravo !' }, expect: 200 }));
+  const CM2 = idOf(await call('Commentaire avec mention de l’auteur', 'POST', `/posts/${P1}/comments`, { as: tok.R, json: { body: `Superbe chantier @[Artisan Contrat](${id.A})` }, expect: 200 }));
+  await call('Commentaire : publication inexistante', 'POST', `/posts/${ABSENT}/comments`, { as: tok.C, json: { body: 'Bonjour' }, expect: 404 });
+  await call('Commentaires de la publication', 'GET', `/posts/${P1}/comments`, { expect: 200 });
+  await call('Suppression du commentaire par un tiers', 'DELETE', `/posts/${P1}/comments/${CM1}`, { as: tok.H, expect: 403 });
+  await call('Suppression : commentaire inexistant', 'DELETE', `/posts/${P1}/comments/${ABSENT}`, { as: tok.C, expect: 404 });
+  await call('Partage par un client (interdit)', 'POST', `/posts/${P1}/share`, { as: tok.C, json: { description: 'x' }, expect: 403 });
+  const SH1 = idOf(await call('Partage avec texte', 'POST', `/posts/${P1}/share`, { as: tok.R, json: { description: 'À voir absolument !' }, expect: 200 }));
+  await call('Partage d’un partage (= l’original)', 'POST', `/posts/${SH1}/share`, { as: tok.H, json: { description: null }, expect: 200 });
+  await call('Partage : publication inexistante', 'POST', `/posts/${ABSENT}/share`, { as: tok.R, json: {}, expect: 404 });
+  await call('Partage : texte trop long', 'POST', `/posts/${P1}/share`, { as: tok.R, json: { description: 'b'.repeat(5001) }, expect: 400 });
+  await call('Enregistrement de la publication 1', 'POST', `/posts/${P1}/save`, { as: tok.C, expect: 204 });
+  await call('Enregistrement de la publication 2', 'POST', `/posts/${P2}/save`, { as: tok.C, expect: 204 });
+  await call('Enregistrement : publication inexistante', 'POST', `/posts/${ABSENT}/save`, { as: tok.C, expect: 404 });
+  await call('Publications enregistrées', 'GET', '/posts/saved', { as: tok.C, expect: 200 });
+  await call('Retrait d’un enregistrement', 'DELETE', `/posts/${P2}/save`, { as: tok.C, expect: 204 });
+  await call('Publications enregistrées (page 1)', 'GET', '/posts/saved?page=1&size=10', { as: tok.C, expect: 200 });
+  await call('Enregistrées sans jeton', 'GET', '/posts/saved', { expect: 401 });
+  await call('Masquage d’une publication', 'POST', `/posts/${P2}/hide`, { as: tok.C, expect: 204 });
+  await call('Masquage : publication inexistante', 'POST', `/posts/${ABSENT}/hide`, { as: tok.C, expect: 404 });
+  await call('Fil sans la publication masquée', 'GET', '/posts?size=4', { as: tok.C, expect: 200 });
+  await call('Annulation du masquage', 'DELETE', `/posts/${P2}/hide`, { as: tok.C, expect: 204 });
+  await call('Suppression par un autre artisan', 'DELETE', `/posts/${P2}`, { as: tok.R, expect: 403 });
+  await call('Suppression par un client', 'DELETE', `/posts/${P2}`, { as: tok.C, expect: 403 });
+  await call('Suppression par l’auteur', 'DELETE', `/posts/${P2}`, { as: tok.A, expect: 204 });
+  await call('Suppression déjà faite', 'DELETE', `/posts/${P2}`, { as: tok.A, expect: 404 });
+  await call('Publication supprimée', 'GET', `/posts/${P2}`, { expect: 404 });
+  await call('Suppression de son commentaire', 'DELETE', `/posts/${P1}/comments/${CM1}`, { as: tok.C, expect: 204 });
+  await call('Publication après réactions, partages, commentaires', 'GET', `/posts/${P1}`, { as: tok.C, expect: 200 });
+
+  // ===== 14. Stories =====
+  await call('Story sans média', 'POST', '/stories', { as: tok.A, json: { mediaUrl: '' }, expect: 400 });
+  await call('Story (média déjà téléversé)', 'POST', '/stories', { as: tok.A, json: { mediaUrl: U1, caption: 'Chantier du jour' }, expect: 200 });
+  await call('Story avec envoi de fichier', 'POST', '/stories/upload', { as: tok.C, form: [file('file', 'story.png', 'image/png', PNG_GREEN), { name: 'caption', value: 'Ma nouvelle cuisine' }], expect: 200 });
+  await call('Story avec envoi sans fichier', 'POST', '/stories/upload', { as: tok.C, form: [{ name: 'caption', value: 'Rien' }], expect: 400 });
+  await call('Story sans jeton', 'POST', '/stories', { json: { mediaUrl: U1 }, expect: 401 });
+  await call('Stories (anonyme)', 'GET', '/stories', { expect: 200 });
+  await call('Stories (client)', 'GET', '/stories', { as: tok.C, expect: 200 });
+
+  // ===== 15. Abonnements =====
+  await call('S’abonner à soi-même', 'POST', `/artisans/${id.A}/follow`, { as: tok.A, expect: 400 });
+  await call('S’abonner à un non-artisan', 'POST', `/artisans/${id.S1}/follow`, { as: tok.C, expect: 404 });
+  await call('Abonnement au nouvel artisan', 'POST', `/artisans/${id.A}/follow`, { as: tok.C, expect: 204 });
+  await call('Abonnement (idempotent)', 'POST', `/artisans/${id.A}/follow`, { as: tok.C, expect: 204 });
+  await call('Abonnement à l’artisan démo', 'POST', `/artisans/${id.R}/follow`, { as: tok.C, expect: 204 });
+  await call('Mes abonnements', 'GET', '/artisans/following', { as: tok.C, expect: 200 });
+  await call('Suggestions d’artisans', 'GET', '/artisans/suggestions', { as: tok.C, expect: 200 });
+  await call('Désabonnement', 'DELETE', `/artisans/${id.R}/follow`, { as: tok.C, expect: 204 });
+  await call('Désabonnement (idempotent)', 'DELETE', `/artisans/${id.R}/follow`, { as: tok.C, expect: 204 });
+  await call('Mes abonnements après désabonnement', 'GET', '/artisans/following', { as: tok.C, expect: 200 });
+  await call('Abonnements sans jeton', 'GET', '/artisans/following', { expect: 401 });
+
+  // ===== 16. Présence, recherche de personnes, blocages =====
+  await call('Présence', 'GET', `/users/presence?ids=${id.A},${id.C},${id.R},${ABSENT},pas-un-id`, { as: tok.C, expect: 200 });
+  await call('Présence sans identifiant', 'GET', '/users/presence', { as: tok.C, expect: 200 });
+  await call('Recherche de personnes « Contrat »', 'GET', '/users/search?q=Contrat', { as: tok.C, expect: 200 });
+  await call('Recherche de personnes « Contrat » (sans lien)', 'GET', '/users/search?q=Contrat', { as: tok.H, expect: 200 });
+  await call('Recherche de personnes vide', 'GET', '/users/search?q=', { as: tok.C, expect: 200 });
+  await call('Se bloquer soi-même', 'POST', `/users/${id.C}/block`, { as: tok.C, expect: 400 });
+  await call('Bloquer un inconnu', 'POST', `/users/${ABSENT}/block`, { as: tok.C, expect: 404 });
+  await call('Blocage de l’artisan 5', 'POST', `/users/${id.H}/block`, { as: tok.C, expect: 204 });
+  await call('Personnes bloquées', 'GET', '/users/blocked', { as: tok.C, expect: 200 });
+  await call('Profil d’un artisan bloqué', 'GET', `/artisans/${id.H}`, { as: tok.C, expect: 200 });
+  await call('Blocage du nouvel artisan', 'POST', `/users/${id.A}/block`, { as: tok.C, expect: 204 });
+  await call('Conversation avec un artisan bloqué', 'POST', '/conversations', { as: tok.C, json: { artisanId: id.A }, expect: 403 });
+  await call('Message vers un client qui m’a bloqué', 'POST', `/conversations/${CV}/messages`, { as: tok.A, json: { body: 'Bonjour ?' }, expect: 403 });
+  await call('Devis vers un client qui m’a bloqué', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: quote, expect: 403 });
+  await call('Rendez-vous avec un artisan bloqué', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D4 }, expect: 403 });
+  await call('Conversations avec blocage', 'GET', '/conversations', { as: tok.C, expect: 200 });
+  await call('Présence d’une personne bloquée', 'GET', `/users/presence?ids=${id.A}`, { as: tok.C, expect: 200 });
+  await call('Déblocage du nouvel artisan', 'DELETE', `/users/${id.A}/block`, { as: tok.C, expect: 204 });
+  await call('Déblocage de l’artisan 5', 'DELETE', `/users/${id.H}/block`, { as: tok.C, expect: 204 });
+  await call('Personnes bloquées après déblocage', 'GET', '/users/blocked', { as: tok.C, expect: 200 });
+
+  // ===== 17. Signalements et modération =====
+  log('[run] signalements, modération, vérification');
+  await call('Signalement : type inconnu', 'POST', '/reports', { as: tok.C, json: { targetType: 7, targetId: P1, reason: 'Spam' }, expect: 400 });
+  await call('Signalement : motif vide (validation)', 'POST', '/reports', { as: tok.C, json: { targetType: 0, targetId: P1, reason: '' }, expect: 400 });
+  await call('Signalement : publication inexistante', 'POST', '/reports', { as: tok.C, json: { targetType: 0, targetId: ABSENT, reason: 'Spam' }, expect: 404 });
+  await call('Signalement de soi-même', 'POST', '/reports', { as: tok.C, json: { targetType: 1, targetId: id.C, reason: 'Test' }, expect: 404 });
+  await call('Signalement d’une publication', 'POST', '/reports', { as: tok.C, json: { targetType: 0, targetId: P1, reason: 'Contenu trompeur', details: 'Photos d’un autre chantier.' }, expect: 204 });
+  await call('Signalement en double (ignoré)', 'POST', '/reports', { as: tok.C, json: { targetType: 0, targetId: P1, reason: 'Contenu trompeur' }, expect: 204 });
+  await call('Second signalement de la publication', 'POST', '/reports', { as: tok.H, json: { targetType: 0, targetId: P1, reason: 'Spam' }, expect: 204 });
+  await call('Signalement d’une publication à supprimer', 'POST', '/reports', { as: tok.C, json: { targetType: 0, targetId: P3, reason: 'Publicité' }, expect: 204 });
+  await call('Signalement d’un commentaire', 'POST', '/reports', { as: tok.A, json: { targetType: 2, targetId: CM2, reason: 'Propos déplacés' }, expect: 204 });
+  await call('Signalement d’un compte', 'POST', '/reports', { as: tok.C, json: { targetType: 1, targetId: id.S2, reason: 'Faux profil' }, expect: 204 });
+  await call('Signalement de l’administrateur', 'POST', '/reports', { as: tok.C, json: { targetType: 1, targetId: id.AD, reason: 'Test' }, expect: 204 });
+  r = await call('Signalements ouverts (admin)', 'GET', '/admin/reports', { as: tok.AD, expect: 200 });
+  const reports = Array.isArray(r.body) ? r.body : [];
+  const reportOn = (target, type) => reports.find(x => x.targetId === target && x.targetType === type)?.id ?? ABSENT;
+  await call('Signalements par un artisan', 'GET', '/admin/reports', { as: tok.A, expect: 403 });
+  await call('Traitement : signalement inexistant', 'POST', `/admin/reports/${ABSENT}/resolve`, { as: tok.AD, json: { action: 'dismiss' }, expect: 404 });
+  await call('Traitement : action inconnue', 'POST', `/admin/reports/${reportOn(P1, 0)}/resolve`, { as: tok.AD, json: { action: 'bannir' }, expect: 400 });
+  await call('Traitement : rejet (publication)', 'POST', `/admin/reports/${reportOn(P1, 0)}/resolve`, { as: tok.AD, json: { action: 'dismiss' }, expect: 204 });
+  await call('Traitement : suppression de la publication', 'POST', `/admin/reports/${reportOn(P3, 0)}/resolve`, { as: tok.AD, json: { action: 'delete' }, expect: 204 });
+  await call('Publication supprimée par la modération', 'GET', `/posts/${P3}`, { expect: 404 });
+  await call('Traitement : suppression du commentaire', 'POST', `/admin/reports/${reportOn(CM2, 2)}/resolve`, { as: tok.AD, json: { action: 'delete' }, expect: 204 });
+  await call('Commentaires après modération', 'GET', `/posts/${P1}/comments`, { expect: 200 });
+  await call('Traitement : suspension du compte signalé', 'POST', `/admin/reports/${reportOn(id.S2, 1)}/resolve`, { as: tok.AD, json: { action: 'suspend' }, expect: 204 });
+  await call('Traitement : suspension d’un admin refusée', 'POST', `/admin/reports/${reportOn(id.AD, 1)}/resolve`, { as: tok.AD, json: { action: 'suspend' }, expect: 400 });
+  await call('Traitement : rejet (admin)', 'POST', `/admin/reports/${reportOn(id.AD, 1)}/resolve`, { as: tok.AD, json: { action: 'dismiss' }, expect: 204 });
+  await call('Signalements ouverts après traitement', 'GET', '/admin/reports', { as: tok.AD, expect: 200 });
+  await call('Connexion d’un compte suspendu (signalement)', 'POST', '/auth/login', { json: { email: `suspendu2@${DOMAIN}`, password: NEW_PASSWORD }, expect: 403 });
+  await call('Suspension directe d’un compte', 'POST', `/admin/users/${id.S1}/suspend`, { as: tok.AD, expect: 204 });
+  await call('Suspension : compte inexistant', 'POST', `/admin/users/${ABSENT}/suspend`, { as: tok.AD, expect: 404 });
+  await call('Suspension par un client', 'POST', `/admin/users/${id.S2}/suspend`, { as: tok.C, expect: 403 });
+  await call('Connexion d’un compte suspendu', 'POST', '/auth/login', { json: { email: `suspendu1@${DOMAIN}`, password: NEW_PASSWORD }, expect: 403 });
+  await call('Ancien jeton d’un compte suspendu', 'GET', '/notifications', { as: tok.S1, expect: 200 });
+  await call('Recherche de personnes suspendues', 'GET', '/users/search?q=Suspendu', { as: tok.C, expect: 200 });
+
+  // ===== 18. Vérification (téléphone, pièces, badge) =====
+  await call('Langue de l’artisan : arabe', 'PUT', '/users/me/language', { as: tok.A, json: { language: 'ar' }, expect: 204 });
+  await call('État de vérification initial', 'GET', '/verification/me', { as: tok.A, expect: 200 });
+  await call('Code SMS : numéro invalide', 'POST', '/verification/phone/send', { as: tok.A, json: { phone: '123' }, expect: 400 });
+  let smsBefore = listFiles(smsDir);
+  await call('Code SMS envoyé', 'POST', '/verification/phone/send', { as: tok.A, json: { phone: PHONE }, expect: 204 });
+  const smsFile = newFiles(smsDir, smsBefore).filter(f => f.includes('21629000101')).pop();
+  const code = smsFile ? /\b(\d{6})\b/.exec(readFileSync(join(smsDir, smsFile), 'utf8'))?.[1] ?? '000000' : '000000';
+  await call('Code SMS redemandé trop tôt', 'POST', '/verification/phone/send', { as: tok.A, json: { phone: PHONE }, expect: 429 });
+  await call('Code SMS incorrect', 'POST', '/verification/phone/verify', { as: tok.A, json: { phone: PHONE, code: String((Number(code) + 1) % 1e6).padStart(6, '0') }, expect: 400 });
+  await call('Code SMS : numéro invalide', 'POST', '/verification/phone/verify', { as: tok.A, json: { phone: 'abc', code }, expect: 400 });
+  await call('Code SMS correct', 'POST', '/verification/phone/verify', { as: tok.A, json: { phone: PHONE, code }, expect: 204 });
+  await call('Numéro déjà vérifié par un autre compte', 'POST', '/verification/phone/send', { as: tok.C, json: { phone: PHONE }, expect: 409 });
+  await call('Pièce : faux PDF', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'patente.pdf', 'application/pdf', FAKE_PDF), { name: 'type', value: '2' }], expect: 400 });
+  await call('Pièce : type inconnu', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'patente.pdf', 'application/pdf', PDF), { name: 'type', value: '9' }], expect: 400 });
+  await call('Pièce : sans fichier', 'POST', '/verification/documents', { as: tok.A, form: [{ name: 'type', value: '2' }], expect: 400 });
+  const DOC1 = idOf(await call('Pièce : patente (PDF)', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'patente.pdf', 'application/pdf', PDF), { name: 'type', value: '2' }], expect: 200 }));
+  const DOC2 = idOf(await call('Pièce : CIN recto (PNG)', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'cin-recto.png', 'image/png', PNG_BLUE), { name: 'type', value: '0' }], expect: 200 }));
+  const DOC3 = idOf(await call('Pièce : CIN recto remplacée', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'cin-recto-2.png', 'image/png', PNG_GREEN), { name: 'type', value: '0' }], expect: 200 }));
+  await call('État de vérification avec pièces', 'GET', '/verification/me', { as: tok.A, expect: 200 });
+  await call('Fichier de la pièce (propriétaire)', 'GET', `/verification/documents/${DOC1}/file`, { as: tok.A, expect: 200 });
+  await call('Fichier de la pièce (autre utilisateur)', 'GET', `/verification/documents/${DOC1}/file`, { as: tok.C, expect: 404 });
+  await call('Fichier de la pièce (admin)', 'GET', `/verification/documents/${DOC3}/file`, { as: tok.AD, expect: 200 });
+  await call('Fichier d’une pièce remplacée', 'GET', `/verification/documents/${DOC2}/file`, { as: tok.A, expect: 404 });
+  await call('Retrait d’une pièce par un tiers', 'DELETE', `/verification/documents/${DOC3}`, { as: tok.C, expect: 404 });
+  await call('Retrait d’une pièce', 'DELETE', `/verification/documents/${DOC3}`, { as: tok.A, expect: 204 });
+  await call('File de vérification (admin)', 'GET', '/admin/verifications', { as: tok.AD, expect: 200 });
+  await call('Artisans non vérifiés (admin)', 'GET', '/admin/artisans/pending', { as: tok.AD, expect: 200 });
+  await call('Refus : artisan inexistant', 'POST', `/admin/artisans/${ABSENT}/reject`, { as: tok.AD, json: { note: null }, expect: 404 });
+  await call('Refus de vérification (motif par défaut)', 'POST', `/admin/artisans/${id.A}/reject`, { as: tok.AD, json: { note: null }, expect: 204 });
+  await call('Refus de vérification avec motif (artisan démo)', 'POST', `/admin/artisans/${id.H}/reject`, { as: tok.AD, json: { note: 'Photo de la CIN floue.' }, expect: 204 });
+  await call('État après refus', 'GET', '/verification/me', { as: tok.A, expect: 200 });
+  const DOC4 = idOf(await call('Nouvelle patente', 'POST', '/verification/documents', { as: tok.A, form: [file('file', 'patente-2.pdf', 'application/pdf', PDF), { name: 'type', value: '2' }], expect: 200 }));
+  await call('Vérification par un artisan (interdit)', 'POST', `/admin/artisans/${id.A}/verify`, { as: tok.A, expect: 403 });
+  await call('Vérification : artisan inexistant', 'POST', `/admin/artisans/${ABSENT}/verify`, { as: tok.AD, expect: 404 });
+  await call('Badge vérifié attribué', 'POST', `/admin/artisans/${id.A}/verify`, { as: tok.AD, expect: 204 });
+  await call('Retrait d’une pièce validée', 'DELETE', `/verification/documents/${DOC4}`, { as: tok.A, expect: 400 });
+  await call('Retrait : pièce inexistante', 'DELETE', `/verification/documents/${ABSENT}`, { as: tok.A, expect: 404 });
+  await call('État après vérification', 'GET', '/verification/me', { as: tok.A, expect: 200 });
+  await call('File de vérification après badge', 'GET', '/admin/verifications', { as: tok.AD, expect: 200 });
+  await call('État de vérification (client)', 'GET', '/verification/me', { as: tok.C, expect: 200 });
+  await call('Statistiques (admin)', 'GET', '/admin/stats', { as: tok.AD, expect: 200 });
+
+  // ===== 19. Notifications =====
+  log('[run] notifications, push, appels, mot de passe');
+  r = await call('Notifications de l’artisan', 'GET', '/notifications', { as: tok.A, expect: 200 });
+  const firstNotif = Array.isArray(r.body) && r.body[0]?.id || ABSENT;
+  await call('Non lues (artisan)', 'GET', '/notifications/unread-count', { as: tok.A, expect: 200 });
+  await call('Notification lue', 'POST', `/notifications/${firstNotif}/read`, { as: tok.A, expect: 204 });
+  await call('Notification d’un autre utilisateur', 'POST', `/notifications/${firstNotif}/read`, { as: tok.C, expect: 404 });
+  await call('Notification inexistante', 'POST', `/notifications/${ABSENT}/read`, { as: tok.A, expect: 404 });
+  await call('Non lues après lecture', 'GET', '/notifications/unread-count', { as: tok.A, expect: 200 });
+  await call('Tout marquer comme lu', 'POST', '/notifications/read-all', { as: tok.A, expect: 204 });
+  await call('Non lues après tout lu', 'GET', '/notifications/unread-count', { as: tok.A, expect: 200 });
+  await call('Notifications du client (derja)', 'GET', '/notifications', { as: tok.C, expect: 200 });
+  await call('Notifications de l’artisan démo', 'GET', '/notifications', { as: tok.R, expect: 200 });
+  await call('Notifications de l’artisan 5', 'GET', '/notifications', { as: tok.H, expect: 200 });
+  await call('Langue du client : français', 'PUT', '/users/me/language', { as: tok.C, json: { language: 'fr' }, expect: 204 });
+
+  // ===== 20. Abonnements push =====
+  // Abonnement pris par l'admin (qui ne reçoit aucune notification dans ce scénario) puis supprimé
+  // aussitôt : aucune notification n'est envoyée vers le service push (vérifié dans le journal de l'API).
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
+  const keys = { p256dh: ecdh.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') };
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/contract-test';
+  await call('Abonnement push sans jeton', 'POST', '/push/subscriptions', { json: { endpoint, keys }, expect: 401 });
+  await call('Abonnement push : adresse http', 'POST', '/push/subscriptions', { as: tok.AD, json: { endpoint: 'http://fcm.googleapis.com/fcm/send/x', keys }, expect: 400 });
+  await call('Abonnement push : hôte non autorisé', 'POST', '/push/subscriptions', { as: tok.AD, json: { endpoint: 'https://push.exemple.test/abc', keys }, expect: 400 });
+  await call('Abonnement push : clés invalides', 'POST', '/push/subscriptions', { as: tok.AD, json: { endpoint, keys: { p256dh: 'abc', auth: 'def' } }, expect: 400 });
+  await call('Abonnement push', 'POST', '/push/subscriptions', { as: tok.AD, json: { endpoint, keys }, expect: 204 });
+  await call('Abonnement push mis à jour', 'POST', '/push/subscriptions', { as: tok.AD, json: { endpoint, keys }, expect: 204 });
+  await call('Désabonnement push', 'DELETE', '/push/subscriptions', { as: tok.AD, json: { endpoint }, expect: 204 });
+  await call('Désabonnement push (idempotent)', 'DELETE', '/push/subscriptions', { as: tok.AD, json: { endpoint }, expect: 204 });
+  await call('Désabonnement push sans jeton', 'DELETE', '/push/subscriptions', { json: { endpoint }, expect: 401 });
+
+  // ===== 21. Refus d'appel depuis une notification =====
+  await call('Refus d’appel : jeton invalide', 'POST', '/calls/decline?token=jeton-invalide', { expect: 400 });
+  await call('Refus d’appel : sans jeton', 'POST', '/calls/decline', { expect: 400 });
+
+  // ===== 22. Mot de passe oublié =====
+  await call('Mot de passe oublié : compte inconnu', 'POST', '/auth/forgot-password', { json: { email: `inconnu@${DOMAIN}` }, expect: 204 });
+  await call('Mot de passe oublié : e-mail invalide', 'POST', '/auth/forgot-password', { json: { email: 'pas-un-email' }, expect: 400 });
+  const mailBefore = listFiles(mailDir);
+  await call('Mot de passe oublié', 'POST', '/auth/forgot-password', { json: { email: `client@${DOMAIN}` }, expect: 204 });
+  let link = null;
+  for (const f of newFiles(mailDir, mailBefore)) {
+    const raw = readFileSync(join(mailDir, f), 'utf8');
+    if (!raw.includes(`client@${DOMAIN}`)) continue;
+    const href = /href="([^"]*reinitialiser-mot-de-passe[^"]*)"/.exec(decodeEml(raw))?.[1];
+    if (href) link = new URL(href.replace(/&amp;/g, '&'));
+  }
+  const resetToken = link?.searchParams.get('token') ?? 'absent';
+  const resetEmail = link?.searchParams.get('email') ?? `client@${DOMAIN}`;
+  await call('Réinitialisation : jeton illisible', 'POST', '/auth/reset-password', { json: { email: resetEmail, token: 'invalide!!', newPassword: 'Nouveau#2027' }, expect: 400 });
+  await call('Réinitialisation : compte inconnu', 'POST', '/auth/reset-password', { json: { email: `inconnu@${DOMAIN}`, token: resetToken, newPassword: 'Nouveau#2027' }, expect: 400 });
+  await call('Réinitialisation : mot de passe trop faible', 'POST', '/auth/reset-password', { json: { email: resetEmail, token: resetToken, newPassword: 'abcdef' }, expect: 400 });
+  await call('Réinitialisation du mot de passe', 'POST', '/auth/reset-password', { json: { email: resetEmail, token: resetToken, newPassword: 'Nouveau#2027' }, expect: 204 });
+  await call('Réinitialisation : lien déjà utilisé', 'POST', '/auth/reset-password', { json: { email: resetEmail, token: resetToken, newPassword: 'Autre#2027' }, expect: 400 });
+  await call('Connexion avec l’ancien mot de passe', 'POST', '/auth/login', { json: { email: `client@${DOMAIN}`, password: NEW_PASSWORD }, expect: 401 });
+  await call('Connexion avec le nouveau mot de passe', 'POST', '/auth/login', { json: { email: `client@${DOMAIN}`, password: 'Nouveau#2027' }, expect: 200 });
+
+  // ===== Normalisation et écriture =====
+  const windowEnd = Date.now();
+  const norm = createNormalizer({ windowStart, windowEnd, createdUserIds: [id.C, id.A, id.S1, id.S2] });
+  const normalized = steps.map(s => ({
+    n: s.n, step: s.step, method: s.method, path: norm.string(s.path), status: s.status,
+    contentType: s.contentType, kind: s.kind, body: norm.body(s.status, s.kind, s.body)
+  }));
+  const uncovered = ENDPOINTS.filter(e => !covered.has(e));
+  const result = {
+    meta: {
+      api, apiDir, startedAt: new Date(t0).toISOString(), utcDate: new Date(t0).toISOString().slice(0, 10),
+      tunisDate: new Date(t0 + 3600_000).toISOString().slice(0, 10), durationSeconds: Math.round((Date.now() - t0) / 100) / 10,
+      steps: steps.length, endpointsCovered: covered.size, endpointsTotal: ENDPOINTS.length, uncovered,
+      unknownCalls: [...unknown], unexpectedStatuses: unexpected, normalization: norm.stats()
+    },
+    steps: normalized
+  };
+  writeFileSync(out, JSON.stringify(result, null, 2) + '\n', 'utf8');
+  log(`[run] ${steps.length} étapes, ${covered.size}/${ENDPOINTS.length} endpoints couverts, `
+    + `${unexpected.length} statut(s) inattendu(s), ${result.meta.durationSeconds} s → ${out}`);
+  if (uncovered.length) log('[run] Endpoints NON couverts :\n  ' + uncovered.join('\n  '));
+  if (unknown.size) log('[run] Appels hors liste :\n  ' + [...unknown].join('\n  '));
+  return result;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
+  const [api = 'https://localhost:7200', out = 'contract-run.json', apiDirArg] = process.argv.slice(2);
+  const { DEFAULT_DLL } = await import('./start-api.mjs');
+  const apiDir = resolve(apiDirArg || dirname(DEFAULT_DLL));
+  runScenario({ api, out: resolve(out), apiDir })
+    .then(r => process.exit(r.meta.uncovered.length || r.meta.unexpectedStatuses.length ? 2 : 0))
+    .catch(e => { console.error(e); process.exit(1); });
+}

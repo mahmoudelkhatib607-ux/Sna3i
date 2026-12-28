@@ -1,10 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Sna3i.Api.Data;
-using Sna3i.Api.Dtos;
-using Sna3i.Api.Enums;
-using Sna3i.Api.Services;
 
 namespace Sna3i.Api.Controllers;
 
@@ -205,7 +201,7 @@ public class ArtisansController : ControllerBase
         {
             p.ArtisanTrades.Clear();
             foreach (var tid in dto.TradeIds.Distinct())
-                p.ArtisanTrades.Add(new Models.ArtisanTrade { ArtisanProfileUserId = id, TradeId = tid });
+                p.ArtisanTrades.Add(new ArtisanTrade { ArtisanProfileUserId = id, TradeId = tid });
         }
 
         await _db.SaveChangesAsync();
@@ -315,7 +311,7 @@ public class ArtisansController : ControllerBase
         var me = User.GetUserId();
         if (!IsUploadUrl(dto.BeforeUrl) || !IsUploadUrl(dto.AfterUrl)) return BadRequest("Photos invalides.");
         if (await _db.PortfolioItems.CountAsync(x => x.ArtisanId == me) >= 60) return BadRequest("Maximum 60 réalisations.");
-        var item = new Models.PortfolioItem
+        var item = new PortfolioItem
         {
             ArtisanId = me, Title = dto.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),

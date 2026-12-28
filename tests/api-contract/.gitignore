@@ -1,0 +1,3 @@
+# Résultats d'exécution et journaux de l'API (contiennent des données de la base de démo)
+out/
+*.api.log

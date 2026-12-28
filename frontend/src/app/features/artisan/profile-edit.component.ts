@@ -1,0 +1,255 @@
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ApiService } from '../../core/services/api.service';
+import { ReferenceService } from '../../core/services/reference.service';
+import { AuthService } from '../../core/services/auth.service';
+import { City, Trade } from '../../core/models/models';
+import { AvatarComponent } from '../../shared/avatar.component';
+import { IconComponent } from '../../shared/icon.component';
+
+@Component({
+  selector: 'app-profile-edit',
+  standalone: true,
+  imports: [FormsModule, RouterLink, AvatarComponent, IconComponent],
+  template: `
+  <div class="pf-page">
+    <!-- Bannière + avatar façon Facebook -->
+    <div class="pf-cover"></div>
+    <div class="pf-head">
+      <div class="pf-avatar-wrap">
+        @if (avatarPreview) {
+          <img class="pf-avatar" [src]="avatarPreview" alt="" />
+        } @else {
+          <div class="pf-avatar pf-avatar-fallback"><app-avatar [name]="auth.fullName()" [size]="152" /></div>
+        }
+        <label class="pf-cam" title="Changer la photo de profil">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
+            <path d="M9 2l-1.8 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>
+          </svg>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+                 hidden (change)="onAvatarSelected($event)" />
+        </label>
+      </div>
+      <div class="pf-id">
+        <h1>{{ auth.fullName() }}</h1>
+        <p class="muted">
+          {{ tradeIds.length }} métier{{ tradeIds.length > 1 ? 's' : '' }}
+          @if (cityName) { · {{ cityName }} }
+        </p>
+        @if (avatarUploading) { <span class="small muted">Envoi de la photo…</span> }
+      </div>
+      <a class="btn btn-ghost pf-view" [routerLink]="['/artisans', auth.userId]">Voir mon profil public</a>
+    </div>
+
+    <!-- Carte d'édition -->
+    <div class="pf-body">
+      <div class="card pf-card">
+        <h3>Modifier les informations</h3>
+
+        <div class="field">
+          <label>Bio</label>
+          <textarea [(ngModel)]="bio" rows="3" placeholder="Présentez votre savoir-faire…"></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field col">
+            <label>Années d'expérience</label>
+            <input type="number" [(ngModel)]="years" min="0" />
+          </div>
+          <div class="field col">
+            <label>Ville</label>
+            <select [(ngModel)]="cityId">
+              <option [ngValue]="null">— choisir —</option>
+              @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Disponibilité</label>
+          <div class="pf-avail">
+            <button type="button" class="pf-avail-opt" [class.active]="availability===0" (click)="availability=0">
+              <span class="pf-dot" style="background:#31A24C"></span> Disponible
+            </button>
+            <button type="button" class="pf-avail-opt" [class.active]="availability===1" (click)="availability=1">
+              <span class="pf-dot" style="background:#E41E3F"></span> Occupé
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="pf-switch">
+            <input type="checkbox" [(ngModel)]="acceptsUrgent" />
+            <span class="pf-switch-track" aria-hidden="true"></span>
+            <span>
+              <strong>J’accepte les interventions urgentes</strong>
+              <span class="small muted pf-switch-help">Vous apparaissez avec le filtre « Accepte les urgences » et recevez les demandes urgentes de votre métier.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label>Mes métiers</label>
+          <div class="chip-row">
+            @for (t of trades; track t.id) {
+              <span class="chip" [class.active]="tradeIds.includes(t.id)" (click)="toggle(t.id)">{{ t.name }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="pf-actions">
+          @if (saved) { <span class="badge badge-avail">✓ Enregistré</span> }
+          <button class="btn btn-primary" (click)="save()" [disabled]="saving">
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="card pf-links">
+        <a routerLink="/agenda" [queryParams]="{ onglet: 'horaires' }" class="pf-link">
+          <app-icon name="calendarClock" [size]="22" />
+          <span><strong>Horaires et rendez-vous</strong><span class="small muted">Définissez les créneaux que les clients peuvent réserver.</span></span>
+          <app-icon name="chevronRight" [size]="18" />
+        </a>
+        <a routerLink="/verification" class="pf-link">
+          <app-icon name="idCard" [size]="22" />
+          <span><strong>Vérification du compte</strong><span class="small muted">Téléphone, CIN et patente pour obtenir le badge « vérifié ».</span></span>
+          <app-icon name="chevronRight" [size]="18" />
+        </a>
+        <a routerLink="/tableau-de-bord" class="pf-link">
+          <app-icon name="chart" [size]="22" />
+          <span><strong>Tableau de bord</strong><span class="small muted">Vues du profil, contacts, devis et temps de réponse.</span></span>
+          <app-icon name="chevronRight" [size]="18" />
+        </a>
+      </div>
+    </div>
+  </div>
+  `,
+  styles: [`
+    .pf-page { max-width: 760px; margin: 0 auto; }
+    .pf-cover {
+      height: 220px; border-radius: 0 0 8px 8px;
+      background: linear-gradient(120deg, #0B3F8C 0%, #1877F2 45%, #3FA2FF 75%, #F5A623 120%);
+    }
+    .pf-head {
+      display: flex; align-items: flex-end; gap: 16px; padding: 0 20px; margin-top: -44px; flex-wrap: wrap;
+    }
+    .pf-avatar-wrap { position: relative; }
+    .pf-avatar {
+      width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
+      border: 4px solid #fff; box-shadow: var(--shadow); background: #5B4636;
+    }
+    .pf-avatar-fallback {
+      display: flex; align-items: center; justify-content: center; background: #fff;
+    }
+    @media (max-width: 768px) { .pf-avatar-fallback app-avatar { transform: scale(.74); } }
+    .pf-cam {
+      position: absolute; bottom: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%;
+      background: var(--hover); border: 2px solid #fff; cursor: pointer; color: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pf-cam:hover { filter: brightness(.95); }
+    .pf-id { flex: 1; padding-bottom: 12px; min-width: 200px; }
+    .pf-id h1 { margin: 0; font-size: 28px; }
+    .pf-view { padding-bottom: 12px; align-self: center; }
+
+    .pf-body { padding: 20px; }
+    .pf-card h3 { margin: 0 0 14px; font-size: 18px; }
+    .pf-avail { display: flex; gap: 8px; }
+    .pf-avail-opt {
+      flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+      cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .pf-avail-opt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .pf-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .pf-avail-opt.active { border-color: var(--blue); background: #e7f0fe; color: var(--blue); }
+    .pf-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+    .pf-switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 400; margin: 0; }
+    .pf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .pf-switch-track { flex-shrink: 0; width: 40px; height: 22px; border-radius: 11px; background: #BCC0C4; position: relative; transition: background .15s; margin-top: 1px; }
+    .pf-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+    .pf-switch input:checked + .pf-switch-track { background: var(--blue); }
+    .pf-switch input:checked + .pf-switch-track::after { transform: translateX(18px); }
+    .pf-switch input:focus-visible + .pf-switch-track { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .pf-switch-help { display: block; margin-top: 2px; }
+    .pf-links { margin-top: 14px; padding: 6px; }
+    .pf-link { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+    .pf-link:hover { background: var(--hover); text-decoration: none; }
+    .pf-link > span { flex: 1; display: flex; flex-direction: column; }
+    .pf-link app-icon:first-child { color: var(--blue); }
+
+    @media (max-width: 640px) {
+      .pf-avatar { width: 120px; height: 120px; }
+      .pf-cover { height: 160px; }
+      .pf-view { width: 100%; }
+    }
+  `]
+})
+export class ProfileEditComponent implements OnInit {
+  bio = ''; years = 0; cityId: number | null = null; availability: 0 | 1 = 0; tradeIds: number[] = [];
+  acceptsUrgent = false;
+  trades: Trade[] = []; cities: City[] = [];
+  saved = false; saving = false;
+  avatarPreview: string | null = null;
+  avatarUploading = false;
+
+  constructor(public auth: AuthService, private api: ApiService, private ref: ReferenceService) {}
+
+  get initials() {
+    return (this.auth.fullName() || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+  }
+  get cityName() { return this.cities.find(c => c.id === this.cityId)?.name ?? ''; }
+
+  ngOnInit() {
+    this.ref.trades$.subscribe(t => { this.trades = t; this.applyDetail(); });
+    this.ref.cities$.subscribe(c => { this.cities = c; this.applyDetail(); });
+    this.api.getArtisan(this.auth.userId!).subscribe(a => { this.detail = a; this.applyDetail(); });
+  }
+
+  private detail: any = null;
+  /** Applique le profil chargé dès que métiers/villes de référence sont disponibles. */
+  private applyDetail() {
+    const a = this.detail;
+    if (!a) return;
+    this.bio = a.bio ?? '';
+    this.years = a.yearsExperience;
+    this.availability = a.availability;
+    this.acceptsUrgent = !!a.acceptsUrgent;
+    if (a.avatarUrl) this.avatarPreview = a.avatarUrl;
+    if (this.trades.length) this.tradeIds = this.trades.filter(t => a.trades.includes(t.name)).map(t => t.id);
+    if (this.cities.length && a.cityName) this.cityId = this.cities.find(c => c.name === a.cityName)?.id ?? this.cityId;
+  }
+
+  onAvatarSelected(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.avatarUploading = true;
+    this.api.uploadAvatar(file).subscribe({
+      next: r => {
+        this.avatarPreview = r.avatarUrl;
+        this.auth.setAvatar(r.avatarUrl); // met à jour la barre du haut immédiatement
+        this.avatarUploading = false;
+      },
+      error: () => this.avatarUploading = false
+    });
+  }
+
+  toggle(id: number) {
+    this.tradeIds = this.tradeIds.includes(id) ? this.tradeIds.filter(x => x !== id) : [...this.tradeIds, id];
+  }
+
+  save() {
+    this.saved = false; this.saving = true;
+    this.api.updateProfile(this.auth.userId!, {
+      bio: this.bio, yearsExperience: this.years, cityId: this.cityId,
+      availability: this.availability, tradeIds: this.tradeIds, acceptsUrgent: this.acceptsUrgent
+    }).subscribe({
+      next: () => { this.saving = false; this.saved = true; setTimeout(() => this.saved = false, 2500); },
+      error: () => this.saving = false
+    });
+  }
+}

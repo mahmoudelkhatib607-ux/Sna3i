@@ -1,0 +1,205 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+import {
+  ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote,
+  QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
+  BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
+  PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
+} from '../models/models';
+
+export interface ArtisanSearch {
+  tradeId?: number; cityId?: number; availability?: Availability; topRated?: boolean; q?: string;
+  urgent?: boolean; lat?: number; lng?: number; radiusKm?: number; skip?: number; take?: number;
+}
+export interface NewQuote {
+  title: string; lines: QuoteLine[]; vatRate: number; validDays: number; depositPercent: number;
+  notes?: string; jobRequestId?: string | null;
+}
+export interface NewJobRequest {
+  tradeId: number; cityId?: number | null; title: string; description: string; budget?: number | null;
+  isUrgent: boolean; preferredDate?: string | null; photoUrls: string[];
+}
+
+export interface ReactResult { likesCount: number; liked: boolean; myReaction: ReactionType | null; topReactions: ReactionType[]; }
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private api = environment.apiUrl;
+  constructor(private http: HttpClient) {}
+
+  searchArtisans(f: ArtisanSearch) {
+    let p = new HttpParams();
+    for (const [k, v] of Object.entries(f)) {
+      if (v === undefined || v === null || v === false || v === '') continue;
+      p = p.set(k, v as any);
+    }
+    return this.http.get<ArtisanCard[]>(`${this.api}/artisans`, { params: p });
+  }
+  getArtisan(id: string) { return this.http.get<ArtisanDetail>(`${this.api}/artisans/${id}`); }
+  updateProfile(id: string, dto: any) { return this.http.put(`${this.api}/artisans/${id}`, dto); }
+
+  suggestions() { return this.http.get<ArtisanCard[]>(`${this.api}/artisans/suggestions`); }
+  following() { return this.http.get<Contact[]>(`${this.api}/artisans/following`); }
+  follow(artisanId: string) { return this.http.post(`${this.api}/artisans/${artisanId}/follow`, {}); }
+  unfollow(artisanId: string) { return this.http.delete(`${this.api}/artisans/${artisanId}/follow`); }
+
+  feed(f: { tradeId?: number; cityId?: number; page?: number }) {
+    let p = new HttpParams();
+    if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
+    if (f.cityId != null) p = p.set('cityId', f.cityId);
+    if (f.page) p = p.set('page', f.page);
+    return this.http.get<Post[]>(`${this.api}/posts`, { params: p });
+  }
+  createPost(dto: any) { return this.http.post(`${this.api}/posts`, dto); }
+  toggleLike(id: string) { return this.http.post<ReactResult>(`${this.api}/posts/${id}/like`, {}); }
+  react(id: string, reaction: ReactionType) { return this.http.post<ReactResult>(`${this.api}/posts/${id}/react`, { reaction }); }
+  unreact(id: string) { return this.http.delete<ReactResult>(`${this.api}/posts/${id}/react`); }
+  getPost(id: string) { return this.http.get<Post>(`${this.api}/posts/${id}`); }
+  sharePost(id: string, description?: string) {
+    return this.http.post<{ id: string; sharesCount: number }>(`${this.api}/posts/${id}/share`, { description });
+  }
+  deletePost(id: string) { return this.http.delete(`${this.api}/posts/${id}`); }
+  hidePost(id: string) { return this.http.post(`${this.api}/posts/${id}/hide`, {}); }
+  unhidePost(id: string) { return this.http.delete(`${this.api}/posts/${id}/hide`); }
+  savePost(id: string) { return this.http.post(`${this.api}/posts/${id}/save`, {}); }
+  unsavePost(id: string) { return this.http.delete(`${this.api}/posts/${id}/save`); }
+  savedPosts(page = 1) { return this.http.get<Post[]>(`${this.api}/posts/saved`, { params: { page } }); }
+  deleteComment(postId: string, commentId: string) { return this.http.delete(`${this.api}/posts/${postId}/comments/${commentId}`); }
+  getComments(postId: string) { return this.http.get<PostComment[]>(`${this.api}/posts/${postId}/comments`); }
+  addComment(postId: string, body: string) {
+    return this.http.post<PostComment>(`${this.api}/posts/${postId}/comments`, { body });
+  }
+
+  stories() { return this.http.get<Story[]>(`${this.api}/stories`); }
+  createStory(mediaUrl: string, caption?: string) {
+    return this.http.post<Story>(`${this.api}/stories`, { mediaUrl, caption });
+  }
+  uploadStory(file: File, caption?: string) {
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+    if (caption) fd.append('caption', caption);
+    return this.http.post<Story>(`${this.api}/stories/upload`, fd);
+  }
+
+  conversations() { return this.http.get<Conversation[]>(`${this.api}/conversations`); }
+  startConversation(artisanId: string) { return this.http.post<Conversation>(`${this.api}/conversations`, { artisanId }); }
+  /** Messages paginés : les `take` plus récents, ou ceux avant le message `before`. Ordre chronologique. */
+  messages(id: string, before?: string, take = 50) {
+    let p = new HttpParams().set('take', take);
+    if (before) p = p.set('before', before);
+    return this.http.get<Message[]>(`${this.api}/conversations/${id}/messages`, { params: p });
+  }
+  sendMessage(id: string, body: string, attachmentUrl?: string, attachmentType?: string) {
+    return this.http.post<Message>(`${this.api}/conversations/${id}/messages`, { body, attachmentUrl, attachmentType });
+  }
+
+  quotes(convId: string) { return this.http.get<Quote[]>(`${this.api}/conversations/${convId}/quotes`); }
+  createQuote(convId: string, dto: NewQuote) {
+    return this.http.post<Quote>(`${this.api}/conversations/${convId}/quotes`, dto);
+  }
+  respondQuote(quoteId: string, accept: boolean) { return this.http.put(`${this.api}/quotes/${quoteId}`, { accept }); }
+  quoteProgress(quoteId: string, status: QuoteStatus) { return this.http.put(`${this.api}/quotes/${quoteId}/progress`, { status }); }
+  quoteDocument(quoteId: string) { return this.http.get<QuoteDocument>(`${this.api}/quotes/${quoteId}`); }
+
+  // ---- Demandes de travaux ----
+  createJobRequest(dto: NewJobRequest) { return this.http.post<JobRequest>(`${this.api}/job-requests`, dto); }
+  myJobRequests() { return this.http.get<JobRequest[]>(`${this.api}/job-requests/mine`); }
+  openJobRequests(f: { tradeId?: number | null; cityId?: number | null; urgent?: boolean } = {}) {
+    let p = new HttpParams();
+    if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
+    if (f.cityId != null) p = p.set('cityId', f.cityId);
+    if (f.urgent) p = p.set('urgent', true);
+    return this.http.get<JobRequest[]>(`${this.api}/job-requests/open`, { params: p });
+  }
+  getJobRequest(id: string) { return this.http.get<JobRequest>(`${this.api}/job-requests/${id}`); }
+  respondJobRequest(id: string, message: string) {
+    return this.http.post<{ conversationId: string; already: boolean }>(`${this.api}/job-requests/${id}/respond`, { message });
+  }
+  closeJobRequest(id: string) { return this.http.post(`${this.api}/job-requests/${id}/close`, {}); }
+  reopenJobRequest(id: string) { return this.http.post(`${this.api}/job-requests/${id}/reopen`, {}); }
+
+  // ---- Agenda ----
+  availability(artisanId: string) { return this.http.get<{ slots: AvailabilitySlot[]; isDefault: boolean }>(`${this.api}/artisans/${artisanId}/availability`); }
+  setAvailability(slots: AvailabilitySlot[]) { return this.http.put(`${this.api}/artisans/me/availability`, slots); }
+  freeSlots(artisanId: string, days = 14) { return this.http.get<FreeDay[]>(`${this.api}/artisans/${artisanId}/slots`, { params: { days } }); }
+  bookAppointment(artisanId: string, startAt: string, note?: string, address?: string) {
+    return this.http.post<Appointment>(`${this.api}/appointments`, { artisanId, startAt, note, address });
+  }
+  appointments(scope: 'upcoming' | 'past' = 'upcoming') { return this.http.get<Appointment[]>(`${this.api}/appointments`, { params: { scope } }); }
+  appointmentAction(id: string, action: 'confirm' | 'decline' | 'cancel') { return this.http.post(`${this.api}/appointments/${id}/${action}`, {}); }
+
+  // ---- Tableau de bord, portfolio ----
+  dashboard(days = 30) { return this.http.get<Dashboard>(`${this.api}/artisans/me/dashboard`, { params: { days } }); }
+  addBeforeAfter(title: string, description: string | null, beforeUrl: string, afterUrl: string) {
+    return this.http.post<PortfolioItem>(`${this.api}/artisans/me/before-after`, { title, description, beforeUrl, afterUrl });
+  }
+  deleteBeforeAfter(id: string) { return this.http.delete(`${this.api}/artisans/me/before-after/${id}`); }
+
+  // ---- Vérification ----
+  verificationStatus() { return this.http.get<VerificationStatus>(`${this.api}/verification/me`); }
+  sendPhoneCode(phone: string) { return this.http.post(`${this.api}/verification/phone/send`, { phone }); }
+  verifyPhone(phone: string, code: string) { return this.http.post(`${this.api}/verification/phone/verify`, { phone, code }); }
+  uploadVerificationDoc(file: File, type: DocumentType) {
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+    fd.append('type', String(type));
+    return this.http.post<VerificationDocument>(`${this.api}/verification/documents`, fd);
+  }
+  deleteVerificationDoc(id: string) { return this.http.delete(`${this.api}/verification/documents/${id}`); }
+  /** Fichier privé (envoyé avec le jeton) : à ouvrir via une URL blob. */
+  verificationDocFile(id: string) { return this.http.get(`${this.api}/verification/documents/${id}/file`, { responseType: 'blob' }); }
+  adminVerifications() { return this.http.get<VerificationQueueItem[]>(`${this.api}/admin/verifications`); }
+  adminRejectVerification(id: string, note: string) { return this.http.post(`${this.api}/admin/artisans/${id}/reject`, { note }); }
+
+  addReview(artisanId: string, rating: number, comment?: string) {
+    return this.http.post<Review>(`${this.api}/artisans/${artisanId}/reviews`, { rating, comment });
+  }
+
+  // ---- Mot de passe oublié ----
+  forgotPassword(email: string) { return this.http.post(`${this.api}/auth/forgot-password`, { email }); }
+  resetPassword(email: string, token: string, newPassword: string) {
+    return this.http.post(`${this.api}/auth/reset-password`, { email, token, newPassword });
+  }
+
+  // ---- Personnes : présence, mentions, blocages, signalements ----
+  presence(ids: string[]) { return this.http.get<Presence[]>(`${this.api}/users/presence`, { params: { ids: ids.join(',') } }); }
+  searchUsers(q: string) { return this.http.get<UserLite[]>(`${this.api}/users/search`, { params: { q } }); }
+  blockedUsers() { return this.http.get<BlockedUser[]>(`${this.api}/users/blocked`); }
+  blockUser(id: string) { return this.http.post(`${this.api}/users/${id}/block`, {}); }
+  unblockUser(id: string) { return this.http.delete(`${this.api}/users/${id}/block`); }
+  report(targetType: ReportTargetType, targetId: string, reason: string, details?: string) {
+    return this.http.post(`${this.api}/reports`, { targetType, targetId, reason, details });
+  }
+
+  notifications() { return this.http.get<AppNotification[]>(`${this.api}/notifications`); }
+  unreadCount() { return this.http.get<number>(`${this.api}/notifications/unread-count`); }
+  markRead(id: string) { return this.http.post(`${this.api}/notifications/${id}/read`, {}); }
+  markAllRead() { return this.http.post(`${this.api}/notifications/read-all`, {}); }
+
+  uploadFiles(files: File[]) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f, f.name);
+    return this.http.post<{ urls: string[] }>(`${this.api}/media/upload`, fd);
+  }
+  uploadPostPhotos(postId: string, files: File[]) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f, f.name);
+    return this.http.post<{ urls: string[] }>(`${this.api}/posts/${postId}/photos`, fd);
+  }
+  uploadAvatar(file: File) {
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+    return this.http.post<{ avatarUrl: string }>(`${this.api}/artisans/me/avatar`, fd);
+  }
+
+  adminPending() { return this.http.get<ArtisanCard[]>(`${this.api}/admin/artisans/pending`); }
+  adminVerify(id: string) { return this.http.post(`${this.api}/admin/artisans/${id}/verify`, {}); }
+  adminStats() { return this.http.get<any>(`${this.api}/admin/stats`); }
+  adminReportedReviews() { return this.http.get<any[]>(`${this.api}/admin/reviews/reported`); }
+  adminHideReview(id: string) { return this.http.post(`${this.api}/admin/reviews/${id}/hide`, {}); }
+  adminReports() { return this.http.get<AdminReport[]>(`${this.api}/admin/reports`); }
+  adminResolveReport(id: string, action: 'dismiss' | 'delete' | 'suspend') {
+    return this.http.post(`${this.api}/admin/reports/${id}/resolve`, { action });
+  }
+}

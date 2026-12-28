@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Données d'exécution du backend : fichiers envoyés par les utilisateurs,
+# e-mails et SMS simulés (liens et codes), pièces d'identité privées.
+backend/Sna3i.Api/App_Data/
+backend/Sna3i.Api/wwwroot/uploads/*
+!backend/Sna3i.Api/wwwroot/uploads/.gitkeep
+
+# Angular
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+
+# Copies locales et archives
+_backup_*/
+*.zip
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db
+
+# Captures d’écran (gardées hors du dépôt)
+captures-sna3i/

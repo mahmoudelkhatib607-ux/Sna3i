@@ -1,0 +1,547 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ArtisanDetail, Post } from '../../core/models/models';
+import { PresenceService } from '../../core/services/presence.service';
+import { DialogService } from '../../shared/dialogs.component';
+import { ToastService } from '../../shared/toast.service';
+import { PostCardComponent } from '../feed/post-card.component';
+import { IconComponent } from '../../shared/icon.component';
+import { AvatarComponent } from '../../shared/avatar.component';
+import { BeforeAfterComponent } from '../../shared/before-after.component';
+import { BookingComponent } from '../agenda/booking.component';
+import { PortfolioItem } from '../../core/models/models';
+import { switchMap } from 'rxjs';
+
+@Component({
+  selector: 'app-artisan-detail',
+  standalone: true,
+  imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterComponent, BookingComponent],
+  host: { '(document:click)': 'moreOpen = false' },
+  template: `
+  @if (a) {
+    <div class="pf">
+      <!-- Bandeau blanc : couverture, identité, actions, onglets -->
+      <div class="pf-top">
+        <div class="pf-top-inner">
+          <div class="cover">
+            <div class="cover-pattern"></div>
+          </div>
+          <div class="head">
+            <div class="avatar-ring">
+              <app-avatar [name]="a.fullName" [src]="a.avatarUrl" [size]="168" [online]="!a.blockedByMe && presence.isOnline(a.userId)" />
+            </div>
+            <div class="id">
+              <h1>
+                {{ a.fullName }}
+                @if (a.isVerified) { <span class="verified-badge big" title="Artisan vérifié"><app-icon name="check" [size]="14" /></span> }
+              </h1>
+              <div class="followers">
+                <strong>{{ a.followersCount }}</strong> abonné{{ a.followersCount > 1 ? 's' : '' }}
+                @if (a.reviewsCount) { · <span class="stars">★</span> {{ a.averageRating }} ({{ a.reviewsCount }} avis) }
+                @if (!isMe && !a.blockedByMe && presence.label(a.userId); as st) { · <span class="pf-presence" [class.on]="presence.isOnline(a.userId)">{{ st }}</span> }
+              </div>
+              <div class="trade-chips">
+                @for (t of a.trades; track t) { <span class="badge badge-trade">{{ t }}</span> }
+                <span class="badge" [class.badge-avail]="a.availability===0" [class.badge-busy]="a.availability===1">
+                  ● {{ a.availability === 0 ? 'Disponible' : 'Occupé' }}
+                </span>
+                @if (a.acceptsUrgent) { <span class="badge pf-urgent"><app-icon name="flash" [size]="12" /> Urgences acceptées</span> }
+              </div>
+              @if (a.responseTimeLabel || a.phoneVerified) {
+                <div class="pf-trust">
+                  @if (a.responseTimeLabel) { <span [class.fast]="a.fastResponder"><app-icon name="timer" [size]="15" /> {{ a.responseTimeLabel }}</span> }
+                  @if (a.phoneVerified) { <span><app-icon name="phoneCheck" [size]="15" /> Téléphone confirmé</span> }
+                </div>
+              }
+            </div>
+            <div class="actions">
+              @if (isMe) {
+                <a class="btn btn-primary" routerLink="/profile"><app-icon name="edit" [size]="16" /> Modifier le profil</a>
+              } @else if (canContact && a.blockedByMe) {
+                <button class="btn btn-secondary" [disabled]="blockBusy" (click)="unblock()"><app-icon name="block" [size]="16" /> Débloquer</button>
+              } @else if (canContact) {
+                @if (a.isFollowedByMe) {
+                  <button class="btn btn-ghost" [disabled]="followBusy" (click)="toggleFollow()">
+                    <app-icon name="check" [size]="16" /> Abonné
+                  </button>
+                } @else {
+                  <button class="btn btn-primary" [disabled]="followBusy" (click)="toggleFollow()">
+                    <app-icon name="personAdd" [size]="16" /> Suivre
+                  </button>
+                }
+                <button class="btn btn-ghost" (click)="contact()"><app-icon name="chat" [size]="16" /> Message</button>
+                <button class="btn btn-ghost" (click)="booking = true"><app-icon name="calendar" [size]="16" /> Rendez-vous</button>
+                <button class="btn btn-secondary" (click)="contact()"><app-icon name="quote" [size]="16" /> Demander un devis</button>
+              } @else if (!auth.isLoggedIn()) {
+                <a class="btn btn-primary" routerLink="/login"><app-icon name="personAdd" [size]="16" /> Suivre</a>
+                <a class="btn btn-ghost" routerLink="/login"><app-icon name="calendar" [size]="16" /> Rendez-vous</a>
+              }
+              @if (canContact) {
+                <div class="pf-more" (click)="$event.stopPropagation()">
+                  <button class="btn btn-ghost pf-more-btn" (click)="moreOpen = !moreOpen" aria-label="Plus d'options"><app-icon name="more" [size]="18" /></button>
+                  @if (moreOpen) {
+                    <div class="menu-pop pf-more-menu">
+                      <button class="menu-item" (click)="report()"><app-icon name="flag" [size]="20" /> Signaler le profil</button>
+                      @if (!a.blockedByMe) {
+                        <button class="menu-item" (click)="block()"><app-icon name="block" [size]="20" /> Bloquer</button>
+                      } @else {
+                        <button class="menu-item" (click)="unblock()"><app-icon name="block" [size]="20" /> Débloquer</button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <div class="divider" style="margin:0 16px"></div>
+          <nav class="tabs">
+            <button [class.active]="tab==='posts'" (click)="tab='posts'">Publications</button>
+            <button [class.active]="tab==='photos'" (click)="tab='photos'">Photos</button>
+            @if (a.beforeAfter.length || isMe) {
+              <button [class.active]="tab==='beforeAfter'" (click)="tab='beforeAfter'">Avant / Après <span class="count">{{ a.beforeAfter.length }}</span></button>
+            }
+            <button [class.active]="tab==='reviews'" (click)="tab='reviews'">Avis <span class="count">{{ a.reviewsCount }}</span></button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="pf-body">
+        <aside class="pf-side">
+          <div class="card">
+            <h2 class="card-title">Intro</h2>
+            @if (a.bio) { <p class="bio">{{ a.bio }}</p> <div class="divider"></div> }
+            <div class="intro-row"><app-icon name="work" [size]="20" /><span>{{ a.trades.join(', ') || 'Artisan' }}</span></div>
+            <div class="intro-row"><app-icon name="place" [size]="20" /><span>Habite à <strong>{{ a.cityName || '—' }}</strong></span></div>
+            <div class="intro-row"><app-icon name="clock" [size]="20" /><span><strong>{{ a.yearsExperience }}</strong> an{{ a.yearsExperience > 1 ? 's' : '' }} d'expérience</span></div>
+            <div class="intro-row"><app-icon name="star" [size]="20" /><span>Note de <strong>{{ a.averageRating }}</strong> sur {{ a.reviewsCount }} avis</span></div>
+            <div class="intro-row"><app-icon name="people" [size]="20" /><span>Suivi par <strong>{{ a.followersCount }}</strong> personne{{ a.followersCount > 1 ? 's' : '' }}</span></div>
+            @if (a.isVerified) {
+              <div class="intro-row"><app-icon name="shield" [size]="20" /><span>Artisan vérifié par Sna3i</span></div>
+            }
+            @if (a.responseTimeLabel) {
+              <div class="intro-row"><app-icon name="timer" [size]="20" /><span>{{ a.responseTimeLabel }}</span></div>
+            }
+            @if (a.acceptsUrgent) {
+              <div class="intro-row"><app-icon name="flash" [size]="20" /><span>Intervient en <strong>urgence</strong></span></div>
+            }
+          </div>
+
+          @if (photos.length) {
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Photos</h2>
+                <button class="btn btn-flat btn-sm" (click)="tab='photos'">Toutes les photos</button>
+              </div>
+              <div class="photo-grid">
+                @for (url of photos.slice(0, 9); track url) {
+                  <img [src]="url" alt="" loading="lazy" (click)="tab='photos'" />
+                }
+              </div>
+            </div>
+          }
+        </aside>
+
+        <section class="pf-main">
+          @if (tab==='posts') {
+            @if (!a.portfolio.length) {
+              <div class="card empty-state">
+                <div class="empty-ic"><app-icon name="photo" [size]="36" /></div>
+                <h3>Aucune publication</h3>
+                <p>{{ isMe ? 'Partagez vos réalisations depuis l’accueil.' : 'Cet artisan n’a encore rien publié.' }}</p>
+              </div>
+            }
+            @if (a.blockedByMe) {
+              <div class="card empty-state">
+                <div class="empty-ic"><app-icon name="block" [size]="36" /></div>
+                <h3>Vous avez bloqué {{ a.fullName }}</h3>
+                <p>Débloquez cette personne pour voir ses publications et la contacter.</p>
+              </div>
+            }
+            @for (p of a.portfolio; track p.id) {
+              <app-post-card [post]="p" (removed)="onPostRemoved(p)"></app-post-card>
+            }
+          }
+
+          @if (tab==='photos') {
+            <div class="card">
+              <h2 class="card-title">Photos</h2>
+              @if (photos.length) {
+                <div class="photo-grid big">
+                  @for (url of photos; track url) { <img [src]="url" alt="" loading="lazy" /> }
+                </div>
+              } @else {
+                <p class="muted">Aucune photo pour le moment.</p>
+              }
+            </div>
+          }
+
+          @if (tab==='beforeAfter') {
+            @if (isMe) {
+              <div class="card ba-form">
+                <h2 class="card-title">Ajouter une réalisation avant / après</h2>
+                <div class="ba-picks">
+                  @for (k of ['before', 'after']; track k) {
+                    <label class="ba-pick" [class.has]="baPreview[k]">
+                      @if (baPreview[k]) { <img [src]="baPreview[k]" alt="" /> } @else { <app-icon name="photo" [size]="28" /> }
+                      <span>{{ k === 'before' ? 'Photo avant' : 'Photo après' }}</span>
+                      <input type="file" accept="image/*" hidden (change)="pickBa($event, k)" />
+                    </label>
+                  }
+                </div>
+                <input [(ngModel)]="baTitle" maxlength="120" placeholder="Titre (ex. : Rénovation d’une façade à La Marsa)" />
+                <textarea [(ngModel)]="baDesc" maxlength="1000" rows="2" placeholder="Description (facultatif)" class="ba-desc"></textarea>
+                @if (baError) { <div class="error">{{ baError }}</div> }
+                <div class="ba-form-actions">
+                  <button class="btn btn-primary" [disabled]="baBusy || !baFiles['before'] || !baFiles['after'] || baTitle.trim().length < 2" (click)="saveBa()">
+                    {{ baBusy ? 'Envoi…' : 'Publier la réalisation' }}
+                  </button>
+                </div>
+              </div>
+            }
+            @for (it of a.beforeAfter; track it.id) {
+              <div class="card ba-card">
+                <app-before-after [before]="it.beforeUrl" [after]="it.afterUrl" [label]="it.title" />
+                <div class="ba-body">
+                  <div>
+                    <strong>{{ it.title }}</strong>
+                    @if (it.description) { <p>{{ it.description }}</p> }
+                    <span class="small muted">{{ it.createdAt | date:'d MMMM y' }}</span>
+                  </div>
+                  @if (isMe) { <button class="icon-btn-plain" (click)="deleteBa(it)" aria-label="Supprimer la réalisation"><app-icon name="trash" [size]="18" /></button> }
+                </div>
+              </div>
+            }
+            @if (!a.beforeAfter.length && !isMe) {
+              <div class="card empty-state"><p class="muted">Aucune réalisation avant / après.</p></div>
+            }
+          }
+
+          @if (tab==='reviews') {
+            @if (canReview) {
+              <div class="card review-form">
+                <div class="rf-verified"><app-icon name="shield" [size]="16" /> Votre avis sera publié comme <strong>avis vérifié</strong> : vous avez accepté un devis de {{ firstName(a.fullName) }}.</div>
+                <div class="rf-head">
+                  <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
+                  <div>
+                    <strong>Recommandez-vous {{ firstName(a.fullName) }} ?</strong>
+                    <div class="rf-stars">
+                      @for (s of [1,2,3,4,5]; track s) {
+                        <button type="button" [class.on]="s <= myRating" (click)="myRating=s" [attr.aria-label]="s + ' étoiles'">
+                          <app-icon name="star" [size]="28" />
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <textarea [(ngModel)]="myComment" placeholder="Décrivez votre expérience…" rows="3"></textarea>
+                @if (reviewError) { <div class="error">{{ reviewError }}</div> }
+                <div style="text-align:right;margin-top:8px">
+                  <button class="btn btn-primary" [disabled]="!myRating" (click)="submitReview()">Publier mon avis</button>
+                </div>
+              </div>
+            }
+            @else if (reviewHint) {
+              <div class="card rf-hint">
+                <span class="rf-hint-ic"><app-icon name="shield" [size]="20" /></span>
+                <div>
+                  <strong>Des avis 100 % vérifiés</strong>
+                  <p class="muted">Sur Sna3i, seuls les clients ayant accepté un devis de {{ firstName(a.fullName) }} peuvent laisser un avis. Demandez un devis pour travailler avec {{ firstName(a.fullName) }}.</p>
+                  <button class="btn btn-secondary btn-sm" (click)="contact()"><app-icon name="quote" [size]="16" /> Demander un devis</button>
+                </div>
+              </div>
+            }
+            <div class="card">
+              <h2 class="card-title">Avis
+                @if (a.reviewsCount) { <span class="muted rating-sum">· <span class="stars">★</span> {{ a.averageRating }} sur 5</span> }
+              </h2>
+              @for (r of a.reviews; track r.id) {
+                <div class="review">
+                  <app-avatar [name]="r.clientName" [size]="40" />
+                  <div class="review-main">
+                    <div class="review-top">
+                      <strong>{{ r.clientName }}</strong>
+                      <span class="stars">{{ stars(r.rating) }}</span>
+                      @if (r.isVerified) { <span class="rv-badge" title="Avis laissé après un devis accepté"><app-icon name="check" [size]="12" /> Avis vérifié</span> }
+                    </div>
+                    @if (r.comment) { <p>{{ r.comment }}</p> }
+                    <div class="small muted">{{ r.createdAt | date:'d MMMM y' }}</div>
+                  </div>
+                </div>
+              }
+              @if (!a.reviews.length) { <p class="muted">Pas encore d'avis.</p> }
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+    @if (booking) { <app-booking [artisanId]="a.userId" [artisanName]="a.fullName" (closed)="booking = false" /> }
+  } @else if (loading) {
+    <div class="container"><div class="card empty-state"><p>Chargement…</p></div></div>
+  } @else {
+    <div class="container">
+      <div class="card empty-state">
+        <div class="empty-ic"><app-icon name="person" [size]="36" /></div>
+        <h3>Ce profil n'est pas disponible</h3>
+        <p>Le lien est peut-être incorrect ou le profil a été supprimé.</p>
+        <a routerLink="/feed" class="btn btn-primary">Retour à l'accueil</a>
+      </div>
+    </div>
+  }
+  `,
+  styles: [`
+    .pf-urgent { background: #FDE7EA; color: #C4122F; }
+    .pf-trust { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .pf-trust span { display: inline-flex; align-items: center; gap: 4px; }
+    .pf-trust .fast { color: #1E7B34; font-weight: 600; }
+    .ba-form { padding: 16px; }
+    .ba-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .ba-pick { position: relative; aspect-ratio: 4 / 3; border: 1px dashed var(--line); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); cursor: pointer; overflow: hidden; margin: 0; }
+    .ba-pick:hover { background: var(--hover); }
+    .ba-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ba-pick.has span { position: relative; background: rgba(0,0,0,.6); color: #fff; padding: 2px 8px; border-radius: 10px; }
+    .ba-desc { margin-top: 8px; }
+    .ba-form-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .pf-main > .ba-card { padding: 0; overflow: hidden; }
+    .ba-body { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 16px; }
+    .ba-body p { margin: 4px 0; }
+    .pf-presence { color: var(--muted); }
+    .pf-presence.on { color: #31A24C; font-weight: 600; }
+    .pf-more { position: relative; }
+    .pf-more-btn { padding: 0 12px; }
+    .pf-more-menu { right: 0; top: 44px; min-width: 240px; z-index: 30; }
+    .pf-more-menu .menu-item app-icon { color: var(--ink); }
+    .rv-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #31A24C; background: #E7F3E8; border-radius: 10px; padding: 1px 8px 1px 6px; }
+    .rf-verified { display: flex; gap: 6px; align-items: center; font-size: 13px; color: #31A24C; background: #E7F3E8; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; }
+    .rf-hint { display: flex; gap: 12px; align-items: flex-start; padding: 16px; }
+    .rf-hint p { margin: 4px 0 10px; font-size: 14px; }
+    .rf-hint-ic { width: 40px; height: 40px; border-radius: 50%; background: #E7F3E8; color: #31A24C; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pf-top { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+    .pf-top-inner { max-width: 1100px; margin: 0 auto; }
+    .cover {
+      position: relative; height: 380px; border-radius: 0 0 8px 8px; overflow: hidden;
+      background: linear-gradient(120deg, #0B3F8C 0%, #1877F2 45%, #3FA2FF 75%, #F5A623 120%);
+    }
+    .cover-pattern {
+      position: absolute; inset: 0; opacity: .12;
+      background-image: radial-gradient(#fff 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+    .cover::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%;
+      background: linear-gradient(to top, rgba(0,0,0,.25), transparent);
+    }
+    .head { display: flex; align-items: flex-end; gap: 16px; padding: 0 32px 16px; margin-top: -84px; position: relative; z-index: 1; flex-wrap: wrap; }
+    .avatar-ring { border-radius: 50%; padding: 4px; background: #fff; display: flex; }
+    .id { flex: 1; min-width: 240px; padding-bottom: 8px; }
+    .id h1 { margin: 0; font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+    .verified-badge.big { width: 22px; height: 22px; margin-left: 6px; }
+    .followers { color: var(--muted); font-size: 15px; font-weight: 600; margin-top: 4px; }
+    .followers strong { color: var(--muted); }
+    .trade-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .actions { display: flex; gap: 8px; padding-bottom: 12px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 4px; padding: 4px 24px 0; }
+    .tabs button {
+      position: relative; height: 56px; padding: 0 16px; border: none; background: none; cursor: pointer;
+      font-weight: 600; font-size: 15px; color: var(--muted); border-radius: 8px; margin: 4px 0;
+    }
+    .tabs button:hover { background: var(--hover); }
+    .tabs button.active { color: var(--blue); border-radius: 0; margin-bottom: 0; }
+    .tabs button.active:hover { background: none; }
+    .tabs button.active::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--blue); border-radius: 3px 3px 0 0;
+    }
+    .tabs .count { font-weight: 400; margin-left: 2px; }
+
+    .pf-body {
+      max-width: 1100px; margin: 0 auto; padding: 16px;
+      display: grid; grid-template-columns: 2fr 3fr; gap: 16px; align-items: start;
+    }
+    .pf-side { position: sticky; top: calc(var(--topbar-h) + 16px); display: flex; flex-direction: column; gap: 16px; }
+    .pf-side .card, .pf-main > .card { padding: 16px; }
+    .pf-main > .card { margin-bottom: 16px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .card-head .card-title { margin: 0; }
+    .bio { text-align: center; margin: 0 0 12px; font-size: 15px; white-space: pre-wrap; }
+    .intro-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ink); font-size: 15px; }
+    .intro-row app-icon { color: #8C939D; }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 8px; overflow: hidden; }
+    .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; cursor: pointer; background: var(--btn-gray); }
+    .photo-grid.big { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; border-radius: 0; }
+    .photo-grid.big img { border-radius: 8px; }
+
+    .review-form textarea { margin-top: 12px; }
+    .rf-head { display: flex; gap: 12px; align-items: center; }
+    .rf-stars { display: flex; gap: 2px; margin-top: 4px; }
+    .rf-stars button { border: none; background: none; padding: 0; cursor: pointer; color: #CED0D4; display: flex; }
+    .rf-stars button.on { color: #F7B928; }
+    .rating-sum { font-size: 15px; font-weight: 400; }
+    .review { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+    .review:first-of-type { border-top: none; }
+    .review-main { flex: 1; min-width: 0; }
+    .review-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .review p { margin: 4px 0; }
+
+    @media (max-width: 900px) {
+      .pf-body { grid-template-columns: 1fr; }
+      .pf-side { position: static; }
+      .cover { height: 220px; border-radius: 0; }
+      .head { flex-direction: column; align-items: center; text-align: center; margin-top: -90px; padding: 0 16px 16px; }
+      .id h1 { justify-content: center; font-size: 26px; }
+      .trade-chips, .actions { justify-content: center; }
+      .tabs { padding: 0 8px; overflow-x: auto; }
+    }
+  `]
+})
+export class ArtisanDetailComponent implements OnInit {
+  a: ArtisanDetail | null = null;
+  loading = true;
+  id = '';
+  myRating = 0;
+  myComment = '';
+  reviewError = '';
+  tab: 'posts' | 'photos' | 'reviews' | 'beforeAfter' = 'posts';
+  booking = false;
+  baFiles: Record<string, File | null> = { before: null, after: null };
+  baPreview: Record<string, string | null> = { before: null, after: null };
+  baTitle = '';
+  baDesc = '';
+  baBusy = false;
+  baError = '';
+  followBusy = false;
+  blockBusy = false;
+  moreOpen = false;
+  presence = inject(PresenceService);
+  private dialogs = inject(DialogService);
+  private toast = inject(ToastService);
+
+  constructor(
+    private api: ApiService,
+    private route: ActivatedRoute,
+    private router: Router,
+    public auth: AuthService
+  ) {}
+
+  ngOnInit() {
+    this.id = this.route.snapshot.paramMap.get('id')!;
+    this.loading = true;
+    this.api.getArtisan(this.id).subscribe({
+      next: a => {
+        this.a = a;
+        this.loading = false;
+        this.presence.track([a.userId]);
+        // Lien « Laisser un avis » (fin de travaux) : ouvre directement l'onglet des avis.
+        if (this.route.snapshot.queryParamMap.get('avis')) this.tab = 'reviews';
+      },
+      error: () => this.loading = false
+    });
+  }
+
+  get canContact() { return this.auth.isLoggedIn() && this.auth.userId !== this.id; }
+  /** Avis possible uniquement après un devis accepté (calculé par le serveur). */
+  get canReview() { return !!this.a?.canReview; }
+  /** Explique pourquoi on ne peut pas (encore) laisser d'avis. */
+  get reviewHint() {
+    return !!this.a && this.canContact && !this.a.blockedByMe && !this.a.canReview
+      && !this.a.reviews.some(r => r.clientId === this.auth.userId);
+  }
+
+  report() {
+    this.moreOpen = false;
+    if (this.a) this.dialogs.openReport({ type: 1, id: this.a.userId, user: { id: this.a.userId, name: this.a.fullName } });
+  }
+  block() {
+    this.moreOpen = false;
+    if (!this.a) return;
+    this.dialogs.confirmBlock({ id: this.a.userId, name: this.a.fullName, onDone: () => this.ngOnInit() });
+  }
+  unblock() {
+    this.moreOpen = false;
+    if (!this.a) return;
+    this.blockBusy = true;
+    this.api.unblockUser(this.a.userId).subscribe({
+      next: () => { this.blockBusy = false; this.toast.show(`${this.a!.fullName} est débloqué(e).`); this.ngOnInit(); },
+      error: () => this.blockBusy = false
+    });
+  }
+  onPostRemoved(p: Post) {
+    if (this.a) this.a.portfolio = this.a.portfolio.filter(x => x.id !== p.id);
+  }
+
+  contact() {
+    if (!this.auth.isLoggedIn()) { this.router.navigate(['/login']); return; }
+    this.api.startConversation(this.id).subscribe(c => this.router.navigate(['/messages', c.id]));
+  }
+  toggleFollow() {
+    if (!this.a) return;
+    if (!this.auth.isLoggedIn()) { this.router.navigate(['/login']); return; }
+    const wasFollowing = this.a.isFollowedByMe;
+    this.followBusy = true;
+    const req = wasFollowing ? this.api.unfollow(this.id) : this.api.follow(this.id);
+    req.subscribe({
+      next: () => {
+        this.a!.isFollowedByMe = !wasFollowing;
+        this.a!.followersCount += wasFollowing ? -1 : 1;
+        this.followBusy = false;
+      },
+      error: () => this.followBusy = false
+    });
+  }
+  submitReview() {
+    this.reviewError = '';
+    this.api.addReview(this.id, this.myRating, this.myComment).subscribe({
+      next: () => this.ngOnInit(),
+      error: e => this.reviewError = e?.error ?? 'Échec de l’envoi.'
+    });
+  }
+  pickBa(ev: Event, k: string) {
+    const input = ev.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { this.baError = 'Image trop volumineuse (5 Mo maximum).'; return; }
+    if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!);
+    this.baFiles[k] = f;
+    this.baPreview[k] = URL.createObjectURL(f);
+    this.baError = '';
+  }
+  saveBa() {
+    const b = this.baFiles['before'], af = this.baFiles['after'];
+    if (!b || !af || !this.a) return;
+    this.baBusy = true;
+    this.baError = '';
+    this.api.uploadFiles([b, af]).pipe(
+      switchMap(r => this.api.addBeforeAfter(this.baTitle.trim(), this.baDesc.trim() || null, r.urls[0], r.urls[1]))
+    ).subscribe({
+      next: (it: PortfolioItem) => {
+        this.baBusy = false;
+        this.a!.beforeAfter = [it, ...this.a!.beforeAfter];
+        for (const k of ['before', 'after']) { if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!); this.baPreview[k] = null; this.baFiles[k] = null; }
+        this.baTitle = ''; this.baDesc = '';
+        this.toast.show('Réalisation ajoutée à votre profil.');
+      },
+      error: e => { this.baBusy = false; this.baError = typeof e?.error === 'string' ? e.error : 'Envoi impossible.'; }
+    });
+  }
+  deleteBa(it: PortfolioItem) {
+    this.api.deleteBeforeAfter(it.id).subscribe(() => {
+      if (this.a) this.a.beforeAfter = this.a.beforeAfter.filter(x => x.id !== it.id);
+      this.toast.show('Réalisation supprimée.');
+    });
+  }
+  initials(name: string) {
+    return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+  }
+  stars(n: number) { return '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)); }
+  firstName(name: string) { return (name || '').split(' ')[0]; }
+  get isMe() { return this.auth.isLoggedIn() && this.auth.userId === this.id; }
+  /** Toutes les images (hors vidéos) des réalisations, pour la grille « Photos ». */
+  get photos(): string[] {
+    return (this.a?.portfolio ?? []).flatMap(p => p.photos).filter(u => !/\.(mp4|webm|mov|ogg|m4v)(\?|$)/i.test(u));
+  }
+}

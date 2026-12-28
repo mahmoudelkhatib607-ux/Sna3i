@@ -1,0 +1,431 @@
+import { Component, OnInit, effect, HostListener, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { filter } from 'rxjs';
+import { AuthService } from './core/services/auth.service';
+import { RealtimeService } from './core/services/realtime.service';
+import { ApiService } from './core/services/api.service';
+import { PresenceService } from './core/services/presence.service';
+import { AppNotification } from './core/models/models';
+import { SearchBarComponent } from './features/search/search-bar.component';
+import { ChatDockComponent } from './features/messages/chat-dock.component';
+import { CallOverlayComponent } from './features/messages/call-overlay.component';
+import { IconComponent } from './shared/icon.component';
+import { AvatarComponent } from './shared/avatar.component';
+import { ColorIconComponent } from './shared/color-icon.component';
+import { ToastsComponent } from './shared/toast.service';
+import { DialogsComponent } from './shared/dialogs.component';
+
+type Menu = 'apps' | 'notif' | 'account' | null;
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, SearchBarComponent, ChatDockComponent, CallOverlayComponent, IconComponent, AvatarComponent, ColorIconComponent, ToastsComponent, DialogsComponent],
+  template: `
+  @if (chrome()) {
+  <header class="topbar">
+    <!-- Gauche : logo + recherche -->
+    <div class="top-left">
+      <a routerLink="/feed" class="logo" aria-label="Accueil Sna3i">S</a>
+      <app-search-bar></app-search-bar>
+    </div>
+
+    <!-- Centre : onglets -->
+    <nav class="top-center">
+      <a routerLink="/feed" routerLinkActive="active" #t1="routerLinkActive" class="tab" data-tip="Accueil">
+        <app-icon [name]="t1.isActive ? 'home' : 'homeOutline'" [size]="28" />
+      </a>
+      <a routerLink="/search" routerLinkActive="active" #t2="routerLinkActive" class="tab" data-tip="Artisans">
+        <app-icon [name]="t2.isActive ? 'people' : 'peopleOutline'" [size]="28" />
+      </a>
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/messages" routerLinkActive="active" #t3="routerLinkActive" class="tab" data-tip="Messages">
+          <app-icon [name]="t3.isActive ? 'chat' : 'chatOutline'" [size]="26" />
+        </a>
+        @if (auth.isArtisan) {
+          <a routerLink="/profile" routerLinkActive="active" #t4="routerLinkActive" class="tab" data-tip="Mon profil pro">
+            <app-icon [name]="t4.isActive ? 'work' : 'workOutline'" [size]="26" />
+          </a>
+        }
+        @if (auth.isAdmin) {
+          <a routerLink="/admin" routerLinkActive="active" #t5="routerLinkActive" class="tab" data-tip="Administration">
+            <app-icon [name]="t5.isActive ? 'shield' : 'shieldOutline'" [size]="26" />
+          </a>
+        }
+      }
+    </nav>
+
+    <!-- Droite : menu, messages, notifications, compte -->
+    <div class="top-right" (click)="$event.stopPropagation()">
+      @if (auth.isLoggedIn()) {
+        <div class="pop-wrap">
+          <button class="icon-btn" [class.active]="menu==='apps'" (click)="toggle('apps')" data-tip="Menu" aria-label="Menu">
+            <app-icon name="apps" [size]="20" />
+          </button>
+          @if (menu === 'apps') {
+            <div class="menu-pop apps-pop">
+              <h3 class="pop-title">Menu</h3>
+              <a class="menu-item" routerLink="/search" (click)="menu=null">
+                <app-color-icon name="artisans" [size]="36" />
+                <span><strong>Trouver un artisan</strong><small>Par métier, ville ou nom</small></span>
+              </a>
+              <a class="menu-item" routerLink="/messages" (click)="menu=null">
+                <app-color-icon name="messages" [size]="36" />
+                <span><strong>Messages</strong><small>Vos discussions et devis</small></span>
+              </a>
+              <a class="menu-item" routerLink="/demandes" (click)="menu=null">
+                <app-color-icon name="jobs" [size]="36" />
+                <span><strong>Demandes de travaux</strong><small>Publiez un besoin, recevez des réponses</small></span>
+              </a>
+              <a class="menu-item" routerLink="/agenda" (click)="menu=null">
+                <app-color-icon name="agenda" [size]="36" />
+                <span><strong>Agenda</strong><small>Vos rendez-vous et rappels</small></span>
+              </a>
+              @if (auth.isArtisan) {
+                <a class="menu-item" routerLink="/tableau-de-bord" (click)="menu=null">
+                  <app-color-icon name="dashboard" [size]="36" />
+                  <span><strong>Tableau de bord</strong><small>Visites, contacts, devis, réactivité</small></span>
+                </a>
+              }
+              <a class="menu-item" routerLink="/verification" (click)="menu=null">
+                <app-color-icon name="verify" [size]="36" />
+                <span><strong>Vérification du compte</strong><small>Téléphone{{ auth.isArtisan ? ', CIN et patente' : '' }}</small></span>
+              </a>
+              <a class="menu-item" routerLink="/enregistrements" (click)="menu=null">
+                <span class="side-ic gray"><app-icon name="bookmark" [size]="20" /></span>
+                <span class="side-label">Enregistrements</span>
+                <app-icon name="chevronRight" [size]="22" class="muted" />
+              </a>
+              <a class="menu-item" routerLink="/parametres/blocages" (click)="menu=null">
+                <span class="side-ic gray"><app-icon name="block" [size]="20" /></span>
+                <span class="side-label">Personnes bloquées</span>
+                <app-icon name="chevronRight" [size]="22" class="muted" />
+              </a>
+              <a class="menu-item" routerLink="/notifications" (click)="menu=null">
+                <app-color-icon name="notifications" [size]="36" />
+                <span><strong>Notifications</strong><small>Toute votre activité</small></span>
+              </a>
+              @if (auth.isArtisan) {
+                <a class="menu-item" routerLink="/profile" (click)="menu=null">
+                  <app-color-icon name="pro" [size]="36" />
+                  <span><strong>Profil professionnel</strong><small>Métiers, bio, disponibilité</small></span>
+                </a>
+              }
+              @if (auth.isAdmin) {
+                <a class="menu-item" routerLink="/admin" (click)="menu=null">
+                  <app-color-icon name="admin" [size]="36" />
+                  <span><strong>Administration</strong><small>Vérifications et modération</small></span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+
+        <a class="icon-btn" routerLink="/messages" routerLinkActive="active" data-tip="Messages" aria-label="Messages">
+          <app-icon name="sms" [size]="20" />
+        </a>
+
+        <div class="pop-wrap">
+          <button class="icon-btn" [class.active]="menu==='notif'" (click)="toggle('notif')" data-tip="Notifications" aria-label="Notifications">
+            <app-icon name="bell" [size]="20" />
+            @if (rt.unread() > 0) { <span class="badge-count">{{ rt.unread() > 99 ? '99+' : rt.unread() }}</span> }
+          </button>
+          @if (menu === 'notif') {
+            <div class="menu-pop notif-pop">
+              <div class="np-head">
+                <h3 class="pop-title">Notifications</h3>
+                <button class="btn btn-flat btn-sm" (click)="markAllNotif()">Tout marquer comme lu</button>
+              </div>
+              <div class="np-tabs">
+                <button class="chip" [class.active]="notifTab==='all'" (click)="notifTab='all'">Toutes</button>
+                <button class="chip" [class.active]="notifTab==='unread'" (click)="notifTab='unread'">Non lues</button>
+              </div>
+              <div class="np-list">
+                @for (n of visibleNotifs; track n.id) {
+                  <button class="np-item" (click)="openNotif(n)">
+                    <span class="np-ic" [style.background]="notifColor(n.type)"><app-icon [name]="notifIcon(n.type)" [size]="22" /></span>
+                    <span class="np-body">
+                      <span class="np-title" [class.read]="n.isRead">{{ n.title }}</span>
+                      @if (n.body) { <span class="np-text">{{ n.body }}</span> }
+                      <span class="np-time" [class.read]="n.isRead">{{ n.createdAt | date:'d MMM, HH:mm' }}</span>
+                    </span>
+                    @if (!n.isRead) { <span class="np-dot"></span> }
+                  </button>
+                }
+                @if (!visibleNotifs.length) {
+                  <div class="np-empty">
+                    <app-icon name="bell" [size]="40" />
+                    <p>{{ notifTab === 'unread' ? 'Aucune notification non lue' : 'Aucune notification' }}</p>
+                  </div>
+                }
+              </div>
+              <a routerLink="/notifications" class="btn btn-ghost btn-block" (click)="menu=null">Voir toutes les notifications</a>
+            </div>
+          }
+        </div>
+
+        <div class="pop-wrap">
+          <button class="acct-btn" (click)="toggle('account')" data-tip="Compte" aria-label="Compte">
+            <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
+            <span class="acct-chev"><app-icon name="chevronDown" [size]="12" /></span>
+          </button>
+          @if (menu === 'account') {
+            <div class="menu-pop acct-pop">
+              <div class="acct-card">
+                @if (auth.isArtisan) {
+                  <a class="menu-item" [routerLink]="['/artisans', auth.userId]" (click)="menu=null">
+                    <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="36" />
+                    <span class="acct-name">{{ auth.fullName() }}</span>
+                  </a>
+                } @else {
+                  <div class="menu-item static">
+                    <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="36" />
+                    <span class="acct-name">{{ auth.fullName() }}</span>
+                  </div>
+                }
+                <div class="divider" style="margin:4px 8px"></div>
+                <div class="acct-role">{{ roleLabel }}</div>
+              </div>
+              @if (auth.isArtisan) {
+                <a class="menu-item" [routerLink]="['/artisans', auth.userId]" (click)="menu=null">
+                  <span class="side-ic gray"><app-icon name="person" [size]="20" /></span>
+                  <span class="side-label">Voir mon profil public</span>
+                  <app-icon name="chevronRight" [size]="22" class="muted" />
+                </a>
+                <a class="menu-item" routerLink="/profile" (click)="menu=null">
+                  <span class="side-ic gray"><app-icon name="edit" [size]="20" /></span>
+                  <span class="side-label">Modifier mon profil</span>
+                  <app-icon name="chevronRight" [size]="22" class="muted" />
+                </a>
+              }
+              @if (auth.isAdmin) {
+                <a class="menu-item" routerLink="/admin" (click)="menu=null">
+                  <span class="side-ic gray"><app-icon name="shield" [size]="20" /></span>
+                  <span class="side-label">Administration</span>
+                  <app-icon name="chevronRight" [size]="22" class="muted" />
+                </a>
+              }
+              <a class="menu-item" routerLink="/notifications" (click)="menu=null">
+                <span class="side-ic gray"><app-icon name="bell" [size]="20" /></span>
+                <span class="side-label">Notifications</span>
+                <app-icon name="chevronRight" [size]="22" class="muted" />
+              </a>
+              <button class="menu-item" (click)="logout()">
+                <span class="side-ic gray"><app-icon name="logout" [size]="20" /></span>
+                <span class="side-label">Se déconnecter</span>
+              </button>
+              <div class="acct-foot">Sna3i · Artisans de Tunisie © 2026</div>
+            </div>
+          }
+        </div>
+      } @else {
+        <a routerLink="/login" class="btn btn-primary">Se connecter</a>
+        <a routerLink="/register" class="btn btn-green">Créer un compte</a>
+      }
+    </div>
+  </header>
+  }
+  <main [class.with-chrome]="chrome()"><router-outlet /></main>
+  @if (chrome()) { <app-chat-dock /> }
+  @if (auth.isLoggedIn()) { <app-call-overlay /> <app-dialogs /> }
+  <app-toasts />
+  `,
+  styles: [`
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: var(--topbar-h);
+      background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 2px 4px rgba(0,0,0,.06);
+      display: flex; align-items: center; padding: 0 16px; gap: 8px;
+    }
+    main.with-chrome { padding-top: var(--topbar-h); }
+
+    .top-left { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 25%, #3d93ff, #1877F2 55%, #0b5fd6);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 24px; letter-spacing: -.02em; text-decoration: none !important;
+    }
+    .logo:hover { filter: brightness(1.06); }
+
+    .top-center { flex: 0 1 680px; display: flex; justify-content: center; align-items: stretch; height: 100%; gap: 8px; }
+    .tab {
+      position: relative; flex: 0 1 128px; display: flex; align-items: center; justify-content: center;
+      color: var(--muted); text-decoration: none !important; margin: 4px 0;
+      border-radius: 8px;
+    }
+    .tab:hover { background: var(--hover); }
+    .tab.active { color: var(--blue); margin-bottom: 0; border-radius: 0; }
+    .tab.active:hover { background: transparent; }
+    .tab.active::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      background: var(--blue); border-radius: 3px 3px 0 0;
+    }
+
+    .top-right { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .pop-wrap { position: relative; }
+    .badge-count {
+      position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px;
+      border-radius: 10px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff;
+    }
+    .acct-btn { position: relative; border: none; background: none; padding: 0; cursor: pointer; border-radius: 50%; display: flex; }
+    .acct-btn:hover { filter: brightness(.95); }
+    .acct-chev {
+      position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--btn-gray); color: var(--ink); box-shadow: 0 0 0 2px #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Infobulles (data-tip) */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::before {
+      content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,.8); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap;
+      padding: 6px 10px; border-radius: 8px; pointer-events: none; z-index: 400;
+    }
+    .pop-wrap:has(.menu-pop) [data-tip]:hover::before { display: none; }
+
+    /* Menus */
+    .menu-pop { right: 0; top: calc(100% + 8px); }
+    .pop-title { margin: 4px 8px 8px; font-size: 24px; font-weight: 700; }
+    .apps-pop { width: 360px; }
+    .apps-pop .menu-item span:last-child { display: flex; flex-direction: column; }
+    .apps-pop small { color: var(--muted); font-size: 13px; font-weight: 400; }
+    .acct-pop { width: 360px; }
+    .acct-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.15); padding: 4px; margin-bottom: 12px; }
+    .acct-name { font-weight: 600; font-size: 17px; }
+    .acct-role { padding: 4px 12px 8px; font-size: 13px; color: var(--muted); }
+    .menu-item.static { cursor: default; }
+    .menu-item.static:hover { background: none; }
+    .acct-foot { font-size: 12px; color: var(--muted); padding: 12px 8px 4px; }
+
+    .notif-pop { width: 380px; max-height: calc(100vh - 72px); display: flex; flex-direction: column; }
+    .np-head { display: flex; align-items: center; justify-content: space-between; }
+    .np-tabs { display: flex; gap: 8px; padding: 0 8px 8px; }
+    .np-tabs .chip { height: 36px; font-size: 15px; }
+    .np-list { overflow-y: auto; flex: 1; margin-bottom: 8px; }
+    .np-item {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: none; background: none;
+      border-radius: 8px; cursor: pointer; text-align: left;
+    }
+    .np-item:hover { background: var(--hover); }
+    .np-ic {
+      width: 56px; height: 56px; border-radius: 50%; color: #fff; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .np-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .np-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+    .np-title.read { font-weight: 400; }
+    .np-text { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .np-time { font-size: 13px; font-weight: 600; color: var(--blue); }
+    .np-time.read { color: var(--muted); font-weight: 400; }
+    .np-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+    .np-empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+    .np-empty p { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
+
+    @media (max-width: 1100px) {
+      .top-center { flex-basis: 420px; }
+      .tab { flex-basis: 80px; }
+    }
+    @media (max-width: 760px) {
+      .top-center { display: none; }
+      .topbar { padding: 0 8px; }
+      .notif-pop, .acct-pop, .apps-pop { position: fixed; left: 8px; right: 8px; width: auto; top: 60px; }
+    }
+  `]
+})
+export class AppComponent implements OnInit {
+  menu: Menu = null;
+  notifTab: 'all' | 'unread' = 'all';
+  notifPreview: AppNotification[] = [];
+  /** Barre du haut masquée sur les écrans de connexion / inscription. */
+  chrome = signal(true);
+
+  constructor(
+    public auth: AuthService,
+    public rt: RealtimeService,
+    private api: ApiService,
+    private router: Router,
+    private presence: PresenceService
+  ) {
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        this.rt.connect();
+        this.api.unreadCount().subscribe(c => this.rt.unread.set(c));
+      } else {
+        this.rt.disconnect();
+        this.rt.unread.set(0);
+        this.presence.reset();
+      }
+    }, { allowSignalWrites: true });
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(e => {
+      const url = (e as NavigationEnd).urlAfterRedirects;
+      this.chrome.set(!/^\/(login|register|mot-de-passe-oublie|reinitialiser-mot-de-passe)(\?|$|\/)/.test(url));
+      this.menu = null;
+    });
+  }
+
+  ngOnInit() {
+    this.rt.notification$.subscribe(() => {
+      this.api.unreadCount().subscribe(c => this.rt.unread.set(c));
+      if (this.menu === 'notif') this.loadNotifs();
+    });
+  }
+
+  get roleLabel() {
+    const r: string[] = [];
+    if (this.auth.isArtisan) r.push('Artisan');
+    if (this.auth.isClient) r.push('Client');
+    if (this.auth.isAdmin) r.push('Administrateur');
+    return r.join(' · ') || 'Membre';
+  }
+
+  get visibleNotifs() {
+    return this.notifTab === 'unread' ? this.notifPreview.filter(n => !n.isRead) : this.notifPreview;
+  }
+
+  @HostListener('document:click')
+  onDocClick() { this.menu = null; }
+
+  @HostListener('document:keydown.escape')
+  onEsc() { this.menu = null; }
+
+  toggle(m: Menu) {
+    this.menu = this.menu === m ? null : m;
+    if (this.menu === 'notif') this.loadNotifs();
+  }
+  loadNotifs() {
+    this.api.notifications().subscribe(n => this.notifPreview = n.slice(0, 12));
+  }
+  markAllNotif() {
+    this.api.markAllRead().subscribe(() => {
+      this.notifPreview.forEach(n => n.isRead = true);
+      this.rt.unread.set(0);
+    });
+  }
+  openNotif(n: AppNotification) {
+    if (!n.isRead) {
+      this.api.markRead(n.id).subscribe(() => {
+        n.isRead = true;
+        this.rt.unread.update(v => Math.max(0, v - 1));
+      });
+    }
+    this.menu = null;
+    if (n.linkUrl) this.router.navigateByUrl(n.linkUrl);
+    else this.router.navigate(['/notifications']);
+  }
+  notifIcon(type: number) {
+    return ['chat', 'quote', 'star', 'personAdd', 'check', 'comment', 'work', 'clock', 'like'][type] ?? 'bell';
+  }
+  notifColor(type: number) {
+    return ['linear-gradient(135deg,#00B2FF,#006AFF)', '#F5A623', '#F7B928', '#1877F2', '#45BD62',
+      '#9360F7', '#FB724B', '#2ABBA7', '#1877F2'][type] ?? '#1877F2';
+  }
+
+  logout() {
+    this.menu = null;
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
+}

@@ -1,0 +1,254 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Sna3i.Api.Enums;
+using Sna3i.Api.Models;
+
+namespace Sna3i.Api.Data;
+
+/// <summary>
+/// Génère en masse des comptes de test (artisans + clients) tunisiens.
+/// Lancé via l'argument de ligne de commande : dotnet run -- seeddemo [nombre].
+/// Performant : un seul hash de mot de passe réutilisé + insertions par lots.
+/// Tous les comptes partagent le mot de passe "Test#2026".
+/// </summary>
+public static class DemoSeeder
+{
+    public const string DemoDomain = "demo.sna3i.tn";
+    public const string DemoPassword = "Test#2026";
+
+    private static readonly string[] FirstNames =
+    {
+        "Mohamed", "Ahmed", "Ali", "Youssef", "Mehdi", "Amine", "Bilel", "Hassen", "Khaled", "Nizar",
+        "Oussama", "Rami", "Sami", "Skander", "Wassim", "Zied", "Aymen", "Hamza", "Firas", "Marwen",
+        "Fatma", "Mariem", "Nour", "Ines", "Sarra", "Rania", "Emna", "Hiba", "Asma", "Yasmine",
+        "Salma", "Dorra", "Amel", "Leila", "Sana", "Olfa", "Rim", "Syrine", "Maha", "Chaima"
+    };
+
+    private static readonly string[] LastNames =
+    {
+        "Ben Ali", "Trabelsi", "Gharbi", "Jlassi", "Chaabane", "Bouazizi", "Ben Salah", "Mejri", "Ayari",
+        "Khelifi", "Hamdi", "Jebali", "Sassi", "Belhadj", "Ben Youssef", "Dridi", "Ferchichi", "Guesmi",
+        "Hammami", "Karray", "Louati", "Maaloul", "Nasri", "Oueslati", "Rekik", "Saidi", "Tounsi",
+        "Zouari", "Abidi", "Baccouche", "Cherif", "Daoud", "Fekih", "Ghannouchi", "Haddad", "Jaziri"
+    };
+
+    private static readonly string[] Bios =
+    {
+        "Artisan passionné avec un vrai souci du détail et du travail bien fait.",
+        "Plus de dix ans d'expérience au service des particuliers et des entreprises.",
+        "Devis gratuit, interventions rapides et travail garanti.",
+        "Spécialiste des rénovations et des finitions soignées.",
+        "Disponible sur tout le Grand Tunis pour vos chantiers.",
+        "Qualité, ponctualité et prix justes : ma réputation en dépend.",
+        "J'accompagne mes clients de la conception à la réalisation.",
+        "Savoir-faire traditionnel tunisien et matériaux de qualité."
+    };
+
+    private static readonly string[] PostTexts =
+    {
+        "Chantier terminé cette semaine, très content du résultat ! 👌",
+        "Petite rénovation de salle de bain à Tunis.",
+        "Installation réalisée dans les délais. Merci au client pour sa confiance.",
+        "Avant / après : la différence parle d'elle-même.",
+        "Nouveau projet livré aujourd'hui. Qualité garantie !",
+        "Finitions soignées pour cette cuisine sur mesure.",
+        "Intervention rapide ce matin, problème résolu.",
+        "Fier du travail accompli sur ce chantier."
+    };
+
+    // Vidéos d'exemple publiques (Google sample bucket) pour tester la lecture.
+    private static readonly string[] SampleVideos =
+    {
+        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
+    };
+
+    private static readonly string[] Backgrounds = { "bg1", "bg2", "bg3", "bg4", "bg5", "bg6" };
+
+    private static string Img(int seed) => $"https://picsum.photos/seed/sna3i{seed}/800/600";
+
+    public static async Task SeedAsync(IServiceProvider services, int count)
+    {
+        using var scope = services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var hasher = sp.GetRequiredService<IPasswordHasher<ApplicationUser>>();
+
+        // Déjà seedé ? On évite les doublons (index unique sur le nom d'utilisateur).
+        var existing = await db.Users.CountAsync(u => u.Email!.EndsWith("@" + DemoDomain));
+        if (existing > 0)
+        {
+            Console.WriteLine($"[DemoSeeder] {existing} comptes démo déjà présents — rien à faire.");
+            return;
+        }
+
+        var artisanRoleId = await db.Roles.Where(r => r.Name == Roles.Artisan).Select(r => r.Id).FirstAsync();
+        var clientRoleId = await db.Roles.Where(r => r.Name == Roles.Client).Select(r => r.Id).FirstAsync();
+        var cityIds = await db.Cities.Select(c => c.Id).ToListAsync();
+        var tradeIds = await db.Trades.Select(t => t.Id).ToListAsync();
+        if (cityIds.Count == 0 || tradeIds.Count == 0)
+        {
+            Console.WriteLine("[DemoSeeder] Villes/métiers manquants — lancez d'abord le démarrage normal.");
+            return;
+        }
+
+        // Hash calculé UNE fois (test uniquement) : évite 10 000 PBKDF2.
+        var passwordHash = hasher.HashPassword(new ApplicationUser(), DemoPassword);
+
+        var rng = new Random(2026);
+        // ~60% artisans, 40% clients.
+        var artisanCount = (int)(count * 0.6);
+
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        const int batch = 2000;
+
+        var users = new List<ApplicationUser>(batch);
+        var userRoles = new List<IdentityUserRole<Guid>>(batch * 2);
+        var profiles = new List<ArtisanProfile>(batch);
+        var artisanTrades = new List<ArtisanTrade>(batch * 2);
+        var posts = new List<Post>(batch * 3);
+        var stories = new List<Story>(batch);
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var i = 0; i < count; i++)
+        {
+            var first = FirstNames[rng.Next(FirstNames.Length)];
+            var last = LastNames[rng.Next(LastNames.Length)];
+            var isArtisan = i < artisanCount;
+
+            var id = Guid.NewGuid();
+            var email = $"{(isArtisan ? "artisan" : "client")}{i}@{DemoDomain}";
+            var upper = email.ToUpperInvariant();
+            var cityId = cityIds[rng.Next(cityIds.Count)];
+
+            users.Add(new ApplicationUser
+            {
+                Id = id,
+                UserName = email,
+                NormalizedUserName = upper,
+                Email = email,
+                NormalizedEmail = upper,
+                EmailConfirmed = true,
+                PasswordHash = passwordHash,
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                ConcurrencyStamp = Guid.NewGuid().ToString(),
+                PhoneNumber = $"+2169{rng.Next(1000000, 9999999)}",
+                FullName = $"{first} {last}",
+                CityId = cityId,
+                CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(0, 365))
+            });
+
+            // Un artisan est aussi client (il peut suivre / discuter).
+            userRoles.Add(new IdentityUserRole<Guid> { UserId = id, RoleId = clientRoleId });
+            if (isArtisan)
+            {
+                userRoles.Add(new IdentityUserRole<Guid> { UserId = id, RoleId = artisanRoleId });
+
+                var reviews = rng.Next(0, 60);
+                profiles.Add(new ArtisanProfile
+                {
+                    UserId = id,
+                    Bio = Bios[rng.Next(Bios.Length)],
+                    YearsExperience = rng.Next(1, 30),
+                    Availability = rng.Next(0, 4) == 0 ? Availability.Busy : Availability.Available,
+                    IsVerified = rng.Next(0, 3) == 0,
+                    VerifiedAt = null,
+                    ReviewsCount = reviews,
+                    AverageRating = reviews == 0 ? 0 : Math.Round(3 + rng.NextDouble() * 2, 1)
+                });
+
+                // 1 à 3 métiers distincts.
+                var nbTrades = rng.Next(1, 4);
+                var chosen = new HashSet<int>();
+                while (chosen.Count < nbTrades) chosen.Add(tradeIds[rng.Next(tradeIds.Count)]);
+                foreach (var tid in chosen)
+                    artisanTrades.Add(new ArtisanTrade { ArtisanProfileUserId = id, TradeId = tid });
+
+                var tradeForPosts = chosen.First();
+
+                // 0 à 4 publications par artisan (images, vidéos, ou texte sur fond coloré).
+                var nbPosts = rng.Next(0, 5);
+                for (var pi = 0; pi < nbPosts; pi++)
+                {
+                    var post = new Post
+                    {
+                        Id = Guid.NewGuid(),
+                        AuthorId = id,
+                        TradeId = tradeForPosts,
+                        CityId = cityId,
+                        Description = PostTexts[rng.Next(PostTexts.Length)],
+                        CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(0, 120)).AddMinutes(-rng.Next(0, 1440)),
+                        LikesCount = rng.Next(0, 250),
+                        CommentsCount = rng.Next(0, 40)
+                    };
+
+                    var roll = rng.Next(0, 10);
+                    if (roll == 0)
+                    {
+                        // Publication texte sur fond coloré (pas de média).
+                        post.Background = Backgrounds[rng.Next(Backgrounds.Length)];
+                    }
+                    else
+                    {
+                        var nbImg = 1 + rng.Next(0, 4); // 1 à 4 images
+                        var order = 0;
+                        for (var k = 0; k < nbImg; k++)
+                            post.Photos.Add(new PostPhoto { Url = Img(i * 37 + pi * 7 + k), SortOrder = order++ });
+                        // ~1 chance sur 4 d'ajouter une vidéo.
+                        if (rng.Next(0, 4) == 0)
+                            post.Photos.Add(new PostPhoto { Url = SampleVideos[rng.Next(SampleVideos.Length)], SortOrder = order++ });
+                    }
+                    posts.Add(post);
+                }
+
+                // ~1 artisan sur 40 a une story active (24h).
+                if (rng.Next(0, 40) == 0)
+                {
+                    stories.Add(new Story
+                    {
+                        Id = Guid.NewGuid(),
+                        AuthorId = id,
+                        MediaUrl = Img(90000 + i),
+                        Caption = rng.Next(0, 2) == 0 ? PostTexts[rng.Next(PostTexts.Length)] : null,
+                        CreatedAt = DateTime.UtcNow.AddHours(-rng.Next(0, 20)),
+                        ExpiresAt = DateTime.UtcNow.AddHours(rng.Next(2, 24))
+                    });
+                }
+            }
+
+            if (users.Count >= batch)
+                await FlushAsync(db, users, userRoles, profiles, artisanTrades, posts, stories, i + 1, count, sw);
+        }
+
+        if (users.Count > 0)
+            await FlushAsync(db, users, userRoles, profiles, artisanTrades, posts, stories, count, count, sw);
+
+        Console.WriteLine($"[DemoSeeder] Terminé : {count} comptes créés en {sw.Elapsed.TotalSeconds:0.0}s " +
+                          $"(mot de passe commun : {DemoPassword}).");
+    }
+
+    private static async Task FlushAsync(
+        AppDbContext db,
+        List<ApplicationUser> users, List<IdentityUserRole<Guid>> userRoles,
+        List<ArtisanProfile> profiles, List<ArtisanTrade> artisanTrades,
+        List<Post> posts, List<Story> stories,
+        int done, int total, System.Diagnostics.Stopwatch sw)
+    {
+        // Ordre d'insertion respecté par EF (users → roles/profils/trades/posts/stories).
+        db.Users.AddRange(users);
+        db.Set<IdentityUserRole<Guid>>().AddRange(userRoles);
+        db.ArtisanProfiles.AddRange(profiles);
+        db.ArtisanTrades.AddRange(artisanTrades);
+        db.Posts.AddRange(posts);          // PostPhoto insérés en cascade via Post.Photos
+        db.Stories.AddRange(stories);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        users.Clear(); userRoles.Clear(); profiles.Clear(); artisanTrades.Clear();
+        posts.Clear(); stories.Clear();
+        Console.WriteLine($"[DemoSeeder] {done}/{total} comptes… ({sw.Elapsed.TotalSeconds:0.0}s)");
+    }
+}

@@ -1,0 +1,71 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ApiService } from '../../core/services/api.service';
+import { Post } from '../../core/models/models';
+import { PostCardComponent } from './post-card.component';
+import { IconComponent } from '../../shared/icon.component';
+
+/** Publications enregistrées (« Enregistrements »). */
+@Component({
+  selector: 'app-saved',
+  standalone: true,
+  imports: [RouterLink, PostCardComponent, IconComponent],
+  template: `
+  <div class="sv">
+    <h1 class="sv-title"><span class="sv-ic"><app-icon name="bookmark" [size]="22" /></span> Enregistrements</h1>
+    @if (loading && !posts.length) {
+      <p class="muted">Chargement…</p>
+    }
+    @for (p of posts; track p.id) {
+      @if (p.savedByMe) {
+        <app-post-card [post]="p" [showQuote]="true" (removed)="drop(p)" />
+      } @else {
+        <div class="card sv-removed">
+          <span>Publication retirée de vos enregistrements.</span>
+        </div>
+      }
+    }
+    @if (!loading && !posts.length) {
+      <div class="card empty-state">
+        <div class="empty-ic"><app-icon name="bookmark" [size]="36" /></div>
+        <h3>Aucun élément enregistré</h3>
+        <p>Enregistrez les réalisations qui vous plaisent avec le menu « ··· » d’une publication pour les retrouver ici.</p>
+        <a routerLink="/feed" class="btn btn-primary">Parcourir le fil</a>
+      </div>
+    }
+    @if (hasMore) {
+      <button class="btn btn-secondary btn-block" (click)="more()" [disabled]="loading">{{ loading ? 'Chargement…' : 'Voir plus' }}</button>
+    }
+  </div>
+  `,
+  styles: [`
+    .sv { max-width: 680px; margin: 20px auto; padding: 0 12px; }
+    .sv-title { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 16px; }
+    .sv-ic { width: 40px; height: 40px; border-radius: 50%; background: #9360F7; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+    .sv-removed { padding: 16px; color: var(--muted); margin-bottom: 16px; }
+  `]
+})
+export class SavedComponent implements OnInit {
+  private api = inject(ApiService);
+  posts: Post[] = [];
+  loading = true;
+  hasMore = false;
+  private page = 1;
+
+  ngOnInit() { this.load(); }
+
+  private load() {
+    this.loading = true;
+    this.api.savedPosts(this.page).subscribe({
+      next: list => {
+        this.posts = [...this.posts, ...list.filter(p => !this.posts.some(x => x.id === p.id))];
+        this.hasMore = list.length === 20;
+        this.loading = false;
+      },
+      error: () => this.loading = false
+    });
+  }
+
+  more() { this.page++; this.load(); }
+  drop(p: Post) { this.posts = this.posts.filter(x => x.id !== p.id && x.authorId !== p.authorId); }
+}

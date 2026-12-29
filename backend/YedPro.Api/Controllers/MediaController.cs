@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,6 +18,7 @@ public class MediaController(FileStorageService storage) : ApiControllerBase
     private const int MaxFilesPerUpload = 10;
 
     [HttpPost("upload")]
+    [EnableRateLimiting(RateLimits.Uploads)]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     public async Task<ActionResult<object>> Upload(List<IFormFile> files, CancellationToken ct)

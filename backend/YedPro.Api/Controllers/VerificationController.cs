@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Verification.Commands;
@@ -22,11 +23,13 @@ public class VerificationController : ApiControllerBase
 
     /// <summary>POST /verification/phone/send — envoie un code à 6 chiffres (1 envoi par minute).</summary>
     [HttpPost("phone/send")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<IActionResult> SendCode(SendPhoneCodeDto dto) =>
         SendNoContent(new SendPhoneCodeCommand(CurrentUserId, dto.Phone));
 
     /// <summary>POST /verification/phone/verify — valide le code et enregistre le numéro comme vérifié.</summary>
     [HttpPost("phone/verify")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<IActionResult> VerifyCode(VerifyPhoneDto dto) =>
         SendNoContent(new ConfirmPhoneCommand(CurrentUserId, dto.Phone, dto.Code));
 
@@ -35,6 +38,7 @@ public class VerificationController : ApiControllerBase
     /// JPG, PNG, WEBP ou PDF, 8 Mo max. Remplace la pièce du même type encore en attente.
     /// </summary>
     [HttpPost("documents")]
+    [EnableRateLimiting(RateLimits.Uploads)]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<ActionResult<VerificationDocumentDto>> Upload([FromForm] IFormFile file, [FromForm] DocumentType type)
     {

@@ -393,7 +393,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
       .top-center { display: none; }
       .topbar { padding: 0 8px; }
       .notif-pop, .acct-pop, .apps-pop { position: fixed; inset-inline: 8px; width: auto; top: 60px; }
-      .push-banner { top: auto; bottom: 12px; inset-inline: 8px; width: auto; }
+      .push-banner { top: auto; bottom: 80px; inset-inline: 8px; width: auto; }
     }
   `]
 })

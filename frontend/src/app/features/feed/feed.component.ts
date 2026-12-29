@@ -6,6 +6,7 @@ import { ReferenceService } from '../../core/services/reference.service';
 import { AuthService } from '../../core/services/auth.service';
 import { apiError } from '../../core/http/api-error';
 import { City, Post, Trade } from '../../core/models/models';
+import { ANYWHERE, Area, areaName } from '../../shared/place-picker.component';
 import { ChatDockService } from '../messages/chat-dock.component';
 import { PostCardComponent } from './post-card.component';
 import { PostComposerComponent } from './post-composer.component';
@@ -28,21 +29,21 @@ import { t } from '../../core/i18n/i18n';
     ArtisanSuggestionsComponent, ReachEndDirective, IconComponent, AvatarComponent, ColorIconComponent, I18N],
   template: `
   <div class="home">
-    <app-feed-sidebar [trades]="trades" [cities]="cities" [tradeId]="tradeId" [cityId]="cityId"
-                      (tradeChange)="setTrade($event)" (cityChange)="setCity($event)" />
+    <app-feed-sidebar [trades]="trades" [cities]="cities" [tradeId]="tradeId" [area]="area"
+                      (tradeChange)="setTrade($event)" (areaChange)="setArea($event)" />
 
     <!-- ============ Colonne centrale : fil ============ -->
     <section class="home-center">
       <div class="feed">
 
-        @if (tradeId !== null || cityId !== null) {
+        @if (tradeId !== null || areaLabel) {
           <div class="filter-bar">
             <span class="muted">{{ 'Filtré par' | t }}</span>
             @if (tradeId !== null) {
               <button class="chip active" (click)="setTrade(null)">{{ tradeName | t }} <app-icon name="close" [size]="14" /></button>
             }
-            @if (cityId !== null) {
-              <button class="chip active" (click)="setCity(null)">{{ cityName | t }} <app-icon name="close" [size]="14" /></button>
+            @if (areaLabel) {
+              <button class="chip active" (click)="setArea(anywhere)">{{ areaLabel | t }} <app-icon name="close" [size]="14" /></button>
             }
             <button class="btn btn-flat btn-sm" (click)="clearFilters()">{{ 'Tout effacer' | t }}</button>
           </div>
@@ -135,7 +136,7 @@ import { t } from '../../core/i18n/i18n';
             <div class="empty-ic"><app-icon name="photo" [size]="36" /></div>
             <h3>{{ 'Aucune publication' | t }}</h3>
             <p>{{ 'Aucune réalisation ne correspond à ces filtres pour le moment.' | t }}</p>
-            @if (tradeId !== null || cityId !== null) {
+            @if (tradeId !== null || areaLabel) {
               <button class="btn btn-secondary" (click)="clearFilters()">{{ 'Effacer les filtres' | t }}</button>
             }
           </div>
@@ -242,7 +243,8 @@ export class FeedComponent implements OnInit {
   trades: Trade[] = [];
   cities: City[] = [];
   tradeId: number | null = null;
-  cityId: number | null = null;
+  readonly anywhere = ANYWHERE;
+  area: Area = ANYWHERE;
   loading = false;
   loadingMore = false;
   hasMore = false;
@@ -280,7 +282,8 @@ export class FeedComponent implements OnInit {
     this.loadError = '';
     this.request?.unsubscribe();
     this.request = this.api.feed({
-      tradeId: this.tradeId ?? undefined, cityId: this.cityId ?? undefined, page, size: this.PAGE
+      tradeId: this.tradeId ?? undefined, cityId: this.area.cityId ?? undefined,
+      governorate: this.area.governorate ?? undefined, page, size: this.PAGE
     }).subscribe({
       next: list => {
         const known = new Set(this.posts.map(p => p.id));
@@ -303,20 +306,19 @@ export class FeedComponent implements OnInit {
 
   // --- Filtres ---
   get tradeName() { return this.trades.find(t => t.id === this.tradeId)?.name ?? ''; }
-  get cityName() { return this.cities.find(c => c.id === this.cityId)?.name ?? ''; }
+  get areaLabel() { return areaName(this.area, this.cities); }
   setTrade(id: number | null) {
     if (this.tradeId === id) return;
     this.tradeId = id;
     this.load();
   }
-  setCity(id: number | null) {
-    if (this.cityId === id) return;
-    this.cityId = id;
+  setArea(a: Area) {
+    this.area = a;
     this.load();
   }
   clearFilters() {
     this.tradeId = null;
-    this.cityId = null;
+    this.area = ANYWHERE;
     this.load();
   }
 

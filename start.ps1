@@ -121,9 +121,13 @@ if ($ConnectionString) {
     $candidates = if ($Server) { @($Server) } else { @('localhost', '.\SQLEXPRESS', '(localdb)\MSSQLLocalDB') }
     foreach ($s in $candidates) {
         $cs = "Server=$s;Database=$Database;Trusted_Connection=True;TrustServerCertificate=True;"
-        # LocalDB met plusieurs secondes à démarrer : délai court seulement pour la détection automatique.
-        $timeout = if ($Server -or $s -like '(localdb)*') { 30 } else { 5 }
+        # Délai court seulement pour une instance absente : LocalDB met plusieurs secondes à démarrer, et une
+        # instance installée peut être lente à répondre (la manquer créerait une base vide sur un autre serveur).
+        $service = switch ($s) { 'localhost' { 'MSSQLSERVER' } '.\SQLEXPRESS' { 'MSSQL$SQLEXPRESS' } default { $null } }
+        $running = $service -and @(Get-Service -Name $service -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Running' }).Count -gt 0
+        $timeout = if ($Server -or $running -or $s -like '(localdb)*') { 30 } else { 5 }
         if (Test-SqlServer $cs $timeout) { $ConnectionString = $cs; break }
+        if ($running) { Write-Host "    SQL Server ($s) est démarré mais refuse la connexion : essai du serveur suivant." -ForegroundColor Yellow }
     }
     if (-not $ConnectionString) {
         Stop-WithHelp ("Aucun SQL Server joignable (essayé : $($candidates -join ', ')).`n" +

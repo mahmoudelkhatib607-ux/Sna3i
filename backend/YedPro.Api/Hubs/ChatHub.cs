@@ -103,15 +103,18 @@ public class ChatHub : Hub
         var member = await _dispatcher.Send(new IsConversationMemberQuery(me, convId));
         if (!member.Value) return;
         await Groups.AddToGroupAsync(Context.ConnectionId, $"conv:{conversationId}");
+        Context.Items[$"conv:{conversationId}"] = true;
     }
 
     public async Task LeaveConversation(string conversationId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"conv:{conversationId}");
+        Context.Items.Remove($"conv:{conversationId}");
     }
 
     public async Task Typing(string conversationId)
     {
+        if (!Context.Items.ContainsKey($"conv:{conversationId}")) return; // pas membre
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         await Clients.OthersInGroup($"conv:{conversationId}")
             .SendAsync("Typing", conversationId, userId);

@@ -8,13 +8,16 @@ public sealed record RequestPasswordResetCommand(string Email) : ICommand;
 /// <summary>Nouveau mot de passe, avec le jeton reçu par e-mail.</summary>
 public sealed record ResetPasswordCommand(string Email, string Token, string NewPassword) : ICommand;
 
-internal sealed class RequestPasswordResetHandler(IAccountService accounts, IFrontendLinks links, IEmailSender mail)
+internal sealed class RequestPasswordResetHandler(IAccountService accounts, IFrontendLinks links, IEmailSender mail,
+    IPasswordResetThrottle throttle, TimeProvider clock)
     : ICommandHandler<RequestPasswordResetCommand>
 {
     public async Task<Result<Unit>> Handle(RequestPasswordResetCommand cmd, CancellationToken ct)
     {
         var user = await accounts.FindByEmailAsync(cmd.Email);
         if (user is null || string.IsNullOrEmpty(user.Email)) return Unit.Value;
+        // Boîte mail inondée par des demandes répétées : au-delà de la limite, on répond pareil mais rien ne part.
+        if (!throttle.TrySend(user.Id, clock.GetUtcNow().UtcDateTime)) return Unit.Value;
 
         var link = links.PasswordReset(user.Email, await accounts.CreatePasswordResetTokenAsync(user));
         await mail.SendAsync(user.Email, "Réinitialisation de votre mot de passe YedPro", Body(user.FullName, link), "Lien : " + link);

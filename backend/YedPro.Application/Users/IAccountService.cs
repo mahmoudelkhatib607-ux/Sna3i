@@ -57,3 +57,10 @@ public interface IOnlineUsers
 {
     HashSet<Guid> OnlineAmong(IEnumerable<Guid> userIds);
 }
+
+/// <summary>Limite d'e-mails « mot de passe oublié » par compte.</summary>
+public interface IPasswordResetThrottle
+{
+    /// <summary>Vrai si l'envoi est permis (il est alors compté).</summary>
+    bool TrySend(Guid userId, DateTime nowUtc);
+}

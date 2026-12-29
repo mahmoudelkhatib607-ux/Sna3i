@@ -1,14 +1,32 @@
 namespace YedPro.Application.Moderation.Commands;
 
-/// <summary>L'administrateur suspend directement un compte (verrouillage sans date de fin).</summary>
-public sealed record SuspendUserCommand(Guid UserId) : ICommand;
+/// <summary>L'administrateur suspend directement un compte, avec un motif (verrouillage sans date de fin).</summary>
+public sealed record SuspendUserCommand(Guid AdminId, Guid UserId, string? Reason) : ICommand;
 
-internal sealed class SuspendUserHandler(IAccountSuspension accounts) : ICommandHandler<SuspendUserCommand>
+/// <summary>L'administrateur réactive un compte suspendu. Sans effet si le compte n'est pas suspendu.</summary>
+public sealed record ReactivateUserCommand(Guid AdminId, Guid UserId) : ICommand;
+
+internal sealed class SuspendUserHandler(IAccountSuspension accounts, ISuspensionRepository history, TimeProvider clock)
+    : ICommandHandler<SuspendUserCommand>
 {
     public async Task<Result<Unit>> Handle(SuspendUserCommand cmd, CancellationToken ct)
     {
+        var done = await AccountSuspender.SuspendAsync(accounts, history, cmd.UserId, cmd.AdminId, cmd.Reason,
+            clock.GetUtcNow().UtcDateTime, ct);
+        return done.IsFailure ? done.Error : Unit.Value;
+    }
+}
+
+internal sealed class ReactivateUserHandler(IAccountSuspension accounts, ISuspensionRepository history, TimeProvider clock)
+    : ICommandHandler<ReactivateUserCommand>
+{
+    public async Task<Result<Unit>> Handle(ReactivateUserCommand cmd, CancellationToken ct)
+    {
         if (!await accounts.ExistsAsync(cmd.UserId, ct)) return Error.NotFound();
-        await accounts.SuspendAsync(cmd.UserId, ct);
+        if (!await accounts.IsSuspendedAsync(cmd.UserId, ct)) return Unit.Value;
+
+        (await history.FindActiveAsync(cmd.UserId, ct))?.Lift(cmd.AdminId, clock.GetUtcNow().UtcDateTime);
+        await accounts.ReactivateAsync(cmd.UserId, ct);
         return Unit.Value;
     }
 }

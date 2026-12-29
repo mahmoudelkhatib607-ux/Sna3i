@@ -40,6 +40,13 @@ public static class ServiceCollectionExtensions
                     if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
                         ctx.Token = accessToken;
                     return Task.CompletedTask;
+                },
+                // Compte supprimé ou suspendu depuis la connexion : le jeton est refusé (401).
+                OnTokenValidated = async ctx =>
+                {
+                    var accounts = ctx.HttpContext.RequestServices.GetRequiredService<ActiveAccounts>();
+                    if (ctx.Principal is null || !await accounts.IsActiveAsync(ctx.Principal.GetUserId()))
+                        ctx.Fail("Compte suspendu ou supprimé.");
                 }
             };
         });

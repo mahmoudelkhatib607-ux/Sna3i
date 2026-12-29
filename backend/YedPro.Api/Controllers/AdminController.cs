@@ -55,12 +55,23 @@ public class AdminController : ApiControllerBase
     /// </summary>
     [HttpPost("reports/{id:guid}/resolve")]
     public Task<IActionResult> ResolveReport(Guid id, ResolveReportDto dto) =>
-        SendNoContent(new ResolveReportCommand(id, dto.Action));
+        SendNoContent(new ResolveReportCommand(CurrentUserId, id, dto.Action));
 
-    /// <summary>Suspendre un compte (verrouillage Identity).</summary>
+    /// <summary>GET /admin/users — comptes (nom, e-mail ou téléphone), suspendus seulement, un seul rôle ; par pages.</summary>
+    [HttpGet("users")]
+    public Task<ActionResult<AdminUsersPageDto>> Users([FromQuery] string? q, [FromQuery] bool suspended = false,
+        [FromQuery] string? role = null, [FromQuery] int skip = 0, [FromQuery] int take = 30) =>
+        Send(new GetAdminUsersQuery(q, suspended, role, skip, take));
+
+    /// <summary>Suspendre un compte, avec un motif. Impossible pour soi-même et pour un autre administrateur.</summary>
     [HttpPost("users/{id:guid}/suspend")]
-    public Task<IActionResult> Suspend(Guid id) =>
-        SendNoContent(new SuspendUserCommand(id));
+    public Task<IActionResult> Suspend(Guid id, SuspendUserDto dto) =>
+        SendNoContent(new SuspendUserCommand(CurrentUserId, id, dto.Reason));
+
+    /// <summary>Réactiver un compte suspendu.</summary>
+    [HttpPost("users/{id:guid}/reactivate")]
+    public Task<IActionResult> Reactivate(Guid id) =>
+        SendNoContent(new ReactivateUserCommand(CurrentUserId, id));
 
     /// <summary>Tableau de bord : statistiques de base.</summary>
     [HttpGet("stats")]

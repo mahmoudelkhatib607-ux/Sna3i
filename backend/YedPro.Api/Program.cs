@@ -1,8 +1,12 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using YedPro.Api;
 using YedPro.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Clé des jetons : jamais dans le dépôt (App_Data en développement, variable d'environnement ailleurs).
+builder.Configuration["Jwt:Key"] = SigningKey.Resolve(builder.Configuration, builder.Environment);
 
 // ---------------- Couches (Clean Architecture) ----------------
 builder.Services.AddApplication();                          // dispatcher CQRS, pipeline, handlers
@@ -17,6 +21,7 @@ builder.Services.AddHttpContextAccessor();
 
 // ---------------- Sécurité ----------------
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddRateLimits(builder.Configuration);
 
 // ---------------- CORS (front Angular) ----------------
 const string CorsPolicy = "frontend";
@@ -27,7 +32,7 @@ builder.Services.AddCors(o => o.AddPolicy(CorsPolicy, p => p
     .AllowCredentials()));
 
 // ---------------- SignalR + Controllers + Swagger ----------------
-builder.Services.AddSignalR();
+builder.Services.AddSignalR(o => o.AddFilter<ActiveAccountHubFilter>());
 builder.Services.AddControllers();
 builder.Services.AddSwaggerWithJwt();
 
@@ -46,6 +51,18 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+else
+{
+    app.UseHsts();
+}
+
+app.Use((ctx, next) =>
+{
+    // Un fichier envoyé par un utilisateur n'est jamais interprété comme une page.
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    return next();
+});
 
 // Servir les photos uploadées depuis wwwroot/uploads
 app.UseStaticFiles();
@@ -53,6 +70,7 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseCors(CorsPolicy);
 app.UseAuthentication();
+app.UseRateLimiter(); // après l'authentification : la limite suit le compte
 app.UseAuthorization();
 app.UseMiddleware<DomainExceptionMiddleware>();
 
@@ -70,6 +88,9 @@ if (args.Any(a => a.Equals("migrate", StringComparison.OrdinalIgnoreCase)))
 // Génération en masse de comptes de test : dotnet run -- seeddemo [nombre]
 if (args.Any(a => a.Equals("seeddemo", StringComparison.OrdinalIgnoreCase)))
 {
+    // Ces comptes ont tous le même mot de passe, public.
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Les comptes de démo ne se créent qu'en développement.");
     var idx = Array.FindIndex(args, a => a.Equals("seeddemo", StringComparison.OrdinalIgnoreCase));
     var count = (idx + 1 < args.Length && int.TryParse(args[idx + 1], out var n)) ? n : 10000;
     await DemoSeeder.SeedAsync(app.Services, count);

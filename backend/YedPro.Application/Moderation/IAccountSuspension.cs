@@ -7,6 +7,11 @@ public interface IAccountSuspension
 
     Task<bool> IsAdministratorAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Verrouille le compte (enregistré immédiatement par Identity) : il ne peut plus se connecter.</summary>
+    Task<bool> IsSuspendedAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Verrouille le compte (enregistré immédiatement par Identity) : connexion refusée, sessions ouvertes fermées.</summary>
     Task SuspendAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Lève le verrou : le compte peut de nouveau se connecter.</summary>
+    Task ReactivateAsync(Guid userId, CancellationToken ct = default);
 }

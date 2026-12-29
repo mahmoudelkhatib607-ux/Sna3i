@@ -35,6 +35,26 @@ public record ReportAdminDto(
     /// <summary>Nombre de signalements ouverts sur la même cible.</summary>
     int SameTargetCount);
 
+public record SuspendUserDto(string? Reason);
+
+/// <summary>Compte vu par l'administrateur, avec la suspension en cours (null si elle date d'avant la tenue de l'historique).</summary>
+public record AdminUserDto(
+    Guid Id,
+    string FullName,
+    string? Email,
+    string? PhoneNumber,
+    string? AvatarUrl,
+    string? CityName,
+    IReadOnlyList<string> Roles,
+    DateTime CreatedAt,
+    DateTime? LastSeenAt,
+    bool IsSuspended,
+    DateTime? SuspendedAt,
+    string? SuspensionReason,
+    string? SuspendedByName);
+
+public record AdminUsersPageDto(int Total, IReadOnlyList<AdminUserDto> Items);
+
 public record ResolveReportDto
 {
     /// <summary>dismiss | delete | suspend</summary>

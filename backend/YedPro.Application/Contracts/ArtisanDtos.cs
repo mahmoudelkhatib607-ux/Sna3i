@@ -40,6 +40,8 @@ public record ArtisanDetailDto(
 {
     /// <summary>L'utilisateur connecté peut laisser un avis (devis accepté, pas encore d'avis).</summary>
     public bool CanReview { get; init; }
+    /// <summary>Délégation de l'artisan (identifiant : deux délégations peuvent porter le même nom).</summary>
+    public int? CityId { get; init; }
     public bool BlockedByMe { get; init; }
     public bool AcceptsUrgent { get; init; }
     public bool PhoneVerified { get; init; }

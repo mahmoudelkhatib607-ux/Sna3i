@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Social.Commands;
@@ -18,12 +19,14 @@ public class StoriesController(FileStorageService storage) : ApiControllerBase
     /// <summary>POST /stories — créer une story (JSON avec mediaUrl déjà uploadée).</summary>
     [Authorize]
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<StoryDto>> Create(CreateStoryDto dto) =>
         Send(new PublishStoryCommand(CurrentUserId, dto.MediaUrl, dto.Caption));
 
     /// <summary>POST /stories/upload — upload image + création story en une requête.</summary>
     [Authorize]
     [HttpPost("upload")]
+    [EnableRateLimiting(RateLimits.Uploads)]
     [RequestSizeLimit(8 * 1024 * 1024)]
     public async Task<ActionResult<StoryDto>> Upload(IFormFile file, [FromForm] string? caption, CancellationToken ct)
     {

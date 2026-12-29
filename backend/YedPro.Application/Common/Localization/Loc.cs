@@ -27,9 +27,9 @@ public static class Loc
     public static string Render(LocText text, string lang)
     {
         lang = Langs.Normalize(lang);
-        var template = lang == Langs.Fr || !Texts.TryGetValue(text.Template, out var tr)
-            ? text.Template
-            : lang == Langs.Ar ? tr.Ar : tr.Aeb;
+        var template = lang == Langs.Fr ? text.Template
+            : Texts.TryGetValue(text.Template, out var tr) ? (lang == Langs.Ar ? tr.Ar : tr.Aeb)
+            : Catalog.TunisianPlaces.ArabicName(text.Template) ?? text.Template;
         if (text.Args.Length == 0) return template;
         var args = text.Args.Select(a => a switch
         {
@@ -132,7 +132,7 @@ public static class Loc
         ["Nouvel avis"] = ("تقييم جديد", "تقييم جديد"),
         ["Note : {0}/5"] = ("التقييم: {0}/5", "التقييم: {0}/5"),
 
-        // Métiers et villes (données de référence)
+        // Métiers (les noms de lieux viennent de Catalog/TunisianPlaces)
         ["Peintre"] = ("دهّان", "دهّان"),
         ["Ferronnier"] = ("حدّاد", "حدّاد"),
         ["Staffeur/Plâtrier"] = ("جبّاس", "جبّاس"),
@@ -141,14 +141,5 @@ public static class Loc
         ["Carreleur"] = ("مبلّط", "مبلّط"),
         ["Électricien"] = ("كهربائي", "تريسيان"),
         ["Maçon"] = ("بنّاء", "بنّاي"),
-        ["Tunis"] = ("تونس", "تونس"),
-        ["Ariana"] = ("أريانة", "أريانة"),
-        ["Ben Arous"] = ("بن عروس", "بن عروس"),
-        ["La Manouba"] = ("منوبة", "منوبة"),
-        ["La Marsa"] = ("المرسى", "المرسى"),
-        ["Le Bardo"] = ("باردو", "باردو"),
-        ["Sousse"] = ("سوسة", "سوسة"),
-        ["Sfax"] = ("صفاقس", "صفاقس"),
-        ["Nabeul"] = ("نابل", "نابل"),
     };
 }

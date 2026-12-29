@@ -78,6 +78,22 @@ En développement, les e-mails et SMS ne partent pas : ils sont écrits dans `ba
 4. **API** : `dotnet run --project backend/YedPro.Api --launch-profile https` → https://localhost:7100 (Swagger : `/swagger`)
 5. **Front** : `cd frontend`, `npm ci`, `npm start` → http://localhost:4200
 
+## Sécurité et mise en ligne
+
+En local, il n'y a rien à régler : la clé de signature des connexions est créée au premier lancement dans
+`backend/YedPro.Api/App_Data/jwt-key.txt` (hors git). La supprimer oblige tout le monde à se reconnecter.
+
+Hors développement (`ASPNETCORE_ENVIRONMENT` différent de `Development`), l'API refuse de démarrer sans une vraie clé,
+et le compte administrateur public ci-dessus n'est pas créé. Réglages, en variables d'environnement :
+
+| Variable | Rôle |
+| --- | --- |
+| `Jwt__Key` | Obligatoire : clé secrète d'au moins 32 caractères, tirée au hasard. |
+| `Admin__Email`, `Admin__Password` | Premier compte administrateur (le mot de passe public `Admin#2026` est refusé). |
+| `ConnectionStrings__Default` | Base SQL Server. |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` derrière un proxy : sinon tous les visiteurs partagent la même adresse, donc les mêmes limites. |
+| `RateLimits__Enabled` | `true` par défaut : limites sur la connexion, l'inscription, les messages, les envois de fichiers et les publications. |
+
 ## Problèmes fréquents
 
 | Symptôme | Solution |
@@ -98,7 +114,7 @@ backend/
   YedPro.Api/             contrôleurs, hubs SignalR, Program.cs
   tests/YedPro.Domain.Tests/  tests unitaires du domaine
 frontend/                Angular 18 (fr, ar, derja ; PWA)
-tests/api-contract/      test de non-régression du contrat HTTP (368 étapes)
+tests/api-contract/      test de non-régression du contrat HTTP (379 étapes) et contrôle de sécurité
 start.ps1, start.cmd     démarrage local en une commande
 ```
 
@@ -109,5 +125,12 @@ dotnet test backend/tests/YedPro.Domain.Tests     # règles métier
 node frontend/scripts/i18n-check.mjs             # traductions complètes (ar, derja)
 ```
 
-Le test de contrat HTTP (comparaison avec une version de référence) est décrit dans
+Le test de contrat HTTP (comparaison avec une version de référence) et le contrôle de sécurité sont décrits dans
 [tests/api-contract/README.md](tests/api-contract/README.md).
+
+## Lieux
+
+Les 24 gouvernorats et leurs délégations sont dans `backend/YedPro.Application/Catalog/tunisia-places.json`, en français et en arabe.
+Après une modification, `npm --prefix frontend run i18n:places` met à jour les traductions du front ; la base est complétée au démarrage.
+Sources : [Wikidata](https://www.wikidata.org) (CC0) et, pour une partie des coordonnées,
+© les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).

@@ -1,6 +1,6 @@
 namespace YedPro.Domain.Catalog;
 
-/// <summary>Ville (zone de couverture). Seed : Grand Tunis + quelques villes.</summary>
+/// <summary>Délégation (zone de couverture), ou ville entière pour Tunis et Sousse.</summary>
 public class City
 {
     public int Id { get; set; }

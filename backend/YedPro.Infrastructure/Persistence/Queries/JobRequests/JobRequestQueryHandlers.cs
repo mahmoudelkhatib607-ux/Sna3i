@@ -27,6 +27,7 @@ internal sealed class GetOpenJobRequestsHandler(AppDbContext db) : IQueryHandler
             q = q.Where(j => myTrades.Contains(j.TradeId));
         }
         if (query.CityId is not null) q = q.Where(j => j.CityId == query.CityId);
+        else if (!string.IsNullOrWhiteSpace(query.Governorate)) q = q.Where(j => j.City!.Governorate == query.Governorate);
         if (query.UrgentOnly) q = q.Where(j => j.IsUrgent);
         return Result.Success<IReadOnlyList<JobRequestDto>>(await JobRequestProjection.ProjectAsync(
             q.OrderByDescending(j => j.IsUrgent).ThenByDescending(j => j.CreatedAt).Take(50), me, ct));

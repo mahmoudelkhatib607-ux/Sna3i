@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { from, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote,
+  AdminUser, ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
@@ -12,7 +12,7 @@ import { background } from '../http/api-error';
 import { AVATAR_MAX, shrinkImage, shrinkImages } from './image-resize';
 
 export interface ArtisanSearch {
-  tradeId?: number; cityId?: number; availability?: Availability; topRated?: boolean; q?: string;
+  tradeId?: number; cityId?: number; governorate?: string; availability?: Availability; topRated?: boolean; q?: string;
   urgent?: boolean; lat?: number; lng?: number; radiusKm?: number; skip?: number; take?: number;
 }
 export interface NewQuote {
@@ -47,10 +47,11 @@ export class ApiService {
   follow(artisanId: string) { return this.http.post(`${this.api}/artisans/${artisanId}/follow`, {}); }
   unfollow(artisanId: string) { return this.http.delete(`${this.api}/artisans/${artisanId}/follow`); }
 
-  feed(f: { tradeId?: number; cityId?: number; page?: number; size?: number }) {
+  feed(f: { tradeId?: number; cityId?: number; governorate?: string; page?: number; size?: number }) {
     let p = new HttpParams();
     if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
     if (f.cityId != null) p = p.set('cityId', f.cityId);
+    else if (f.governorate) p = p.set('governorate', f.governorate);
     if (f.page) p = p.set('page', f.page);
     if (f.size) p = p.set('size', f.size);
     return this.http.get<Post[]>(`${this.api}/posts`, { params: p });
@@ -111,10 +112,11 @@ export class ApiService {
   // ---- Demandes de travaux ----
   createJobRequest(dto: NewJobRequest) { return this.http.post<JobRequest>(`${this.api}/job-requests`, dto); }
   myJobRequests() { return this.http.get<JobRequest[]>(`${this.api}/job-requests/mine`); }
-  openJobRequests(f: { tradeId?: number | null; cityId?: number | null; urgent?: boolean } = {}) {
+  openJobRequests(f: { tradeId?: number | null; cityId?: number | null; governorate?: string | null; urgent?: boolean } = {}) {
     let p = new HttpParams();
     if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
     if (f.cityId != null) p = p.set('cityId', f.cityId);
+    else if (f.governorate) p = p.set('governorate', f.governorate);
     if (f.urgent) p = p.set('urgent', true);
     return this.http.get<JobRequest[]>(`${this.api}/job-requests/open`, { params: p });
   }
@@ -212,6 +214,11 @@ export class ApiService {
   adminReportedReviews() { return this.http.get<any[]>(`${this.api}/admin/reviews/reported`); }
   adminHideReview(id: string) { return this.http.post(`${this.api}/admin/reviews/${id}/hide`, {}); }
   adminReports() { return this.http.get<AdminReport[]>(`${this.api}/admin/reports`); }
+  adminUsers(f: { q: string; role: string; suspended: boolean; skip: number; take: number }) {
+    return this.http.get<{ total: number; items: AdminUser[] }>(`${this.api}/admin/users`, { params: f });
+  }
+  adminSuspendUser(id: string, reason: string) { return this.http.post(`${this.api}/admin/users/${id}/suspend`, { reason }); }
+  adminReactivateUser(id: string) { return this.http.post(`${this.api}/admin/users/${id}/reactivate`, {}); }
   adminResolveReport(id: string, action: 'dismiss' | 'delete' | 'suspend') {
     return this.http.post(`${this.api}/admin/reports/${id}/resolve`, { action });
   }

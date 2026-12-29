@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { City, Trade } from '../../core/models/models';
 import { MentionInputComponent } from '../../shared/mention-input.component';
 import { IconComponent } from '../../shared/icon.component';
+import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
@@ -12,7 +13,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 @Component({
   selector: 'app-post-composer',
   standalone: true,
-  imports: [FormsModule, MentionInputComponent, IconComponent, AvatarComponent, I18N],
+  imports: [FormsModule, PlacePickerComponent, MentionInputComponent, IconComponent, AvatarComponent, I18N],
   template: `
   @if (composing) {
     <div class="modal-overlay" (click)="closeComposer()">
@@ -80,10 +81,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
             </div>
             <div class="field">
               <label>{{ 'Ville' | t }}</label>
-              <select [(ngModel)]="newCity">
-                <option [ngValue]="null" disabled>{{ 'Choisir…' | t }}</option>
-                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-              </select>
+              <app-place-picker [(ngModel)]="newCity" [cities]="cities" [placeholder]="'Choisir…' | t" />
             </div>
           </div>
 
@@ -182,9 +180,10 @@ export class PostComposerComponent {
   open(background: string | null = null) {
     this.composing = true;
     if (background && !this.selectedFiles.length) this.newBackground = background;
-    // Valeurs par défaut pratiques (premier métier/ville si non choisis).
+    // Valeurs par défaut pratiques : premier métier, et ville du profil.
     if (this.newTrade == null && this.trades.length) this.newTrade = this.trades[0].id;
-    if (this.newCity == null && this.cities.length) this.newCity = this.cities[0].id;
+    if (this.newCity == null && this.auth.userId)
+      this.api.getArtisan(this.auth.userId).subscribe({ next: a => this.newCity ??= a.cityId ?? null, error: () => {} });
   }
 
   closeComposer() {

@@ -16,6 +16,7 @@ internal sealed class GetFeedHandler(AppDbContext db) : IQueryHandler<GetFeedQue
             posts = posts.Where(p => !db.HiddenPosts.Any(h => h.PostId == p.Id && h.UserId == me));
         if (tradeId is not null) posts = posts.Where(p => p.TradeId == tradeId);
         if (cityId is not null) posts = posts.Where(p => p.CityId == cityId);
+        else if (!string.IsNullOrWhiteSpace(query.Governorate)) posts = posts.Where(p => p.City.Governorate == query.Governorate);
 
         var dtos = await PostProjection.ToDtosAsync(db, posts
             .OrderByDescending(p => p.CreatedAt)

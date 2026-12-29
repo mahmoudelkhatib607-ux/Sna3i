@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Social;
@@ -21,8 +22,8 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     [HttpGet]
     public Task<ActionResult<IReadOnlyList<PostDto>>> Feed(
         [FromQuery] int? tradeId, [FromQuery] int? cityId,
-        [FromQuery] int page = 1, [FromQuery] int size = 20) =>
-        Send(new GetFeedQuery(ViewerId, tradeId, cityId, page, size));
+        [FromQuery] int page = 1, [FromQuery] int size = 20, [FromQuery] string? governorate = null) =>
+        Send(new GetFeedQuery(ViewerId, tradeId, cityId, governorate, page, size));
 
     /// <summary>GET /posts/{id} — une publication (lien permanent).</summary>
     [HttpGet("{id:guid}")]
@@ -37,18 +38,21 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     /// <summary>POST /posts — publier une réalisation (artisan uniquement).</summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<PostCreatedDto>> Create(CreatePostDto dto) =>
         Send(new PublishPostCommand(CurrentUserId, dto.Description, dto.TradeId, dto.CityId, dto.Background, dto.PhotoUrls));
 
     /// <summary>POST /posts/{id}/share — partager une publication sur son propre fil (artisan).</summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost("{id:guid}/share")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<PostShareResultDto>> Share(Guid id, SharePostDto dto) =>
         Send(new SharePostCommand(CurrentUserId, id, dto.Description));
 
     /// <summary>POST /posts/{id}/photos — téléverser des photos sur une publication existante.</summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost("{id:guid}/photos")]
+    [EnableRateLimiting(RateLimits.Uploads)]
     [RequestSizeLimit(120 * 1024 * 1024)]
     public async Task<ActionResult<PostPhotosAddedDto>> UploadPhotos(Guid id, List<IFormFile> files, CancellationToken ct)
     {
@@ -136,6 +140,7 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     /// <summary>POST /posts/{id}/comments — commenter (l'auteur et les personnes @mentionnées sont prévenus).</summary>
     [Authorize]
     [HttpPost("{id:guid}/comments")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<CommentDto>> AddComment(Guid id, CreateCommentDto dto) =>
         Send(new CommentOnPostCommand(CurrentUserId, id, dto.Body));
 

@@ -54,5 +54,11 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>Verrou dû aux essais de mot de passe : levé quand le mot de passe est réinitialisé (pas une suspension).</summary>
     public bool HasTemporaryLockout(DateTimeOffset now) => LockoutEnd is { } end && !IsSuspension(end, now);
 
-    private static bool IsSuspension(DateTimeOffset end, DateTimeOffset now) => end >= now.AddYears(1);
+    /// <summary>Suspendu par un administrateur (et pas seulement verrouillé après des essais ratés).</summary>
+    public bool IsSuspended(DateTimeOffset now) => LockoutEnd is { } end && IsSuspension(end, now);
+
+    /// <summary>Un verrou qui finit après cette date est une suspension.</summary>
+    public static DateTimeOffset SuspensionThreshold(DateTimeOffset now) => now.AddYears(1);
+
+    private static bool IsSuspension(DateTimeOffset end, DateTimeOffset now) => end >= SuspensionThreshold(now);
 }

@@ -7,12 +7,13 @@ import { City, Trade } from '../../core/models/models';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { FieldErrorComponent, checkForm, email, minTrimmed } from '../../shared/forms';
+import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, FieldErrorComponent, RouterLink, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, RouterLink, I18N],
   template: `
   <div class="reg-page">
     <a routerLink="/login" class="wordmark"><img src="icons/logo.png" alt="" class="brand-mark small" />YedPro</a>
@@ -43,10 +44,10 @@ import { apiError } from '../../core/http/api-error';
         </div>
 
         <div class="reg-label">{{ 'Ville' | t }}</div>
-        <select formControlName="cityId">
-          <option [ngValue]="null">{{ 'Choisir votre ville' | t }}</option>
-          @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-        </select>
+        <div>
+          <app-place-picker formControlName="cityId" [cities]="cities" [placeholder]="'Choisir votre gouvernorat' | t" />
+          <app-field-error [control]="form.controls.cityId" [text]="'Choisissez aussi la délégation.' | t" />
+        </div>
 
         <div class="reg-label">{{ 'Je suis' | t }}</div>
         <div class="role-row">

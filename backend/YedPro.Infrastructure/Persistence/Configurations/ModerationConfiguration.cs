@@ -28,3 +28,17 @@ internal sealed class VerificationDocumentConfiguration : IEntityTypeConfigurati
             .HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class SuspensionConfiguration : IEntityTypeConfiguration<Suspension>
+{
+    public void Configure(EntityTypeBuilder<Suspension> b)
+    {
+        b.Property(s => s.Id).ValueGeneratedNever();
+        b.Property(s => s.Reason).HasMaxLength(Suspension.MaxReasonLength);
+        b.HasIndex(s => new { s.UserId, s.LiftedAt });
+        b.HasOne(s => s.User).WithMany()
+            .HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(s => s.SuspendedBy).WithMany()
+            .HasForeignKey(s => s.SuspendedById).OnDelete(DeleteBehavior.NoAction);
+    }
+}

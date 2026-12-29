@@ -4,7 +4,7 @@ namespace YedPro.Application.Social.Queries;
 // ViewerId null = visiteur anonyme (aucun filtre de blocage ni de masquage).
 
 /// <summary>Fil d'actualité, du plus récent au plus ancien, filtrable par métier et ville (hors publications masquées).</summary>
-public sealed record GetFeedQuery(Guid? ViewerId, int? TradeId, int? CityId, int Page, int Size) : IQuery<IReadOnlyList<PostDto>>;
+public sealed record GetFeedQuery(Guid? ViewerId, int? TradeId, int? CityId, string? Governorate, int Page, int Size) : IQuery<IReadOnlyList<PostDto>>;
 
 /// <summary>Une publication visible (lien permanent).</summary>
 public sealed record GetPostQuery(Guid? ViewerId, Guid PostId) : IQuery<PostDto>;

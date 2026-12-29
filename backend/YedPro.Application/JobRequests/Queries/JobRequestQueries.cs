@@ -7,7 +7,7 @@ public sealed record GetMyJobRequestsQuery(Guid ClientId) : IQuery<IReadOnlyList
 /// Demandes ouvertes pour l'artisan : ses métiers par défaut (<paramref name="TradeId"/> pour un métier précis),
 /// ville facultative, urgentes seulement si demandé ; urgentes d'abord.
 /// </summary>
-public sealed record GetOpenJobRequestsQuery(Guid ArtisanId, int? TradeId, int? CityId, bool UrgentOnly)
+public sealed record GetOpenJobRequestsQuery(Guid ArtisanId, int? TradeId, int? CityId, string? Governorate, bool UrgentOnly)
     : IQuery<IReadOnlyList<JobRequestDto>>;
 
 /// <summary>

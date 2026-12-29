@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.JobRequests.Commands;
@@ -17,6 +18,7 @@ public class JobRequestsController : ApiControllerBase
 {
     /// <summary>POST /job-requests — publier une demande ; notifie les artisans du métier (ville puis gouvernorat).</summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Content)]
     public async Task<ActionResult<JobRequestDto>> Create(CreateJobRequestDto dto)
     {
         var published = await Dispatcher.Send(new PublishJobRequestCommand(CurrentUserId, dto.TradeId, dto.CityId,
@@ -37,8 +39,8 @@ public class JobRequestsController : ApiControllerBase
     [Authorize(Roles = Roles.Artisan)]
     [HttpGet("open")]
     public Task<ActionResult<IReadOnlyList<JobRequestDto>>> Open([FromQuery] int? tradeId, [FromQuery] int? cityId,
-        [FromQuery] bool urgent = false) =>
-        Send(new GetOpenJobRequestsQuery(CurrentUserId, tradeId, cityId, urgent));
+        [FromQuery] bool urgent = false, [FromQuery] string? governorate = null) =>
+        Send(new GetOpenJobRequestsQuery(CurrentUserId, tradeId, cityId, governorate, urgent));
 
     /// <summary>GET /job-requests/{id} — détail (auteur, artisans tant qu'elle est ouverte ou s'ils ont répondu).</summary>
     [HttpGet("{id:guid}")]
@@ -51,6 +53,7 @@ public class JobRequestsController : ApiControllerBase
     /// </summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost("{id:guid}/respond")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<JobResponseResult>> Respond(Guid id, RespondJobRequestDto dto) =>
         Send(new RespondToJobRequestCommand(CurrentUserId, id, dto.Message));
 

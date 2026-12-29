@@ -16,7 +16,6 @@ export default {
   'Tous les métiers': 'كل المهن',
   'Voir moins': 'عرض أقل',
   'Ville': 'المدينة',
-  'Filtrer par ville': 'التصفية حسب المدينة',
   'YedPro · Artisans de Tunisie © 2026': 'YedPro · حرفيو تونس © 2026',
 
   // Fil

@@ -13,6 +13,13 @@ public static class SocialRules
         db.UserBlocks.Where(b => b.BlockerId == me).Select(b => b.BlockedId)
             .Union(db.UserBlocks.Where(b => b.BlockedId == me).Select(b => b.BlockerId));
 
+    /// <summary>Comptes suspendus : leurs profils et leurs publications ne sont plus montrés.</summary>
+    public static IQueryable<Guid> Suspended(AppDbContext db)
+    {
+        var limit = ApplicationUser.SuspensionThreshold(DateTimeOffset.UtcNow);
+        return db.Users.Where(u => u.LockoutEnd >= limit).Select(u => u.Id);
+    }
+
     public static Task<bool> IsBlockedEitherWayAsync(AppDbContext db, Guid a, Guid b) =>
         db.UserBlocks.AnyAsync(x => (x.BlockerId == a && x.BlockedId == b) || (x.BlockerId == b && x.BlockedId == a));
 

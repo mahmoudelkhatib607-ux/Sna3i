@@ -5,10 +5,11 @@ namespace YedPro.Infrastructure.Persistence.Queries;
 /// <summary>Projection commune des publications (fil, lien permanent, enregistrements, profil).</summary>
 public static class PostProjection
 {
-    /// <summary>Publications visibles par l'utilisateur : hors auteurs bloqués (dans les deux sens).</summary>
+    /// <summary>Publications visibles par l'utilisateur : hors auteurs suspendus ou bloqués (dans les deux sens).</summary>
     public static IQueryable<Post> Visible(AppDbContext db, Guid? me)
     {
-        var q = db.Posts.AsQueryable();
+        var suspended = SocialRules.Suspended(db);
+        var q = db.Posts.Where(p => !suspended.Contains(p.AuthorId));
         if (me is { } id)
         {
             var blocked = SocialRules.BlockedWith(db, id);

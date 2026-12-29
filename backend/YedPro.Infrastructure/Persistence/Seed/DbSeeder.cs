@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using YedPro.Application.Catalog;
 
 namespace YedPro.Infrastructure.Persistence.Seed;
 
@@ -48,25 +49,46 @@ END");
             await db.SaveChangesAsync();
         }
 
-        if (!await db.Cities.AnyAsync())
+        await SeedPlacesAsync(db);
+
+        await SeedAdministratorAsync(sp, users);
+    }
+
+    /// <summary>Compte administrateur de développement (indiqué dans le README, donc public).</summary>
+    public const string DevAdminEmail = "admin@yedpro.tn";
+    public const string DevAdminPassword = "Admin#2026";
+
+    /// <summary>
+    /// En développement : compte connu de tous. Ailleurs : compte des réglages Admin:Email et Admin:Password, et refus
+    /// de démarrer si le mot de passe public ouvre encore un compte administrateur.
+    /// </summary>
+    private static async Task SeedAdministratorAsync(IServiceProvider sp, UserManager<ApplicationUser> users)
+    {
+        var development = sp.GetRequiredService<IHostEnvironment>().IsDevelopment();
+        var config = sp.GetRequiredService<IConfiguration>();
+        var adminEmail = config["Admin:Email"];
+        var adminPassword = config["Admin:Password"];
+        if (string.IsNullOrWhiteSpace(adminEmail)) adminEmail = DevAdminEmail;
+        if (string.IsNullOrWhiteSpace(adminPassword) && development) adminPassword = DevAdminPassword;
+
+        if (!development)
         {
-            db.Cities.AddRange(
-                new City { Name = "Tunis", Governorate = "Tunis", Latitude = 36.8065, Longitude = 10.1815 },
-                new City { Name = "Ariana", Governorate = "Ariana", Latitude = 36.8625, Longitude = 10.1956 },
-                new City { Name = "Ben Arous", Governorate = "Ben Arous", Latitude = 36.7531, Longitude = 10.2189 },
-                new City { Name = "La Manouba", Governorate = "Manouba", Latitude = 36.8101, Longitude = 10.0956 },
-                new City { Name = "La Marsa", Governorate = "Tunis", Latitude = 36.8782, Longitude = 10.3247 },
-                new City { Name = "Le Bardo", Governorate = "Tunis", Latitude = 36.8092, Longitude = 10.1406 },
-                new City { Name = "Sousse", Governorate = "Sousse", Latitude = 35.8256, Longitude = 10.6084 },
-                new City { Name = "Sfax", Governorate = "Sfax", Latitude = 34.7406, Longitude = 10.7603 },
-                new City { Name = "Nabeul", Governorate = "Nabeul", Latitude = 36.4561, Longitude = 10.7376 }
-            );
-            await db.SaveChangesAsync();
+            if (adminPassword == DevAdminPassword)
+                throw new InvalidOperationException("Admin:Password est le mot de passe public de développement. Choisissez-en un autre.");
+            foreach (var existing in await users.GetUsersInRoleAsync(Roles.Admin))
+                if (await users.CheckPasswordAsync(existing, DevAdminPassword))
+                    throw new InvalidOperationException($"Le compte administrateur {existing.Email} a encore le mot de passe public de développement. Changez-le avant de démarrer.");
         }
 
-        const string adminEmail = "admin@yedpro.tn";
         if (await users.FindByEmailAsync(adminEmail) is null)
         {
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                sp.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DbSeeder))
+                    .LogWarning("Aucun administrateur créé : définissez Admin__Email et Admin__Password, puis redémarrez.");
+                return;
+            }
+
             var admin = new ApplicationUser
             {
                 UserName = adminEmail,
@@ -75,9 +97,25 @@ END");
                 FullName = "Administrateur YedPro",
                 CreatedAt = DateTime.UtcNow
             };
-            var result = await users.CreateAsync(admin, "Admin#2026");
-            if (result.Succeeded)
-                await users.AddToRoleAsync(admin, Roles.Admin);
+            var result = await users.CreateAsync(admin, adminPassword);
+            if (!result.Succeeded)
+                throw new InvalidOperationException("Compte administrateur refusé : " + string.Join(" ", result.Errors.Select(e => e.Description)));
+            await users.AddToRoleAsync(admin, Roles.Admin);
         }
+    }
+
+    /// <summary>
+    /// Ajoute les délégations qui manquent (gouvernorat et nom). Les villes déjà en base gardent leur identifiant :
+    /// les comptes, publications et demandes existants ne changent pas.
+    /// </summary>
+    private static async Task SeedPlacesAsync(AppDbContext db)
+    {
+        var known = (await db.Cities.Select(c => new { c.Governorate, c.Name }).ToListAsync())
+            .Select(c => (c.Governorate, c.Name)).ToHashSet();
+        var missing = TunisianPlaces.Places.Where(p => !known.Contains((p.Governorate, p.Name)))
+            .Select(p => new City { Name = p.Name, Governorate = p.Governorate, Latitude = p.Lat, Longitude = p.Lng }).ToList();
+        if (missing.Count == 0) return;
+        db.Cities.AddRange(missing);
+        await db.SaveChangesAsync();
     }
 }

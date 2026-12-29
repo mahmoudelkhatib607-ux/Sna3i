@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AdminReport, ArtisanCard, VerificationDocument, VerificationQueueItem } from '../../core/models/models';
+import { AdminUsersComponent } from './admin-users.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -12,7 +13,7 @@ import { IS_RTL, t } from '../../core/i18n/i18n';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
+  imports: [AdminUsersComponent, DatePipe, FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="container">
     <h2>{{ 'Back-office' | t }}</h2>
@@ -126,6 +127,8 @@ import { IS_RTL, t } from '../../core/i18n/i18n';
       @if (!pending.length) { <p class="muted">{{ 'Aucun artisan en attente.' | t }}</p> }
       }
     </details>
+
+    <app-admin-users (changed)="refresh()" />
 
     <h3 style="margin-top:28px">{{ 'Avis signalés' | t }}</h3>
     @for (r of reported; track r.id) {

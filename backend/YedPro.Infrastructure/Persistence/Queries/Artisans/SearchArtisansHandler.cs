@@ -15,7 +15,8 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
 
     public async Task<Result<IReadOnlyList<ArtisanCardDto>>> Handle(SearchArtisansQuery search, CancellationToken ct)
     {
-        var query = db.ArtisanProfiles.AsNoTracking();
+        var suspended = SocialRules.Suspended(db);
+        var query = db.ArtisanProfiles.AsNoTracking().Where(p => !suspended.Contains(p.UserId));
         if (search.ViewerId is { } me)
         {
             var blocked = SocialRules.BlockedWith(db, me);
@@ -24,12 +25,15 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
 
         var tradeId = search.TradeId;
         var cityId = search.CityId;
+        var governorate = string.IsNullOrWhiteSpace(search.Governorate) ? null : search.Governorate;
         var availability = search.Availability;
         var q = search.Text;
         if (tradeId is not null)
             query = query.Where(p => p.ArtisanTrades.Any(at => at.TradeId == tradeId));
         if (cityId is not null)
             query = query.Where(p => p.User.CityId == cityId);
+        else if (governorate is not null)
+            query = query.Where(p => p.User.City!.Governorate == governorate);
         if (availability is not null)
             query = query.Where(p => p.Availability == availability);
         if (search.Urgent)

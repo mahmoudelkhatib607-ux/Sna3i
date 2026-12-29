@@ -7,6 +7,7 @@ import { apiError } from '../../core/http/api-error';
 import { City, JobRequest, Trade } from '../../core/models/models';
 import { FieldErrorComponent, checkForm, minTrimmed } from '../../shared/forms';
 import { IconComponent } from '../../shared/icon.component';
+import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 
@@ -19,7 +20,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 @Component({
   selector: 'app-job-form',
   standalone: true,
-  imports: [ReactiveFormsModule, FieldErrorComponent, IconComponent, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, IconComponent, I18N],
   template: `
     <form class="card jb-form" [formGroup]="form" (ngSubmit)="publish()" novalidate [attr.aria-label]="'Publier une demande de travaux' | t">
       <h2>{{ 'Nouvelle demande' | t }}</h2>
@@ -31,12 +32,10 @@ const today = () => new Date().toISOString().slice(0, 10);
           </select>
           <app-field-error [control]="form.controls.tradeId" [text]="'Choisissez un métier.' | t" />
         </label>
-        <label>{{ 'Ville' | t }}
-          <select formControlName="cityId">
-            <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-          </select>
-        </label>
+        <div class="jb-place"><span class="jb-place-label">{{ 'Ville' | t }}</span>
+          <app-place-picker formControlName="cityId" [cities]="cities" />
+          <app-field-error [control]="form.controls.cityId" [text]="'Choisissez aussi la délégation.' | t" />
+        </div>
       </div>
       <label>{{ 'Titre' | t }}
         <input formControlName="title" maxlength="120" [placeholder]="'Ex. : Repeindre un salon de 30 m²' | t" required dir="auto" />
@@ -83,7 +82,8 @@ const today = () => new Date().toISOString().slice(0, 10);
     :host { display: block; }
     .jb-form { margin-bottom: 16px; padding: 16px; }
     .jb-form h2 { font-size: 18px; margin: 0 0 12px; }
-    .jb-form label { margin-bottom: 10px; }
+    .jb-form label, .jb-place { margin-bottom: 10px; }
+    .jb-place-label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
     .jb-form label > input, .jb-form label > select, .jb-form label > textarea { margin-top: 4px; font-weight: 400; }
     .jb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .jb-urgent-toggle { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; background: #FFF5F5; border-radius: 8px; padding: 10px 12px; }

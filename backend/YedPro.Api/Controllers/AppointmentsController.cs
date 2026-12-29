@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public class AppointmentsController : ApiControllerBase
     /// <summary>POST /appointments — le client réserve un créneau libre (en attente de confirmation).</summary>
     [Authorize]
     [HttpPost("appointments")]
+    [EnableRateLimiting(RateLimits.Content)]
     public async Task<ActionResult<AppointmentDto>> Book(CreateAppointmentDto dto)
     {
         Result<Guid> booked;

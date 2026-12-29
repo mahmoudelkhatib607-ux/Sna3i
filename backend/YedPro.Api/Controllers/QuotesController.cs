@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Quotes.Commands;
@@ -21,6 +22,7 @@ public class QuotesController : ApiControllerBase
     /// </summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost("conversations/{id:guid}/quotes")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<QuoteDto>> Create(Guid id, CreateQuoteDto dto) =>
         Send(new CreateQuoteCommand(CurrentUserId, id, dto.Title, dto.Lines, dto.VatRate,
             dto.ValidDays, dto.DepositPercent, dto.Notes, dto.JobRequestId));

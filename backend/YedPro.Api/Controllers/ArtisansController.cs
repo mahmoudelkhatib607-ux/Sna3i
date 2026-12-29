@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Artisans.Commands;
@@ -11,7 +12,7 @@ namespace YedPro.Api.Controllers;
 public class ArtisansController(FileStorageService storage) : ApiControllerBase
 {
     /// <summary>
-    /// GET /artisans — recherche filtrée (métier, ville, dispo, urgence, mieux notés).
+    /// GET /artisans — recherche filtrée (métier, délégation ou gouvernorat, dispo, urgence, mieux notés).
     /// Avec lat/lng : distance depuis cette position (à l'échelle de la ville), rayon facultatif,
     /// tri du plus proche au plus loin. skip/take pour paginer (take = 0 : tout).
     /// </summary>
@@ -21,8 +22,8 @@ public class ArtisansController(FileStorageService storage) : ApiControllerBase
         [FromQuery] Availability? availability, [FromQuery] bool topRated = false,
         [FromQuery] string? q = null, [FromQuery] bool urgent = false,
         [FromQuery] double? lat = null, [FromQuery] double? lng = null, [FromQuery] double? radiusKm = null,
-        [FromQuery] int skip = 0, [FromQuery] int take = 0) =>
-        Send(new SearchArtisansQuery(ViewerId, tradeId, cityId, availability, topRated, q, urgent,
+        [FromQuery] int skip = 0, [FromQuery] int take = 0, [FromQuery] string? governorate = null) =>
+        Send(new SearchArtisansQuery(ViewerId, tradeId, cityId, governorate, availability, topRated, q, urgent,
             lat, lng, radiusKm, skip, take));
 
     /// <summary>GET /artisans/{id} — profil + portfolio + avis. La visite est comptée (une par visiteur et par jour).</summary>
@@ -52,6 +53,7 @@ public class ArtisansController(FileStorageService storage) : ApiControllerBase
     /// </summary>
     [Authorize]
     [HttpPost("me/avatar")]
+    [EnableRateLimiting(RateLimits.Uploads)]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<ActionResult<object>> UploadAvatar(IFormFile file, CancellationToken ct)
     {
@@ -85,6 +87,7 @@ public class ArtisansController(FileStorageService storage) : ApiControllerBase
     /// <summary>POST /artisans/me/before-after — ajouter une réalisation (deux photos déjà téléversées).</summary>
     [Authorize(Roles = Roles.Artisan)]
     [HttpPost("me/before-after")]
+    [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<PortfolioItemDto>> AddBeforeAfter(CreatePortfolioItemDto dto) =>
         Send(new AddPortfolioItemCommand(CurrentUserId, dto.Title, dto.Description, dto.BeforeUrl, dto.AfterUrl));
 

@@ -204,7 +204,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "StartAt");
 
-                    b.ToTable("Appointments", (string)null);
+                    b.ToTable("Appointments");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Artisans.ArtisanProfile", b =>
@@ -238,7 +238,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("ArtisanProfiles", (string)null);
+                    b.ToTable("ArtisanProfiles");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Artisans.ArtisanTrade", b =>
@@ -253,7 +253,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TradeId");
 
-                    b.ToTable("ArtisanTrades", (string)null);
+                    b.ToTable("ArtisanTrades");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Artisans.AvailabilitySlot", b =>
@@ -280,7 +280,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ArtisanId", "DayOfWeek");
 
-                    b.ToTable("AvailabilitySlots", (string)null);
+                    b.ToTable("AvailabilitySlots");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Artisans.PortfolioItem", b =>
@@ -316,7 +316,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ArtisanId", "CreatedAt");
 
-                    b.ToTable("PortfolioItems", (string)null);
+                    b.ToTable("PortfolioItems");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Artisans.ProfileView", b =>
@@ -346,7 +346,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("ArtisanId", "Day", "VisitorKey")
                         .IsUnique();
 
-                    b.ToTable("ProfileViews", (string)null);
+                    b.ToTable("ProfileViews");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Catalog.City", b =>
@@ -373,7 +373,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Cities", (string)null);
+                    b.ToTable("Cities");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Catalog.Trade", b =>
@@ -397,7 +397,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Trades", (string)null);
+                    b.ToTable("Trades");
                 });
 
             modelBuilder.Entity("YedPro.Domain.JobRequests.JobRequest", b =>
@@ -457,7 +457,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "TradeId", "CreatedAt");
 
-                    b.ToTable("JobRequests", (string)null);
+                    b.ToTable("JobRequests");
                 });
 
             modelBuilder.Entity("YedPro.Domain.JobRequests.JobRequestPhoto", b =>
@@ -480,7 +480,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("JobRequestId");
 
-                    b.ToTable("JobRequestPhotos", (string)null);
+                    b.ToTable("JobRequestPhotos");
                 });
 
             modelBuilder.Entity("YedPro.Domain.JobRequests.JobRequestResponse", b =>
@@ -501,7 +501,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ArtisanId");
 
-                    b.ToTable("JobRequestResponses", (string)null);
+                    b.ToTable("JobRequestResponses");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Messaging.Conversation", b =>
@@ -529,7 +529,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientId", "ArtisanId")
                         .IsUnique();
 
-                    b.ToTable("Conversations", (string)null);
+                    b.ToTable("Conversations");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Messaging.Message", b =>
@@ -566,7 +566,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ConversationId", "SentAt");
 
-                    b.ToTable("Messages", (string)null);
+                    b.ToTable("Messages");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Moderation.Report", b =>
@@ -608,7 +608,41 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "CreatedAt");
 
-                    b.ToTable("Reports", (string)null);
+                    b.ToTable("Reports");
+                });
+
+            modelBuilder.Entity("YedPro.Domain.Moderation.Suspension", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LiftedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LiftedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("SuspendedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SuspendedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SuspendedById");
+
+                    b.HasIndex("UserId", "LiftedAt");
+
+                    b.ToTable("Suspensions");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Moderation.VerificationDocument", b =>
@@ -658,7 +692,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "Type");
 
-                    b.ToTable("VerificationDocuments", (string)null);
+                    b.ToTable("VerificationDocuments");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Notifications.Notification", b =>
@@ -693,7 +727,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "IsRead");
 
-                    b.ToTable("Notifications", (string)null);
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Notifications.WebPushSubscription", b =>
@@ -737,7 +771,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("WebPushSubscriptions", (string)null);
+                    b.ToTable("WebPushSubscriptions");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Quotes.Quote", b =>
@@ -802,7 +836,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ConversationId");
 
-                    b.ToTable("Quotes", (string)null);
+                    b.ToTable("Quotes");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Quotes.QuoteLine", b =>
@@ -841,7 +875,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("QuoteId");
 
-                    b.ToTable("QuoteLines", (string)null);
+                    b.ToTable("QuoteLines");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Reviews.Review", b =>
@@ -884,7 +918,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("ArtisanId", "ClientId")
                         .IsUnique();
 
-                    b.ToTable("Reviews", (string)null);
+                    b.ToTable("Reviews");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.Follow", b =>
@@ -902,7 +936,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ArtisanId");
 
-                    b.ToTable("Follows", (string)null);
+                    b.ToTable("Follows");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.HiddenPost", b =>
@@ -920,7 +954,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PostId");
 
-                    b.ToTable("HiddenPosts", (string)null);
+                    b.ToTable("HiddenPosts");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.Post", b =>
@@ -972,7 +1006,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TradeId");
 
-                    b.ToTable("Posts", (string)null);
+                    b.ToTable("Posts");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.PostComment", b =>
@@ -1000,7 +1034,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PostComments", (string)null);
+                    b.ToTable("PostComments");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.PostLike", b =>
@@ -1021,7 +1055,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PostLikes", (string)null);
+                    b.ToTable("PostLikes");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.PostPhoto", b =>
@@ -1044,7 +1078,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PostId");
 
-                    b.ToTable("PostPhotos", (string)null);
+                    b.ToTable("PostPhotos");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.SavedPost", b =>
@@ -1062,7 +1096,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PostId");
 
-                    b.ToTable("SavedPosts", (string)null);
+                    b.ToTable("SavedPosts");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.Story", b =>
@@ -1093,7 +1127,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ExpiresAt");
 
-                    b.ToTable("Stories", (string)null);
+                    b.ToTable("Stories");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.UserBlock", b =>
@@ -1111,7 +1145,7 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BlockedId");
 
-                    b.ToTable("UserBlocks", (string)null);
+                    b.ToTable("UserBlocks");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Users.ApplicationUser", b =>
@@ -1430,6 +1464,25 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Reporter");
+                });
+
+            modelBuilder.Entity("YedPro.Domain.Moderation.Suspension", b =>
+                {
+                    b.HasOne("YedPro.Domain.Users.ApplicationUser", "SuspendedBy")
+                        .WithMany()
+                        .HasForeignKey("SuspendedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("YedPro.Domain.Users.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SuspendedBy");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Moderation.VerificationDocument", b =>

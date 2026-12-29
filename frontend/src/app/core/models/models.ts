@@ -19,6 +19,12 @@ export interface AuthResponse {
 }
 
 export interface Trade { id: number; name: string; slug: string; }
+/** Compte vu par l'administrateur. */
+export interface AdminUser {
+  id: string; fullName: string; email?: string | null; phoneNumber?: string | null; avatarUrl?: string | null; cityName?: string | null;
+  roles: string[]; createdAt: string; lastSeenAt?: string | null;
+  isSuspended: boolean; suspendedAt?: string | null; suspensionReason?: string | null; suspendedByName?: string | null;
+}
 export interface City { id: number; name: string; governorate: string; latitude: number; longitude: number; }
 
 export interface ArtisanCard {
@@ -104,6 +110,7 @@ export interface Review {
 }
 
 export interface ArtisanDetail extends ArtisanCard {
+  cityId?: number | null;
   bio?: string;
   yearsExperience: number;
   portfolio: Post[];

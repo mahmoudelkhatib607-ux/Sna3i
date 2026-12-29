@@ -1,7 +1,7 @@
 import type { Dict } from '../../core/i18n/i18n';
 
 // Clé = texte français exact renvoyé par le serveur ; valeur = traduction.
-// Noms de métiers et de villes, délais de réponse, messages d'erreur de l'API.
+// Noms de métiers (lieux : places.ts), délais de réponse, messages d'erreur de l'API.
 export default {
   // Métiers (mêmes traductions que le serveur, Services/Loc.cs)
   'Peintre': 'دهّان',
@@ -12,17 +12,6 @@ export default {
   'Carreleur': 'مبلّط',
   'Électricien': 'تريسيان',
   'Maçon': 'بنّاي',
-
-  // Villes
-  'Tunis': 'تونس',
-  'Ariana': 'أريانة',
-  'Ben Arous': 'بن عروس',
-  'La Manouba': 'منوبة',
-  'La Marsa': 'المرسى',
-  'Le Bardo': 'باردو',
-  'Sousse': 'سوسة',
-  'Sfax': 'صفاقس',
-  'Nabeul': 'نابل',
 
   // Délai de réponse affiché sur les profils (Services/ResponseStats.cs)
   'Répond généralement en moins d\'une heure': 'عادةً يجاوب في أقل من ساعة',

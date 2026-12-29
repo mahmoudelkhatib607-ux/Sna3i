@@ -15,6 +15,7 @@ public static class DemoSeeder
 {
     public const string DemoDomain = "demo.yedpro.tn";
     public const string DemoPassword = "Test#2026";
+    private static readonly string[] BigCities = ["Tunis", "Ariana", "Ben Arous", "La Manouba", "La Marsa", "Le Bardo", "Sousse", "Sfax", "Nabeul"];
 
     private static readonly string[] FirstNames =
     {
@@ -86,7 +87,9 @@ public static class DemoSeeder
 
         var artisanRoleId = await db.Roles.Where(r => r.Name == Roles.Artisan).Select(r => r.Id).FirstAsync();
         var clientRoleId = await db.Roles.Where(r => r.Name == Roles.Client).Select(r => r.Id).FirstAsync();
-        var cityIds = await db.Cities.Select(c => c.Id).ToListAsync();
+        var cityIds = await db.Cities.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
+        // Deux comptes sur trois dans les grandes villes : une recherche à Tunis ou à Sfax donne de vrais résultats.
+        var bigCityIds = await db.Cities.Where(c => BigCities.Contains(c.Name)).OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
         var tradeIds = await db.Trades.Select(t => t.Id).ToListAsync();
         if (cityIds.Count == 0 || tradeIds.Count == 0)
         {
@@ -122,7 +125,8 @@ public static class DemoSeeder
             var id = Guid.NewGuid();
             var email = $"{(isArtisan ? "artisan" : "client")}{i}@{DemoDomain}";
             var upper = email.ToUpperInvariant();
-            var cityId = cityIds[rng.Next(cityIds.Count)];
+            var pool = bigCityIds.Count > 0 && rng.Next(3) > 0 ? bigCityIds : cityIds;
+            var cityId = pool[rng.Next(pool.Count)];
 
             users.Add(new ApplicationUser
             {

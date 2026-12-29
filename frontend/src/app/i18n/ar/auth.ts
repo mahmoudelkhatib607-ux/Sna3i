@@ -8,7 +8,6 @@ export default {
   'Nom complet': 'الاسم الكامل',
   'Téléphone (optionnel)': 'الهاتف (اختياري)',
   'Nouveau mot de passe (6 caractères min.)': 'كلمة مرور جديدة (6 أحرف على الأقل)',
-  'Choisir votre ville': 'اختر مدينتك',
   'Je suis': 'أنا',
   'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de YedPro.':
     'بالنقر على «تسجيل»، فإنك توافق على أن تكون معلومات ملفك الشخصي مرئية لأعضاء YedPro الآخرين.',

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { City, Trade } from '../../core/models/models';
+import { ANYWHERE, Area, PlacePickerComponent } from '../../shared/place-picker.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ColorIconComponent, tradeIcon } from '../../shared/color-icon.component';
@@ -14,7 +15,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 @Component({
   selector: 'app-feed-sidebar',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, AvatarComponent, ColorIconComponent, I18N],
+  imports: [PlacePickerComponent, FormsModule, RouterLink, IconComponent, AvatarComponent, ColorIconComponent, I18N],
   template: `
   <aside class="home-left">
     @if (auth.isLoggedIn()) {
@@ -109,10 +110,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     <h3 class="side-title">{{ 'Ville' | t }}</h3>
     <div class="side-select">
       <app-icon name="place" [size]="20" />
-      <select [ngModel]="cityId" (ngModelChange)="cityChange.emit($event)" [attr.aria-label]="'Filtrer par ville' | t">
-        <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
-        @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-      </select>
+      <app-place-picker [cities]="cities" [area]="area" (areaChange)="areaChange.emit($event)" />
     </div>
     <div class="side-foot">{{ 'YedPro · Artisans de Tunisie © 2026' | t }}</div>
   </aside>
@@ -134,8 +132,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     .side-select {
       display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--muted);
     }
-    .side-select select { background-color: transparent; border-color: var(--line); font-weight: 500; }
-    .side-select select:hover { background-color: var(--hover-bg); }
+    .side-select app-place-picker { flex: 1; }
     @media (max-width: 900px) { .home-left { display: none; } }
   `]
 })
@@ -143,9 +140,9 @@ export class FeedSidebarComponent {
   @Input() trades: Trade[] = [];
   @Input() cities: City[] = [];
   @Input() tradeId: number | null = null;
-  @Input() cityId: number | null = null;
+  @Input() area: Area = ANYWHERE;
   @Output() tradeChange = new EventEmitter<number | null>();
-  @Output() cityChange = new EventEmitter<number | null>();
+  @Output() areaChange = new EventEmitter<Area>();
 
   auth = inject(AuthService);
   showAllTrades = false;

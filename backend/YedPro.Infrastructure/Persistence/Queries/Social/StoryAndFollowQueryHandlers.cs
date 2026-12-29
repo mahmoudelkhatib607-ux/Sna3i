@@ -32,11 +32,12 @@ internal sealed class GetArtisanSuggestionsHandler(AppDbContext db)
     {
         var me = query.UserId;
         var followed = db.Follows.Where(f => f.FollowerId == me).Select(f => f.ArtisanId);
+        var suspended = SocialRules.Suspended(db);
 
         var list = await db.ArtisanProfiles.AsNoTracking()
             .Include(p => p.User).ThenInclude(u => u.City)
             .Include(p => p.ArtisanTrades).ThenInclude(at => at.Trade)
-            .Where(p => p.UserId != me && !followed.Contains(p.UserId))
+            .Where(p => p.UserId != me && !followed.Contains(p.UserId) && !suspended.Contains(p.UserId))
             .OrderByDescending(p => p.IsVerified).ThenByDescending(p => p.AverageRating)
             .Take(10)
             .Select(p => new ArtisanCardDto(

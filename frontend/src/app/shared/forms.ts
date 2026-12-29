@@ -18,7 +18,7 @@ export function checkForm(form: FormGroup, host: HTMLElement): boolean {
   if (form.valid) return true;
   form.markAllAsTouched();
   // Après l'affichage des messages.
-  setTimeout(() => host.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid')?.focus());
+  setTimeout(() => host.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid, .ng-invalid > .pp-city')?.focus());
   return false;
 }
 

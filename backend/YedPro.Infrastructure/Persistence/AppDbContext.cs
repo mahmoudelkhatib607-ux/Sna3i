@@ -29,6 +29,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<SavedPost> SavedPosts => Set<SavedPost>();
     public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<Suspension> Suspensions => Set<Suspension>();
     public DbSet<JobRequest> JobRequests => Set<JobRequest>();
     public DbSet<JobRequestPhoto> JobRequestPhotos => Set<JobRequestPhoto>();
     public DbSet<JobRequestResponse> JobRequestResponses => Set<JobRequestResponse>();

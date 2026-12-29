@@ -37,6 +37,9 @@ public static class DependencyInjection
         services.AddSingleton(config.GetSection("Jwt").Get<JwtOptions>()
                               ?? throw new InvalidOperationException("Section 'Jwt' manquante dans appsettings."));
         services.AddScoped<IAccessTokenIssuer, JwtTokenService>();
+        services.AddMemoryCache();
+        services.AddSingleton<ActiveAccounts>(); // comptes supprimés ou suspendus : leurs jetons ne valent plus rien
+        services.AddSingleton<IPasswordResetThrottle, PasswordResetThrottle>(); // limite en mémoire (instance unique)
 
         // ---------- Notifications, fichiers, e-mail, SMS ----------
         services.AddScoped<NotificationService>();

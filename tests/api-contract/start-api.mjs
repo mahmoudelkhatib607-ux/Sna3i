@@ -26,7 +26,7 @@ async function answers(url) {
   catch { return 0; }
 }
 
-export async function startApi({ dll = DEFAULT_DLL, url = DEFAULT_URL, logFile, timeoutMs = 180_000, log = console.log } = {}) {
+export async function startApi({ dll = DEFAULT_DLL, url = DEFAULT_URL, logFile, timeoutMs = 180_000, limits = false, log = console.log } = {}) {
   dll = resolve(dll);
   if (!existsSync(dll)) throw new Error('DLL introuvable : ' + dll);
   if (await answers(url)) throw new Error(`Quelque chose répond déjà sur ${url} : arrêtez-le d'abord (ce script ne tue que ce qu'il lance).`);
@@ -36,7 +36,8 @@ export async function startApi({ dll = DEFAULT_DLL, url = DEFAULT_URL, logFile, 
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
     ASPNETCORE_URLS: url,
-    ConnectionStrings__Default: CONTRACT_CONNECTION
+    ConnectionStrings__Default: CONTRACT_CONNECTION,
+    RateLimits__Enabled: String(limits) // le scénario enchaîne ses appels bien plus vite qu'une personne
   };
   const out = logFile ? createWriteStream(logFile) : null;
   const child = spawn('dotnet', [dll], { cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });

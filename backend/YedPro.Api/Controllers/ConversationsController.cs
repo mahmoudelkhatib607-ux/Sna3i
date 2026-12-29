@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Messaging.Commands;
@@ -18,6 +19,7 @@ public class ConversationsController : ApiControllerBase
 
     /// <summary>POST /conversations — ouvrir (ou retrouver) une conversation avec un artisan.</summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Messages)]
     public Task<ActionResult<ConversationDto>> Start(StartConversationDto dto) =>
         Send(new StartConversationCommand(CurrentUserId, dto.ArtisanId));
 
@@ -40,6 +42,7 @@ public class ConversationsController : ApiControllerBase
 
     /// <summary>POST /conversations/{id}/messages — envoyer un message (persisté + diffusé).</summary>
     [HttpPost("{id:guid}/messages")]
+    [EnableRateLimiting(RateLimits.Messages)]
     public Task<ActionResult<MessageDto>> SendMessage(Guid id, SendMessageDto dto) =>
         Send(new SendMessageCommand(CurrentUserId, id, dto.Body, dto.AttachmentUrl, dto.AttachmentType));
 }

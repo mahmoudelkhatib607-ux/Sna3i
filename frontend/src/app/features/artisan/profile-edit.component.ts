@@ -7,13 +7,14 @@ import { AuthService } from '../../core/services/auth.service';
 import { City, Trade } from '../../core/models/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { FieldErrorComponent, checkForm } from '../../shared/forms';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 @Component({
   selector: 'app-profile-edit',
   standalone: true,
-  imports: [ReactiveFormsModule, FieldErrorComponent, RouterLink, AvatarComponent, IconComponent, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="pf-page">
     <!-- Bannière + avatar façon Facebook -->
@@ -62,11 +63,9 @@ import { I18N } from '../../core/i18n/i18n.pipes';
             <app-field-error [control]="form.controls.years" [text]="'Indiquez un nombre d’années entre 0 et 70.' | t" />
           </div>
           <div class="field col">
-            <label for="pf-city">{{ 'Ville' | t }}</label>
-            <select id="pf-city" formControlName="cityId">
-              <option [ngValue]="null">{{ '— choisir —' | t }}</option>
-              @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-            </select>
+            <label>{{ 'Ville' | t }}</label>
+            <app-place-picker formControlName="cityId" [cities]="cities" [placeholder]="'— choisir —' | t" />
+            <app-field-error [control]="form.controls.cityId" [text]="'Choisissez aussi la délégation.' | t" />
           </div>
         </div>
 
@@ -230,8 +229,7 @@ export class ProfileEditComponent implements OnInit {
     });
     if (a.avatarUrl) this.avatarPreview = a.avatarUrl;
     if (this.trades.length) this.form.controls.tradeIds.setValue(this.trades.filter(t => a.trades.includes(t.name)).map(t => t.id));
-    const city = this.cities.find(c => c.name === a.cityName);
-    if (city) this.form.controls.cityId.setValue(city.id);
+    if (a.cityId) this.form.controls.cityId.setValue(a.cityId);
   }
 
   onAvatarSelected(ev: Event) {

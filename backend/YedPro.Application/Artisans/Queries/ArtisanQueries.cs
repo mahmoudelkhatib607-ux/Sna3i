@@ -1,7 +1,7 @@
 namespace YedPro.Application.Artisans.Queries;
 
 /// <summary>
-/// Recherche filtrée d'artisans (métier, ville, dispo, urgence, texte, mieux notés), sans les utilisateurs
+/// Recherche filtrée d'artisans (métier, délégation ou gouvernorat, dispo, urgence, texte, mieux notés), sans les utilisateurs
 /// bloqués dans un sens ou dans l'autre. Avec <paramref name="Lat"/>/<paramref name="Lng"/> : distance depuis
 /// cette position (à l'échelle de la ville), rayon facultatif, du plus proche au plus loin.
 /// <paramref name="Skip"/>/<paramref name="Take"/> pour paginer (Take = 0 : tout, 500 au plus).
@@ -10,6 +10,7 @@ public sealed record SearchArtisansQuery(
     Guid? ViewerId,
     int? TradeId,
     int? CityId,
+    string? Governorate,
     Availability? Availability,
     bool TopRated,
     string? Text,

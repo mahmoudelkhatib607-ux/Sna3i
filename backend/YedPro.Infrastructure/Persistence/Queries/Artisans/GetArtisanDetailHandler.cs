@@ -63,6 +63,7 @@ internal sealed class GetArtisanDetailHandler(AppDbContext db, TimeProvider cloc
             isFollowedByMe, followersCount)
         {
             CanReview = canReview,
+            CityId = p.User.CityId,
             BlockedByMe = blockedByMe,
             AcceptsUrgent = p.AcceptsUrgent,
             PhoneVerified = p.User.PhoneNumberConfirmed,

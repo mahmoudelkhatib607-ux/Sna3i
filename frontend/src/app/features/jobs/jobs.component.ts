@@ -9,6 +9,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ReferenceService } from '../../core/services/reference.service';
 import { City, JobRequest, Trade } from '../../core/models/models';
+import { ANYWHERE, Area, PlacePickerComponent } from '../../shared/place-picker.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ToastService } from '../../shared/toast.service';
@@ -25,7 +26,7 @@ type Tab = 'forYou' | 'mine';
 @Component({
   selector: 'app-jobs',
   standalone: true,
-  imports: [FormsModule, JobFormComponent, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
+  imports: [FormsModule, JobFormComponent, PlacePickerComponent, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="jb">
     <header class="jb-head">
@@ -64,10 +65,7 @@ type Tab = 'forYou' | 'mine';
 
       @if (tab === 'forYou') {
         <div class="jb-filters">
-          <select [(ngModel)]="filterCity" (change)="loadOpen()" [attr.aria-label]="'Ville' | t">
-            <option [ngValue]="null">{{ 'Toutes les villes' | t }}</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-          </select>
+          <app-place-picker [cities]="cities" [area]="filterArea" (areaChange)="filterArea = $event; loadOpen()" />
           <label class="jb-check"><input type="checkbox" [(ngModel)]="filterUrgent" (change)="loadOpen()" /> {{ 'Urgentes uniquement' | t }}</label>
         </div>
       }
@@ -239,7 +237,7 @@ export class JobsComponent implements OnInit {
   focusJob: JobRequest | null = null;
   focusError = false;
 
-  filterCity: number | null = null;
+  filterArea: Area = ANYWHERE;
   filterUrgent = false;
 
   composing = false;
@@ -279,7 +277,7 @@ export class JobsComponent implements OnInit {
   }
 
   loadOpen() {
-    this.api.openJobRequests({ cityId: this.filterCity, urgent: this.filterUrgent }).subscribe(l => this.openJobs = l);
+    this.api.openJobRequests({ ...this.filterArea, urgent: this.filterUrgent }).subscribe(l => this.openJobs = l);
   }
 
   statusLabel(j: JobRequest) { return j.status === 0 ? t('Ouverte') : j.status === 1 ? t('Attribuée') : t('Clôturée'); }

@@ -66,7 +66,9 @@ POST /admin/artisans/{id}/reject
 POST /admin/artisans/{id}/verify
 POST /admin/reports/{id}/resolve
 POST /admin/reviews/{id}/hide
+POST /admin/users/{id}/reactivate
 POST /admin/users/{id}/suspend
+GET /admin/users
 POST /artisans/me/avatar
 POST /artisans/me/before-after
 DELETE /artisans/me/before-after/{itemId}
@@ -306,6 +308,8 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   // ===== 7. Recherche d'artisans =====
   await call('Recherche : 5 premiers', 'GET', '/artisans?take=5', { expect: 200 });
   await call('Recherche : plombiers à Tunis', 'GET', '/artisans?tradeId=5&cityId=1&take=5', { as: tok.C, expect: 200 });
+  await call('Recherche : gouvernorat de Manouba', 'GET', '/artisans?governorate=Manouba&take=5', { expect: 200 });
+  await call('Fil : gouvernorat de Sfax', 'GET', '/posts?governorate=Sfax&size=3', { expect: 200 });
   await call('Recherche par nom', 'GET', '/artisans?q=Contrat', { expect: 200 });
   await call('Recherche près de Tunis (3 km)', 'GET', '/artisans?lat=36.8065&lng=10.1815&radiusKm=3&take=5', { expect: 200 });
   await call('Recherche mieux notés, urgence, dispo, pagination', 'GET', '/artisans?topRated=true&urgent=true&availability=0&skip=2&take=4', { expect: 200 });
@@ -586,11 +590,20 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Traitement : rejet (admin)', 'POST', `/admin/reports/${reportOn(id.AD, 1)}/resolve`, { as: tok.AD, json: { action: 'dismiss' }, expect: 204 });
   await call('Signalements ouverts après traitement', 'GET', '/admin/reports', { as: tok.AD, expect: 200 });
   await call('Connexion d’un compte suspendu (signalement)', 'POST', '/auth/login', { json: { email: `suspendu2@${DOMAIN}`, password: NEW_PASSWORD }, expect: 403 });
-  await call('Suspension directe d’un compte', 'POST', `/admin/users/${id.S1}/suspend`, { as: tok.AD, expect: 204 });
-  await call('Suspension : compte inexistant', 'POST', `/admin/users/${ABSENT}/suspend`, { as: tok.AD, expect: 404 });
-  await call('Suspension par un client', 'POST', `/admin/users/${id.S2}/suspend`, { as: tok.C, expect: 403 });
+  await call('Suspension directe d’un compte', 'POST', `/admin/users/${id.S1}/suspend`, { as: tok.AD, json: { reason: 'Test' }, expect: 204 });
+  await call('Suspension : compte inexistant', 'POST', `/admin/users/${ABSENT}/suspend`, { as: tok.AD, json: { reason: 'Test' }, expect: 404 });
+  await call('Suspension par un client', 'POST', `/admin/users/${id.S2}/suspend`, { as: tok.C, json: { reason: 'Test' }, expect: 403 });
   await call('Connexion d’un compte suspendu', 'POST', '/auth/login', { json: { email: `suspendu1@${DOMAIN}`, password: NEW_PASSWORD }, expect: 403 });
-  await call('Ancien jeton d’un compte suspendu', 'GET', '/notifications', { as: tok.S1, expect: 200 });
+  await call('Ancien jeton d’un compte suspendu', 'GET', '/notifications', { as: tok.S1, expect: 401 });
+  await call('Suspension sans motif', 'POST', `/admin/users/${id.S2}/suspend`, { as: tok.AD, json: { reason: ' ' }, expect: 400 });
+  await call('Un admin ne se suspend pas lui-même', 'POST', `/admin/users/${id.AD}/suspend`, { as: tok.AD, json: { reason: 'Test' }, expect: 400 });
+  await call('Comptes suspendus', 'GET', '/admin/users?q=Suspendu&suspended=true', { as: tok.AD, expect: 200 });
+  await call('Comptes par un client', 'GET', '/admin/users', { as: tok.C, expect: 403 });
+  await call('Réactivation par un client', 'POST', `/admin/users/${id.S1}/reactivate`, { as: tok.C, expect: 403 });
+  await call('Réactivation', 'POST', `/admin/users/${id.S1}/reactivate`, { as: tok.AD, expect: 204 });
+  await call('Réactivation : compte inexistant', 'POST', `/admin/users/${ABSENT}/reactivate`, { as: tok.AD, expect: 404 });
+  await call('Connexion d’un compte réactivé', 'POST', '/auth/login', { json: { email: `suspendu1@${DOMAIN}`, password: NEW_PASSWORD }, expect: 200 });
+  await call('Nouvelle suspension', 'POST', `/admin/users/${id.S1}/suspend`, { as: tok.AD, json: { reason: 'Récidive' }, expect: 204 });
   await call('Recherche de personnes suspendues', 'GET', '/users/search?q=Suspendu', { as: tok.C, expect: 200 });
 
   // ===== 18. Vérification (téléphone, pièces, badge) =====

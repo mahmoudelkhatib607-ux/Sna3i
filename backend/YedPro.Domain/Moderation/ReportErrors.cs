@@ -11,5 +11,7 @@ public static class ReportErrors
 
     public static readonly Error UnknownAction = Error.Validation("Action inconnue.");
     public static readonly Error AuthorNotFound = Error.Validation("Auteur introuvable.");
+    public static readonly Error CannotSuspendSelf = Error.Validation("Vous ne pouvez pas suspendre votre propre compte.");
+    public static readonly Error SuspensionReasonRequired = Error.Validation("Indiquez le motif de la suspension.");
     public static readonly Error CannotSuspendAdmin = Error.Validation("Impossible de suspendre un administrateur.");
 }

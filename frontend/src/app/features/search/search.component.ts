@@ -8,6 +8,7 @@ import { PresenceService } from '../../core/services/presence.service';
 import { ReferenceService } from '../../core/services/reference.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ArtisanCard, City, Trade } from '../../core/models/models';
+import { ANYWHERE, Area, PlacePickerComponent } from '../../shared/place-picker.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -19,7 +20,7 @@ const MAP_MAX = 200;
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
+  imports: [FormsModule, PlacePickerComponent, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="srch">
     <!-- Colonne de filtres (blanche, pleine hauteur) -->
@@ -57,10 +58,7 @@ const MAP_MAX = 200;
             <app-icon name="myLocation" [size]="18" /> {{ (locating ? 'Localisation…' : 'Utiliser ma position') | t }}
           </button>
           <div class="near-or m-fold">{{ 'ou autour de' | t }}</div>
-          <select class="m-fold" [ngModel]="null" (ngModelChange)="nearCity($event)" [attr.aria-label]="'Rechercher autour d’une ville' | t">
-            <option [ngValue]="null" disabled>{{ 'Choisir une ville…' | t }}</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c">{{ c.name | t }}</option> }
-          </select>
+          <app-place-picker class="m-fold" [cities]="cities" [ngModel]="null" (ngModelChange)="nearCity($event)" [placeholder]="'Choisir une ville…' | t" />
           @if (geoError) { <p class="error small">{{ geoError }}</p> }
         }
       </div>
@@ -84,10 +82,7 @@ const MAP_MAX = 200;
       @if (!near) {
         <div class="f-group">
           <div class="f-label"><app-icon name="place" [size]="18" /> {{ 'Ville' | t }}</div>
-          <select [(ngModel)]="cityId" (change)="load()">
-            <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
-            @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-          </select>
+          <app-place-picker [cities]="cities" [area]="area" (areaChange)="area = $event; load()" />
         </div>
       }
       <label class="f-toggle">
@@ -284,7 +279,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   readonly mapMax = MAP_MAX;
   results: ArtisanCard[] = []; trades: Trade[] = []; cities: City[] = [];
   q = '';
-  tradeId: number | null = null; cityId: number | null = null;
+  tradeId: number | null = null;
+  area: Area = ANYWHERE;
   availableNow = false; urgent = false; topRated = false; loading = false;
   hasMore = false;
   view: 'list' | 'map' = 'list';
@@ -334,7 +330,7 @@ export class SearchComponent implements OnInit, OnDestroy {
   get activeFilters(): number {
     return [
       this.tradeId != null,
-      !this.near && this.cityId != null,
+      !this.near && (this.area.cityId ?? this.area.governorate) != null,
       !!this.near && this.radiusKm !== 25,
       this.availableNow, this.urgent, this.topRated
     ].filter(Boolean).length;
@@ -366,7 +362,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       const trade = p.get('tradeId');
       this.tradeId = trade ? +trade : null;
       const city = p.get('cityId');
-      this.cityId = city ? +city : null;
+      this.area = { cityId: city ? +city : null, governorate: p.get('governorate') };
       if (p.get('vue') === 'carte') this.view = 'map';
       this.load();
     });
@@ -385,7 +381,8 @@ export class SearchComponent implements OnInit, OnDestroy {
     return {
       q: this.q.trim() || undefined,
       tradeId: this.tradeId ?? undefined,
-      cityId: this.near ? undefined : this.cityId ?? undefined,
+      cityId: this.near ? undefined : this.area.cityId ?? undefined,
+      governorate: this.near || this.area.cityId ? undefined : this.area.governorate ?? undefined,
       availability: this.availableNow ? 0 : undefined,
       urgent: this.urgent, topRated: this.topRated,
       lat: this.near?.lat, lng: this.near?.lng, radiusKm: this.near ? this.radiusKm ?? undefined : undefined
@@ -455,7 +452,8 @@ export class SearchComponent implements OnInit, OnDestroy {
     );
   }
 
-  nearCity(c: City | null) {
+  nearCity(id: number | null) {
+    const c = this.cities.find(x => x.id === id);
     if (!c) return;
     this.near = { lat: c.latitude, lng: c.longitude, label: c.name };
     this.load();

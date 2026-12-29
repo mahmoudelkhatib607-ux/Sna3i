@@ -8,6 +8,7 @@ import { FreeDay } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Prise de rendez-vous : jour, créneau d'une heure (heure de Tunis), adresse et précisions. */
 @Component({
@@ -141,7 +142,7 @@ export class BookingComponent implements OnInit {
         if (!this.slotsOfDay.length) this.day = d.find(x => x.slots.length)?.date ?? '';
         if (this.picked && !this.slotsOfDay.some(s => s.startAt === this.picked)) this.picked = null;
       },
-      error: () => { this.loading = false; this.error = t('Disponibilités indisponibles pour le moment.'); }
+      error: e => { this.loading = false; this.error = apiError(e, t('Disponibilités indisponibles pour le moment.')); }
     });
   }
 
@@ -155,7 +156,7 @@ export class BookingComponent implements OnInit {
       next: () => { this.busy = false; this.done = true; },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.error = typeof e.error === 'string' && e.error ? t(e.error) : t('Réservation impossible. Réessayez.');
+        this.error = apiError(e, t('Réservation impossible. Réessayez.'));
         if (e.status === 409) this.load(true);
       }
     });

@@ -10,6 +10,7 @@ import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { num, t } from '../../core/i18n/i18n';
 import { money, unitLabel } from './quote-builder.component';
+import { apiError } from '../../core/http/api-error';
 
 /** Libellés traduits à l'affichage (pas au chargement du module : le dictionnaire n'est pas encore là). */
 const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
@@ -208,7 +209,7 @@ export class QuoteCardComponent {
       next: () => { this.busy = false; this.confirmAccept = false; done(); this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
-        this.error = typeof e.error === 'string' && e.error ? t(e.error) : t('Action impossible. Réessayez.');
+        this.error = apiError(e, t('Action impossible. Réessayez.'));
         this.cdr.markForCheck();
       }
     });

@@ -1,13 +1,28 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, EventEmitter, Input, Output, inject } from '@angular/core';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { Quote } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { num, t } from '../../core/i18n/i18n';
+import { FieldErrorComponent, checkForm, minTrimmed } from '../../shared/forms';
+import { apiError } from '../../core/http/api-error';
 
 interface DraftLine { label: string; quantity: number | null; unit: string; unitPrice: number | null; }
+
+const amountOf = (l: Partial<DraftLine>) => Math.round((l.quantity ?? 0) * (l.unitPrice ?? 0) * 100) / 100;
+
+/** Une ligne est soit vide (ignorée), soit complète : désignation, quantité et prix. */
+function lineComplete(c: AbstractControl): ValidationErrors | null {
+  const l = c.value as DraftLine;
+  const empty = !l.label?.trim() && !l.unitPrice;
+  return empty || (l.label?.trim() && amountOf(l) > 0) ? null : { incomplete: true };
+}
+
+/** Le devis contient au moins une ligne chiffrée. */
+function atLeastOneLine(c: AbstractControl): ValidationErrors | null {
+  return (c.value as DraftLine[]).some(l => l.label?.trim() && amountOf(l) > 0) ? null : { empty: true };
+}
 
 /** Montant affiché à l'écran (« 1 234,5 DT », « 1.234,5 د.ت ») ; le PDF garde son propre format français. */
 export function money(n: number): string {
@@ -32,37 +47,42 @@ export function unitLabel(u: string | null | undefined): string {
 @Component({
   selector: 'app-quote-builder',
   standalone: true,
-  imports: [FormsModule, IconComponent, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, IconComponent, I18N],
   template: `
-  <form class="qb" (ngSubmit)="send()" [attr.aria-label]="'Nouveau devis' | t">
+  <form class="qb" [formGroup]="form" (ngSubmit)="send()" novalidate [attr.aria-label]="'Nouveau devis' | t">
     <div class="qb-head">
       <strong><app-icon name="quote" [size]="18" /> {{ 'Nouveau devis' | t }}</strong>
       <button type="button" class="icon-btn-plain qb-x" (click)="cancel.emit()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="18" /></button>
     </div>
 
     <label class="qb-lbl" for="qb-title">{{ 'Objet' | t }}</label>
-    <input id="qb-title" name="title" [(ngModel)]="title" maxlength="120" [placeholder]="'Ex. : Peinture du salon (30 m²)' | t" dir="auto" required />
+    <input id="qb-title" formControlName="title" maxlength="120" [placeholder]="'Ex. : Peinture du salon (30 m²)' | t" dir="auto" required />
+    <app-field-error [control]="form.controls.title" [text]="'Indiquez l’objet du devis.' | t" />
 
     <div class="qb-grid qb-grid-head" aria-hidden="true">
       <span>{{ 'Désignation' | t }}</span><span>{{ 'Qté' | t }}</span><span>{{ 'Unité' | t }}</span><span>{{ 'P.U. HT' | t }}</span><span class="r">{{ 'Montant' | t }}</span><span></span>
     </div>
-    @for (l of lines; track $index; let i = $index) {
-      <div class="qb-grid">
-        <input [name]="'label' + i" [(ngModel)]="l.label" maxlength="200" [placeholder]="'Désignation' | t" [attr.aria-label]="'Désignation' | t" dir="auto" />
-        <input [name]="'qty' + i" [(ngModel)]="l.quantity" type="number" min="0" step="0.5" [attr.aria-label]="'Quantité' | t" />
-        <select [name]="'unit' + i" [(ngModel)]="l.unit" [attr.aria-label]="'Unité' | t">
+    <div formArrayName="lines">
+    @for (l of lines.controls; track l; let i = $index) {
+      <div class="qb-grid" [formGroupName]="i" [class.bad]="l.invalid && l.touched">
+        <input formControlName="label" maxlength="200" [placeholder]="'Désignation' | t" [attr.aria-label]="'Désignation' | t" dir="auto" />
+        <input formControlName="quantity" type="number" min="0" step="0.5" [attr.aria-label]="'Quantité' | t" />
+        <select formControlName="unit" [attr.aria-label]="'Unité' | t">
           @for (u of units; track u) { <option [value]="u">{{ unitLabel(u) || '—' }}</option> }
         </select>
-        <input [name]="'pu' + i" [(ngModel)]="l.unitPrice" type="number" min="0" step="1" [placeholder]="'DT' | t" [attr.aria-label]="'Prix unitaire HT' | t" />
-        <span class="r qb-amt">{{ money(amount(l)) }}</span>
+        <input formControlName="unitPrice" type="number" min="0" step="1" [placeholder]="'DT' | t" [attr.aria-label]="'Prix unitaire HT' | t" />
+        <span class="r qb-amt">{{ money(amount(l.getRawValue())) }}</span>
         <button type="button" class="icon-btn-plain" (click)="remove(i)" [disabled]="lines.length === 1" [attr.aria-label]="'Supprimer la ligne' | t"><app-icon name="trash" [size]="16" /></button>
       </div>
+      <app-field-error [control]="l" [text]="'Complétez la désignation, la quantité et le prix de cette ligne.' | t" />
     }
+    </div>
+    @if (lines.hasError('empty') && lines.touched && !anyIncomplete) { <p class="error" role="alert">{{ 'Ajoutez au moins une ligne avec un prix.' | t }}</p> }
     <button type="button" class="btn btn-flat btn-sm qb-add" (click)="add()" [disabled]="lines.length >= 40"><app-icon name="plus" [size]="16" /> {{ 'Ajouter une ligne' | t }}</button>
 
     <div class="qb-opts">
       <label>{{ 'TVA' | t }}
-        <select name="vat" [(ngModel)]="vatRate">
+        <select formControlName="vatRate">
           <option [ngValue]="0">{{ 'Non assujetti (0 %)' | t }}</option>
           <option [ngValue]="7">7 %</option>
           <option [ngValue]="13">13 %</option>
@@ -70,7 +90,7 @@ export function unitLabel(u: string | null | undefined): string {
         </select>
       </label>
       <label>{{ 'Validité' | t }}
-        <select name="valid" [(ngModel)]="validDays">
+        <select formControlName="validDays">
           <option [ngValue]="15">{{ 15 | tn: '{n} jour' : '{n} jours' }}</option>
           <option [ngValue]="30">{{ 30 | tn: '{n} jour' : '{n} jours' }}</option>
           <option [ngValue]="60">{{ 60 | tn: '{n} jour' : '{n} jours' }}</option>
@@ -78,7 +98,7 @@ export function unitLabel(u: string | null | undefined): string {
         </select>
       </label>
       <label>{{ 'Acompte' | t }}
-        <select name="deposit" [(ngModel)]="depositPercent">
+        <select formControlName="depositPercent">
           <option [ngValue]="0">{{ 'Aucun' | t }}</option>
           <option [ngValue]="20">20 %</option>
           <option [ngValue]="30">30 %</option>
@@ -88,7 +108,7 @@ export function unitLabel(u: string | null | undefined): string {
     </div>
 
     <label class="qb-lbl" for="qb-notes">{{ 'Conditions' | t }} <span class="muted">{{ '(facultatif)' | t }}</span></label>
-    <textarea id="qb-notes" name="notes" [(ngModel)]="notes" maxlength="2000" rows="2" [placeholder]="'Délais, fournitures comprises, garantie…' | t" dir="auto"></textarea>
+    <textarea id="qb-notes" formControlName="notes" maxlength="2000" rows="2" [placeholder]="'Délais, fournitures comprises, garantie…' | t" dir="auto"></textarea>
 
     <div class="qb-foot">
       <div class="qb-sum">
@@ -98,7 +118,7 @@ export function unitLabel(u: string | null | undefined): string {
       </div>
       <div class="qb-btns">
         <button type="button" class="btn btn-ghost btn-sm" (click)="cancel.emit()">{{ 'Annuler' | t }}</button>
-        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy || !valid">{{ (busy ? 'Envoi…' : 'Envoyer le devis') | t }}</button>
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy">{{ (busy ? 'Envoi…' : 'Envoyer le devis') | t }}</button>
       </div>
     </div>
     @if (error) { <p class="error" role="alert">{{ error }}</p> }
@@ -116,6 +136,7 @@ export function unitLabel(u: string | null | undefined): string {
     .qb-grid input, .qb-grid select { height: 34px; padding: 0 8px; font-size: 14px; }
     .qb-grid select { padding-inline-end: 26px; background-position: right 4px center; }
     :host-context([dir=rtl]) .qb-grid select { background-position: left 4px center; }
+    .qb-grid.bad input { border-color: var(--red); }
     .qb-amt { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .r { text-align: end; }
     .qb-add { margin-top: 6px; }
@@ -143,41 +164,56 @@ export class QuoteBuilderComponent {
 
   private api = inject(ApiService);
   readonly units = ['', 'u', 'm²', 'ml', 'm³', 'h', 'jour', 'forfait'];
-  title = '';
-  lines: DraftLine[] = [{ label: '', quantity: 1, unit: '', unitPrice: null }];
-  vatRate = 0;
-  validDays = 30;
-  depositPercent = 0;
-  notes = '';
+  private fb = inject(NonNullableFormBuilder);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  form = this.fb.group({
+    title: ['', minTrimmed(1)],
+    lines: this.fb.array([this.newLine()], atLeastOneLine),
+    vatRate: 0,
+    validDays: 30,
+    depositPercent: 0,
+    notes: ''
+  });
   busy = false;
   error = '';
 
-  amount(l: DraftLine) { return Math.round((l.quantity ?? 0) * (l.unitPrice ?? 0) * 100) / 100; }
-  get filled() { return this.lines.filter(l => l.label.trim() && this.amount(l) > 0); }
-  get subTotal() { return this.filled.reduce((s, l) => s + this.amount(l), 0); }
+  private newLine() {
+    return this.fb.group({
+      label: '', quantity: this.fb.control<number | null>(1), unit: '', unitPrice: this.fb.control<number | null>(null)
+    }, { validators: lineComplete });
+  }
+  get lines() { return this.form.controls.lines; }
+  get anyIncomplete() { return this.lines.controls.some(l => l.invalid); }
+
+  amount = amountOf;
+  private get filled() { return this.lines.getRawValue().filter(l => l.label.trim() && amountOf(l) > 0); }
+  get vatRate() { return this.form.controls.vatRate.value; }
+  get depositPercent() { return this.form.controls.depositPercent.value; }
+  get subTotal() { return this.filled.reduce((s, l) => s + amountOf(l), 0); }
   get vat() { return Math.round(this.subTotal * this.vatRate) / 100; }
   get total() { return this.subTotal + this.vat; }
-  get valid() { return this.title.trim().length > 0 && this.filled.length > 0; }
   money = money;
   unitLabel = unitLabel;
 
-  add() { this.lines = [...this.lines, { label: '', quantity: 1, unit: '', unitPrice: null }]; }
-  remove(i: number) { this.lines = this.lines.filter((_, j) => j !== i); }
+  add() { this.lines.push(this.newLine()); }
+  remove(i: number) { this.lines.removeAt(i); }
 
   send() {
-    if (!this.valid || this.busy) return;
+    if (this.busy || !checkForm(this.form, this.host.nativeElement)) return;
     this.busy = true;
     this.error = '';
+    const v = this.form.getRawValue();
     this.api.createQuote(this.conversationId, {
-      title: this.title.trim(),
-      lines: this.filled.map(l => ({ label: l.label.trim(), amount: this.amount(l), quantity: l.quantity ?? 1, unit: l.unit || null, unitPrice: l.unitPrice ?? 0 })),
-      vatRate: this.vatRate, validDays: this.validDays, depositPercent: this.depositPercent,
-      notes: this.notes.trim() || undefined
+      title: v.title.trim(),
+      lines: this.filled.map(l => ({ label: l.label.trim(), amount: amountOf(l), quantity: l.quantity ?? 1, unit: l.unit || null, unitPrice: l.unitPrice ?? 0 })),
+      vatRate: v.vatRate, validDays: v.validDays, depositPercent: v.depositPercent,
+      notes: v.notes.trim() || undefined
     }).subscribe({
       next: q => { this.busy = false; this.created.emit(q); },
-      error: (e: HttpErrorResponse) => {
+      error: e => {
         this.busy = false;
-        this.error = typeof e.error === 'string' && e.error ? t(e.error) : t('Le devis n’a pas pu être envoyé.');
+        this.error = apiError(e, t('Le devis n’a pas pu être envoyé.'));
       }
     });
   }

@@ -5,6 +5,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Attache un MediaStream à un <video>/<audio> (srcObject n'est pas bindable directement). */
 @Directive({ selector: 'video[appStream],audio[appStream]', standalone: true })
@@ -381,7 +382,7 @@ export class CallOverlayComponent {
     if (!blob) { this.call.note(t('Capture impossible.')); return; }
     const file = new File([blob], `appel-${Date.now()}.jpg`, { type: 'image/jpeg' });
     this.snapBusy.set(true);
-    const fail = () => { this.snapBusy.set(false); this.call.note(t('La photo n’a pas pu être envoyée.')); };
+    const fail = (e: unknown) => { this.snapBusy.set(false); this.call.note(apiError(e, t('La photo n’a pas pu être envoyée.'))); };
     this.api.uploadFiles([file]).subscribe({
       next: res => this.api.sendMessage(peer.conversationId, '', res.urls[0], 'image').subscribe({
         next: () => { this.snapBusy.set(false); this.call.note(t('Photo envoyée dans la discussion.')); },

@@ -16,6 +16,9 @@ export class ToastService {
     setTimeout(() => this.dismiss(t.id), ms);
   }
 
+  /** Comme show, sans répéter un message déjà à l'écran (plusieurs requêtes en échec d'un coup). */
+  showOnce(text: string) { if (!this.items().some(i => i.text === text)) this.show(text, undefined, 6000); }
+
   dismiss(id: number) { this.items.update(l => l.filter(t => t.id !== id)); }
 }
 

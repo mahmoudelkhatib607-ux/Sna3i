@@ -313,3 +313,6 @@ html[dir=rtl] textarea[dir=auto]:placeholder-shown { direction: rtl; }
 .brand-mark { display: block; width: 132px; height: 132px; margin-bottom: 8px; }
 .brand-mark.small { width: 88px; height: 88px; margin: 0 auto 4px; }
 @media (max-width: 900px) { .brand-mark { width: 88px; height: 88px; margin: 0 auto 4px; } }
+
+/* Champ de formulaire réactif à corriger */
+[formControlName].ng-invalid.ng-touched { border-color: var(--red); }

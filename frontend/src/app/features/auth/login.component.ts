@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { LangSwitchComponent } from '../../shared/lang-switch.component';
+import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-login',
@@ -94,9 +95,7 @@ export class LoginComponent {
     this.auth.login(this.email, this.password).subscribe({
       next: () => this.router.navigate(['/feed']),
       error: (e) => {
-        // Message de l'API (en français) traduit s'il figure dans le dictionnaire (i18n/*/api.ts).
-        const msg = typeof e?.error === 'string' ? t(e.error) : null;
-        this.error = msg ?? t('E-mail ou mot de passe incorrect.');
+        this.error = apiError(e, t('E-mail ou mot de passe incorrect.'));
         this.loading = false;
       }
     });

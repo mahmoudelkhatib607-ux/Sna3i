@@ -1,56 +1,70 @@
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ReferenceService } from '../../core/services/reference.service';
 import { City, Trade } from '../../core/models/models';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { FieldErrorComponent, checkForm, email, minTrimmed } from '../../shared/forms';
+import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, RouterLink, I18N],
   template: `
   <div class="reg-page">
     <a routerLink="/login" class="wordmark"><img src="icons/logo.png" alt="" class="brand-mark small" />YedPro</a>
 
-    <form class="reg-card" (ngSubmit)="submit()">
+    <form class="reg-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <header class="reg-head">
         <h2>{{ 'Créer un compte' | t }}</h2>
         <p>{{ 'C’est rapide et facile.' | t }}</p>
       </header>
 
       <div class="reg-body">
-        <input name="fullName" [(ngModel)]="fullName" [placeholder]="'Nom complet' | t" autocomplete="name" dir="auto" />
-        <input name="email" type="email" [(ngModel)]="email" [placeholder]="'Adresse e-mail' | t" autocomplete="email" />
+        <div>
+          <input formControlName="fullName" [placeholder]="'Nom complet' | t" [attr.aria-label]="'Nom complet' | t" autocomplete="name" dir="auto" />
+          <app-field-error [control]="form.controls.fullName" [text]="'Indiquez votre nom.' | t" />
+        </div>
+        <div>
+          <input formControlName="email" type="email" [placeholder]="'Adresse e-mail' | t" [attr.aria-label]="'Adresse e-mail' | t" autocomplete="email" />
+          <app-field-error [control]="form.controls.email" [text]="'Saisissez une adresse e-mail valide.' | t" />
+        </div>
         <!-- Numéro de téléphone : toujours de gauche à droite (classe globale .ltr, active en arabe seulement). -->
-        <input name="phone" class="ltr" [(ngModel)]="phone" [placeholder]="'Téléphone (optionnel)' | t" autocomplete="tel" />
-        <input name="password" type="password" [(ngModel)]="password" [placeholder]="'Nouveau mot de passe (6 caractères min.)' | t" autocomplete="new-password" />
+        <div>
+          <input formControlName="phone" type="tel" class="ltr" [placeholder]="'Téléphone (optionnel)' | t" [attr.aria-label]="'Téléphone (optionnel)' | t" autocomplete="tel" />
+          <app-field-error [control]="form.controls.phone" [text]="'Ce numéro ne semble pas valide.' | t" />
+        </div>
+        <div>
+          <input formControlName="password" type="password" [placeholder]="'Nouveau mot de passe (6 caractères min.)' | t" [attr.aria-label]="'Nouveau mot de passe (6 caractères min.)' | t" autocomplete="new-password" />
+          <app-field-error [control]="form.controls.password" [text]="'Au moins 6 caractères, avec une majuscule, une minuscule et un chiffre.' | t" />
+        </div>
 
         <div class="reg-label">{{ 'Ville' | t }}</div>
-        <select name="city" [(ngModel)]="cityId">
+        <select formControlName="cityId">
           <option [ngValue]="null">{{ 'Choisir votre ville' | t }}</option>
           @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
         </select>
 
         <div class="reg-label">{{ 'Je suis' | t }}</div>
         <div class="role-row">
-          <label class="role-box" [class.on]="isClient">
+          <label class="role-box" [class.on]="form.value.isClient">
             <span>{{ 'Client' | t }}</span>
-            <input type="checkbox" name="isClient" [(ngModel)]="isClient" />
+            <input type="checkbox" formControlName="isClient" />
           </label>
-          <label class="role-box" [class.on]="isArtisan">
+          <label class="role-box" [class.on]="form.value.isArtisan">
             <span>{{ 'Artisan' | t }}</span>
-            <input type="checkbox" name="isArtisan" [(ngModel)]="isArtisan" />
+            <input type="checkbox" formControlName="isArtisan" />
           </label>
         </div>
 
-        @if (isArtisan) {
+        @if (form.value.isArtisan) {
           <div class="reg-label">{{ 'Mes métiers' | t }}</div>
           <div class="chip-row">
             @for (tr of trades; track tr.id) {
-              <button type="button" class="chip" [class.active]="tradeIds.includes(tr.id)" (click)="toggleTrade(tr.id)">{{ tr.name | t }}</button>
+              <button type="button" class="chip" [class.active]="form.controls.tradeIds.value.includes(tr.id)" (click)="toggleTrade(tr.id)">{{ tr.name | t }}</button>
             }
           </div>
         }
@@ -83,6 +97,7 @@ import { t } from '../../core/i18n/i18n';
     .reg-body input:not([type=checkbox]), .reg-body select {
       height: 40px; padding: 8px 11px; background-color: #F5F6F7; border-color: #CCD0D5; font-size: 15px;
     }
+    .reg-body input.ng-invalid.ng-touched { border-color: var(--red); }
     .reg-label { font-size: 12px; color: #606770; margin: 4px 0 -4px; }
     .role-row { display: flex; gap: 12px; }
     .role-box {
@@ -98,9 +113,20 @@ import { t } from '../../core/i18n/i18n';
   `]
 })
 export class RegisterComponent implements OnInit {
-  isClient = true; isArtisan = false;
-  fullName = ''; email = ''; phone = ''; password = '';
-  cityId: number | null = null; tradeIds: number[] = [];
+  private fb = inject(NonNullableFormBuilder);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  form = this.fb.group({
+    fullName: ['', minTrimmed(2)],
+    email: ['', email],
+    phone: ['', Validators.pattern(/^\s*\+?[\d\s().-]{8,20}$/)],
+    // Mêmes règles que le serveur.
+    password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/)]],
+    cityId: this.fb.control<number | null>(null),
+    isClient: true,
+    isArtisan: false,
+    tradeIds: this.fb.control<number[]>([])
+  });
   cities: City[] = []; trades: Trade[] = [];
   error = ''; loading = false;
 
@@ -110,25 +136,26 @@ export class RegisterComponent implements OnInit {
     this.ref.trades$.subscribe(list => this.trades = list);
   }
   toggleTrade(id: number) {
-    this.tradeIds = this.tradeIds.includes(id) ? this.tradeIds.filter(x => x !== id) : [...this.tradeIds, id];
+    const c = this.form.controls.tradeIds;
+    c.setValue(c.value.includes(id) ? c.value.filter(x => x !== id) : [...c.value, id]);
   }
   submit() {
     this.error = '';
+    if (this.loading || !checkForm(this.form, this.host.nativeElement)) return;
+    const v = this.form.getRawValue();
     const roles: string[] = [];
-    if (this.isClient) roles.push('Client');
-    if (this.isArtisan) roles.push('Artisan');
+    if (v.isClient) roles.push('Client');
+    if (v.isArtisan) roles.push('Artisan');
     if (!roles.length) { this.error = t('Choisissez au moins un rôle.'); return; }
     this.loading = true;
     this.auth.register({
-      email: this.email, phone: this.phone || null, password: this.password,
-      fullName: this.fullName, cityId: this.cityId, roles,
-      tradeIds: this.isArtisan ? this.tradeIds : null
+      email: v.email.trim(), phone: v.phone.trim() || null, password: v.password,
+      fullName: v.fullName.trim(), cityId: v.cityId, roles,
+      tradeIds: v.isArtisan ? v.tradeIds : null
     }).subscribe({
       next: () => this.router.navigate(['/feed']),
       error: (e) => {
-        // Messages de l'API (en français) traduits s'ils figurent dans le dictionnaire (i18n/*/api.ts).
-        this.error = Array.isArray(e?.error) ? e.error.map((m: string) => t(m)).join(' ')
-          : (typeof e?.error === 'string' ? t(e.error) : t('Échec de l’inscription.'));
+        this.error = apiError(e, t('Échec de l’inscription.'));
         this.loading = false;
       }
     });

@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { switchMap, of } from 'rxjs';
+import { JobFormComponent } from './job-form.component';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ReferenceService } from '../../core/services/reference.service';
@@ -13,6 +14,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { num, t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 type Tab = 'forYou' | 'mine';
 
@@ -23,7 +25,7 @@ type Tab = 'forYou' | 'mine';
 @Component({
   selector: 'app-jobs',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
+  imports: [FormsModule, JobFormComponent, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="jb">
     <header class="jb-head">
@@ -47,58 +49,7 @@ type Tab = 'forYou' | 'mine';
           <span class="btn btn-primary btn-sm"><app-icon name="plus" [size]="16" /> {{ 'Publier' | t }}</span>
         </button>
       } @else {
-        <form class="card jb-form" (ngSubmit)="publish()" [attr.aria-label]="'Publier une demande de travaux' | t">
-          <h2>{{ 'Nouvelle demande' | t }}</h2>
-          <div class="jb-row">
-            <label>{{ 'Métier' | t }}
-              <select name="trade" [(ngModel)]="form.tradeId" required>
-                <option [ngValue]="null" disabled>{{ 'Choisir…' | t }}</option>
-                @for (t of trades; track t.id) { <option [ngValue]="t.id">{{ t.name | t }}</option> }
-              </select>
-            </label>
-            <label>{{ 'Ville' | t }}
-              <select name="city" [(ngModel)]="form.cityId">
-                <option [ngValue]="null">{{ 'Toute la Tunisie' | t }}</option>
-                @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
-              </select>
-            </label>
-          </div>
-          <label>{{ 'Titre' | t }}
-            <input name="title" [(ngModel)]="form.title" maxlength="120" [placeholder]="'Ex. : Repeindre un salon de 30 m²' | t" required dir="auto" />
-          </label>
-          <label>{{ 'Description' | t }}
-            <textarea name="desc" [(ngModel)]="form.description" maxlength="3000" rows="4"
-                      [placeholder]="'Surface, état actuel, matériaux souhaités, accès, contraintes…' | t" required dir="auto"></textarea>
-          </label>
-          <div class="jb-row">
-            <label>{{ 'Budget indicatif' | t }} <span class="muted">{{ '(DT, facultatif)' | t }}</span>
-              <input name="budget" type="number" min="0" [(ngModel)]="form.budget" [placeholder]="'Ex. : 900' | t" />
-            </label>
-            <label>{{ 'Date souhaitée' | t }} <span class="muted">{{ '(facultatif)' | t }}</span>
-              <input name="date" type="date" [min]="today" [(ngModel)]="form.preferredDate" />
-            </label>
-          </div>
-          <label class="jb-urgent-toggle">
-            <input type="checkbox" name="urgent" [(ngModel)]="form.isUrgent" />
-            <span><app-icon name="flash" [size]="16" /> <span [innerHTML]="'<strong>Urgent</strong> — intervention souhaitée sous 24–48 h' | thtml"></span></span>
-          </label>
-          <div class="jb-photos">
-            @for (f of previews; track f.url; let i = $index) {
-              <span class="jb-thumb"><img [src]="f.url" alt="" /><button type="button" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo' | t"><app-icon name="close" [size]="14" /></button></span>
-            }
-            @if (previews.length < 6) {
-              <label class="jb-add-photo" [title]="'Ajouter des photos' | t">
-                <app-icon name="photo" [size]="22" /><span>{{ 'Photos' | t }}</span>
-                <input type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" />
-              </label>
-            }
-          </div>
-          @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
-          <div class="jb-form-actions">
-            <button type="button" class="btn btn-ghost" (click)="resetForm()">{{ 'Annuler' | t }}</button>
-            <button type="submit" class="btn btn-primary" [disabled]="publishing || !formValid">{{ (publishing ? 'Publication…' : 'Publier la demande') | t }}</button>
-          </div>
-        </form>
+        <app-job-form [trades]="trades" [cities]="cities" (published)="onPublished($event)" (cancel)="composing = false" />
       }
 
       <!-- Onglets -->
@@ -229,22 +180,6 @@ type Tab = 'forYou' | 'mine';
     .jb-compose-cta { display: flex; align-items: center; gap: 10px; width: 100%; border: none; cursor: pointer; text-align: start; margin-bottom: 16px; font: inherit; }
     .jb-cta-input { flex: 1; background: var(--bg); border-radius: 20px; padding: 10px 14px; color: var(--muted); font-size: 16px; }
     .jb-compose-cta:hover .jb-cta-input { background: var(--hover-bg); }
-    .jb-form { margin-bottom: 16px; padding: 16px; }
-    .jb-form h2 { font-size: 18px; margin: 0 0 12px; }
-    .jb-form label { margin-bottom: 10px; }
-    .jb-form label > input, .jb-form label > select, .jb-form label > textarea { margin-top: 4px; font-weight: 400; }
-    .jb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .jb-urgent-toggle { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; background: #FFF5F5; border-radius: 8px; padding: 10px 12px; }
-    .jb-urgent-toggle span { display: inline-flex; align-items: center; gap: 4px; }
-    .jb-urgent-toggle app-icon { color: #C4122F; }
-    .jb-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
-    .jb-thumb { position: relative; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; }
-    .jb-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .jb-thumb button { position: absolute; top: 4px; inset-inline-end: 4px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-    .jb-add-photo { width: 84px; height: 84px; border-radius: 8px; border: 1px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 12px; margin: 0; }
-    .jb-add-photo:hover { background: var(--hover); }
-    .jb-add-photo app-icon { color: #45BD62; }
-    .jb-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .jb-tabs { display: flex; gap: 8px; margin: 4px 0 12px; }
     .jb-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
     .jb-count { background: var(--red); color: #fff; border-radius: 10px; font-size: 12px; padding: 0 6px; line-height: 18px; }
@@ -281,7 +216,7 @@ type Tab = 'forYou' | 'mine';
     .jb-done { display: inline-flex; align-items: center; gap: 4px; color: #1E7B34; font-weight: 600; margin-inline-end: auto; }
     .jb-reply { margin-top: 12px; }
     .jb-loading { text-align: center; }
-    @media (max-width: 560px) { .jb-row { grid-template-columns: 1fr; } .jb-gallery img { height: 110px; } }
+    @media (max-width: 560px) { .jb-gallery img { height: 110px; } }
   `]
 })
 export class JobsComponent implements OnInit {
@@ -308,11 +243,6 @@ export class JobsComponent implements OnInit {
   filterUrgent = false;
 
   composing = false;
-  publishing = false;
-  formError = '';
-  form = this.emptyForm();
-  previews: { file: File; url: string }[] = [];
-  readonly today = new Date().toISOString().slice(0, 10);
 
   replyFor: string | null = null;
   replyText = '';
@@ -322,9 +252,6 @@ export class JobsComponent implements OnInit {
   get visible(): JobRequest[] {
     if (this.focus) return this.focusJob ? [this.focusJob] : [];
     return this.tab === 'forYou' ? this.openJobs : this.myJobs;
-  }
-  get formValid() {
-    return this.form.tradeId != null && this.form.title.trim().length >= 5 && this.form.description.trim().length >= 10;
   }
 
   ngOnInit() {
@@ -362,58 +289,14 @@ export class JobsComponent implements OnInit {
     return t('{amount} DT', { amount });
   }
 
-  // ---------- Publication ----------
-  private emptyForm() {
-    return { tradeId: null as number | null, cityId: null as number | null, title: '', description: '', budget: null as number | null, preferredDate: '', isUrgent: false };
-  }
-
-  addPhotos(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    for (const f of Array.from(input.files ?? [])) {
-      if (this.previews.length >= 6) break;
-      if (!f.type.startsWith('image/')) continue;
-      if (f.size > 5 * 1024 * 1024) { this.formError = t('« {name} » dépasse 5 Mo.', { name: f.name }); continue; }
-      this.previews.push({ file: f, url: URL.createObjectURL(f) });
-    }
-    input.value = '';
-  }
-  removePhoto(i: number) { URL.revokeObjectURL(this.previews[i].url); this.previews.splice(i, 1); }
-
-  resetForm() {
-    this.previews.forEach(p => URL.revokeObjectURL(p.url));
-    this.previews = [];
-    this.form = this.emptyForm();
-    this.formError = '';
+  /** La liste peut déjà contenir la demande si son chargement s'est terminé après la création. */
+  onPublished(j: JobRequest) {
+    this.myJobs = [j, ...this.myJobs.filter(x => x.id !== j.id)];
+    this.tab = 'mine';
     this.composing = false;
-  }
-
-  publish() {
-    if (!this.formValid || this.publishing) return;
-    this.publishing = true;
-    this.formError = '';
-    const files = this.previews.map(p => p.file);
-    (files.length ? this.api.uploadFiles(files) : of({ urls: [] as string[] })).pipe(
-      switchMap(up => this.api.createJobRequest({
-        tradeId: this.form.tradeId!, cityId: this.form.cityId, title: this.form.title.trim(),
-        description: this.form.description.trim(), budget: this.form.budget || null, isUrgent: this.form.isUrgent,
-        preferredDate: this.form.preferredDate || null, photoUrls: up.urls
-      }))
-    ).subscribe({
-      next: j => {
-        this.publishing = false;
-        // La liste peut déjà contenir la demande si son chargement s'est terminé après la création.
-        this.myJobs = [j, ...this.myJobs.filter(x => x.id !== j.id)];
-        this.tab = 'mine';
-        this.resetForm();
-        this.toast.show(j.city
-          ? t('Demande publiée. Les artisans « {trade} » de {city} sont prévenus.', { trade: t(j.trade), city: t(j.city) })
-          : t('Demande publiée. Les artisans « {trade} » sont prévenus.', { trade: t(j.trade) }));
-      },
-      error: (e: HttpErrorResponse) => {
-        this.publishing = false;
-        this.formError = typeof e.error === 'string' && e.error ? t(e.error) : t('La demande n’a pas pu être publiée. Vérifiez les champs.');
-      }
-    });
+    this.toast.show(j.city
+      ? t('Demande publiée. Les artisans « {trade} » de {city} sont prévenus.', { trade: t(j.trade), city: t(j.city) })
+      : t('Demande publiée. Les artisans « {trade} » sont prévenus.', { trade: t(j.trade) }));
   }
 
   close(j: JobRequest) {
@@ -444,7 +327,7 @@ export class JobsComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.replying = false;
-        this.replyError = typeof e.error === 'string' && e.error ? t(e.error) : t('Réponse impossible. Réessayez.');
+        this.replyError = apiError(e, t('Réponse impossible. Réessayez.'));
       }
     });
   }

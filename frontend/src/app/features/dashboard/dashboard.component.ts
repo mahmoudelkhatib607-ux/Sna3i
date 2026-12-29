@@ -6,6 +6,7 @@ import { Dashboard } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { IS_RTL, num, t, tn } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 interface Bar { x: number; y: number; w: number; h: number; day: string; count: number; slotX: number; slotW: number; path: string; }
 
@@ -285,7 +286,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.error = '';
     this.api.dashboard(days).subscribe({
       next: d => { this.d = d; this.loading = false; this.hover.set(null); this.layout(); },
-      error: () => { this.loading = false; this.error = t('Statistiques indisponibles pour le moment.'); }
+      error: e => { this.loading = false; this.error = apiError(e, t('Statistiques indisponibles pour le moment.')); }
     });
   }
 

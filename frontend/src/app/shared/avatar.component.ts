@@ -9,7 +9,7 @@ const PALETTE = ['#1877F2', '#E4405F', '#45BD62', '#F5A623', '#9360F7', '#FF66BF
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (src) {
-      <img [src]="src" alt="" [style.width.px]="size" [style.height.px]="size" />
+      <img loading="lazy" decoding="async" [src]="src" alt="" [style.width.px]="size" [style.height.px]="size" />
     } @else {
       <span class="fallback" [style.width.px]="size" [style.height.px]="size"
             [style.font-size.px]="size * 0.4" [style.background]="color">{{ initials }}</span>

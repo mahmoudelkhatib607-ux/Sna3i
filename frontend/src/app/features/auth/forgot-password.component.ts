@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** « Mot de passe oublié » : envoie un lien de réinitialisation par e-mail. */
 @Component({
@@ -66,7 +67,7 @@ export class ForgotPasswordComponent {
     this.loading = true;
     this.api.forgotPassword(email).subscribe({
       next: () => { this.loading = false; this.sent = true; },
-      error: () => { this.loading = false; this.error = t('Le service est momentanément indisponible. Réessayez.'); }
+      error: e => { this.loading = false; this.error = apiError(e, t('Le service est momentanément indisponible. Réessayez.')); }
     });
   }
 }

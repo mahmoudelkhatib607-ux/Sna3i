@@ -10,6 +10,7 @@ import { ToastService } from './toast.service';
 import { plainMentions } from './rich-text.component';
 import { I18N } from '../core/i18n/i18n.pipes';
 import { t } from '../core/i18n/i18n';
+import { apiError } from '../core/http/api-error';
 
 export interface ReportTarget {
   type: ReportTargetType;
@@ -260,7 +261,7 @@ export class DialogsComponent {
     this.reportError = '';
     this.api.report(r.type, r.id, this.reportReason, this.reportDetails.trim() || undefined).subscribe({
       next: () => { this.reportBusy = false; this.reportDone = true; },
-      error: () => { this.reportBusy = false; this.reportError = t('Impossible d’envoyer le signalement. Réessayez.'); }
+      error: e => { this.reportBusy = false; this.reportError = apiError(e, t('Impossible d’envoyer le signalement. Réessayez.')); }
     });
   }
 
@@ -279,7 +280,7 @@ export class DialogsComponent {
         this.toast.show(t('{name} est bloqué(e).', { name: b.name }));
         b.onDone?.();
       },
-      error: () => { this.blockBusy = false; this.toast.show(t('Le blocage a échoué. Réessayez.')); }
+      error: e => { this.blockBusy = false; this.toast.show(apiError(e, t('Le blocage a échoué. Réessayez.'))); }
     });
   }
 
@@ -301,7 +302,7 @@ export class DialogsComponent {
         this.dlg.share.set(null);
         this.toast.show(t('Publication partagée sur votre fil.'));
       },
-      error: () => { this.shareBusy = false; this.toast.show(t('Le partage a échoué.')); }
+      error: e => { this.shareBusy = false; this.toast.show(apiError(e, t('Le partage a échoué.'))); }
     });
   }
 
@@ -309,7 +310,7 @@ export class DialogsComponent {
     const id = p.sharedPost?.id ?? p.id;
     this.sent[c.id] = true;
     this.api.sendMessage(c.id, '', id, 'post').subscribe({
-      error: () => { this.sent[c.id] = false; this.toast.show(t('Envoi impossible.')); }
+      error: e => { this.sent[c.id] = false; this.toast.show(apiError(e, t('Envoi impossible.'))); }
     });
   }
 

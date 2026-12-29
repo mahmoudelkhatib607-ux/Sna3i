@@ -12,6 +12,7 @@ import { DialogService } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Liste des commentaires d'une publication + zone de saisie avec @mentions. */
 @Component({
@@ -130,7 +131,7 @@ export class PostCommentsComponent implements OnInit {
         this.draft = '';
         this.sending = false;
       },
-      error: () => { this.sending = false; this.error = t('Impossible de publier ce commentaire.'); }
+      error: e => { this.sending = false; this.error = apiError(e, t('Impossible de publier ce commentaire.')); }
     });
   }
 

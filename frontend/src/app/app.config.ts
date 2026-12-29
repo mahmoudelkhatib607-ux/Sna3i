@@ -1,12 +1,14 @@
-import { ApplicationConfig, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideZoneChangeDetection } from '@angular/core';
 import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import localeArTN from '@angular/common/locales/ar-TN';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
-import { LANG_INFO } from './core/i18n/i18n';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { ToastService } from './shared/toast.service';
+import { LANG_INFO, t } from './core/i18n/i18n';
 
 // Dates et nombres au format de la langue choisie : français (« 22 oct. ») ou arabe de Tunisie
 // (mois « أكتوبر », « جانفي »…, chiffres latins).
@@ -16,8 +18,12 @@ registerLocaleData(localeArTN);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    // Page chargée à la demande introuvable (réseau coupé) : sans message, le clic semblerait sans effet.
+    provideRouter(routes, withNavigationErrorHandler(e => {
+      console.error(e.error);
+      inject(ToastService).showOnce(t('La page n’a pas pu s’ouvrir. Vérifiez votre connexion et réessayez.'));
+    })),
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
     { provide: LOCALE_ID, useValue: LANG_INFO.locale },
     // Toutes les heures affichées en heure de Tunisie (UTC+1, sans heure d'été),
     // quel que soit le fuseau de l'appareil (ex. PC réglé sur l'heure de Paris).

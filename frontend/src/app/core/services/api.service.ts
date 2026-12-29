@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { from, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote,
@@ -7,6 +8,8 @@ import {
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
 } from '../models/models';
+import { background } from '../http/api-error';
+import { AVATAR_MAX, shrinkImage, shrinkImages } from './image-resize';
 
 export interface ArtisanSearch {
   tradeId?: number; cityId?: number; availability?: Availability; topRated?: boolean; q?: string;
@@ -39,16 +42,17 @@ export class ApiService {
   getArtisan(id: string) { return this.http.get<ArtisanDetail>(`${this.api}/artisans/${id}`); }
   updateProfile(id: string, dto: any) { return this.http.put(`${this.api}/artisans/${id}`, dto); }
 
-  suggestions() { return this.http.get<ArtisanCard[]>(`${this.api}/artisans/suggestions`); }
-  following() { return this.http.get<Contact[]>(`${this.api}/artisans/following`); }
+  suggestions() { return this.http.get<ArtisanCard[]>(`${this.api}/artisans/suggestions`, { context: background() }); }
+  following() { return this.http.get<Contact[]>(`${this.api}/artisans/following`, { context: background() }); }
   follow(artisanId: string) { return this.http.post(`${this.api}/artisans/${artisanId}/follow`, {}); }
   unfollow(artisanId: string) { return this.http.delete(`${this.api}/artisans/${artisanId}/follow`); }
 
-  feed(f: { tradeId?: number; cityId?: number; page?: number }) {
+  feed(f: { tradeId?: number; cityId?: number; page?: number; size?: number }) {
     let p = new HttpParams();
     if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
     if (f.cityId != null) p = p.set('cityId', f.cityId);
     if (f.page) p = p.set('page', f.page);
+    if (f.size) p = p.set('size', f.size);
     return this.http.get<Post[]>(`${this.api}/posts`, { params: p });
   }
   createPost(dto: any) { return this.http.post(`${this.api}/posts`, dto); }
@@ -71,15 +75,17 @@ export class ApiService {
     return this.http.post<PostComment>(`${this.api}/posts/${postId}/comments`, { body });
   }
 
-  stories() { return this.http.get<Story[]>(`${this.api}/stories`); }
+  stories() { return this.http.get<Story[]>(`${this.api}/stories`, { context: background() }); }
   createStory(mediaUrl: string, caption?: string) {
     return this.http.post<Story>(`${this.api}/stories`, { mediaUrl, caption });
   }
   uploadStory(file: File, caption?: string) {
-    const fd = new FormData();
-    fd.append('file', file, file.name);
-    if (caption) fd.append('caption', caption);
-    return this.http.post<Story>(`${this.api}/stories/upload`, fd);
+    return from(shrinkImage(file)).pipe(switchMap(f => {
+      const fd = new FormData();
+      fd.append('file', f, f.name);
+      if (caption) fd.append('caption', caption);
+      return this.http.post<Story>(`${this.api}/stories/upload`, fd);
+    }));
   }
 
   conversations() { return this.http.get<Conversation[]>(`${this.api}/conversations`); }
@@ -163,8 +169,8 @@ export class ApiService {
   }
 
   // ---- Personnes : présence, mentions, blocages, signalements ----
-  presence(ids: string[]) { return this.http.get<Presence[]>(`${this.api}/users/presence`, { params: { ids: ids.join(',') } }); }
-  searchUsers(q: string) { return this.http.get<UserLite[]>(`${this.api}/users/search`, { params: { q } }); }
+  presence(ids: string[]) { return this.http.get<Presence[]>(`${this.api}/users/presence`, { params: { ids: ids.join(',') }, context: background() }); }
+  searchUsers(q: string) { return this.http.get<UserLite[]>(`${this.api}/users/search`, { params: { q }, context: background() }); }
   blockedUsers() { return this.http.get<BlockedUser[]>(`${this.api}/users/blocked`); }
   blockUser(id: string) { return this.http.post(`${this.api}/users/${id}/block`, {}); }
   unblockUser(id: string) { return this.http.delete(`${this.api}/users/${id}/block`); }
@@ -173,24 +179,31 @@ export class ApiService {
   }
 
   notifications() { return this.http.get<AppNotification[]>(`${this.api}/notifications`); }
-  unreadCount() { return this.http.get<number>(`${this.api}/notifications/unread-count`); }
+  unreadCount() { return this.http.get<number>(`${this.api}/notifications/unread-count`, { context: background() }); }
   markRead(id: string) { return this.http.post(`${this.api}/notifications/${id}/read`, {}); }
   markAllRead() { return this.http.post(`${this.api}/notifications/read-all`, {}); }
 
+  /** Envoi de médias ; les photos sont réduites avant de partir. */
   uploadFiles(files: File[]) {
-    const fd = new FormData();
-    for (const f of files) fd.append('files', f, f.name);
-    return this.http.post<{ urls: string[] }>(`${this.api}/media/upload`, fd);
+    return from(shrinkImages(files)).pipe(switchMap(list => {
+      const fd = new FormData();
+      for (const f of list) fd.append('files', f, f.name);
+      return this.http.post<{ urls: string[] }>(`${this.api}/media/upload`, fd);
+    }));
   }
   uploadPostPhotos(postId: string, files: File[]) {
-    const fd = new FormData();
-    for (const f of files) fd.append('files', f, f.name);
-    return this.http.post<{ urls: string[] }>(`${this.api}/posts/${postId}/photos`, fd);
+    return from(shrinkImages(files)).pipe(switchMap(list => {
+      const fd = new FormData();
+      for (const f of list) fd.append('files', f, f.name);
+      return this.http.post<{ urls: string[] }>(`${this.api}/posts/${postId}/photos`, fd);
+    }));
   }
   uploadAvatar(file: File) {
-    const fd = new FormData();
-    fd.append('file', file, file.name);
-    return this.http.post<{ avatarUrl: string }>(`${this.api}/artisans/me/avatar`, fd);
+    return from(shrinkImage(file, AVATAR_MAX)).pipe(switchMap(f => {
+      const fd = new FormData();
+      fd.append('file', f, f.name);
+      return this.http.post<{ avatarUrl: string }>(`${this.api}/artisans/me/avatar`, fd);
+    }));
   }
 
   adminPending() { return this.http.get<ArtisanCard[]>(`${this.api}/admin/artisans/pending`); }

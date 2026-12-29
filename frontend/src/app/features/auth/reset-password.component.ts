@@ -5,6 +5,7 @@ import { ApiService } from '../../core/services/api.service';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Page ouverte depuis le lien reçu par e-mail : choix d'un nouveau mot de passe. */
 @Component({
@@ -96,9 +97,8 @@ export class ResetPasswordComponent implements OnInit {
       next: () => { this.loading = false; this.done = true; },
       error: e => {
         this.loading = false;
-        const body = e?.error;
-        // Messages de l'API (en français) traduits s'ils figurent dans le dictionnaire (i18n/*/api.ts).
-        this.errors = Array.isArray(body) ? body.map((m: string) => t(m)) : typeof body === 'string' ? [t(body)] : [t('La réinitialisation a échoué. Réessayez.')];
+        const text = apiError(e, t('La réinitialisation a échoué. Réessayez.'));
+        this.errors = Array.isArray(e?.error) ? e.error.map((m: string) => t(m)) : [text];
       }
     });
   }

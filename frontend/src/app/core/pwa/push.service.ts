@@ -2,6 +2,7 @@ import { Injectable, NgZone, effect, inject, signal, untracked } from '@angular/
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
+import { background } from '../http/api-error';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import { CallService } from '../services/call.service';
@@ -107,7 +108,7 @@ export class PushService {
     try {
       const sub = await this.currentSubscription();
       if (sub) {
-        await firstValueFrom(this.http.request('DELETE', `${this.api}/push/subscriptions`, { body: { endpoint: sub.endpoint } })).catch(() => {});
+        await firstValueFrom(this.http.request('DELETE', `${this.api}/push/subscriptions`, { body: { endpoint: sub.endpoint }, context: background() })).catch(() => {});
         await sub.unsubscribe().catch(() => false);
       }
       this.endpoint = null;
@@ -162,7 +163,7 @@ export class PushService {
     }
     this.permission.set('granted');
     const reg = await navigator.serviceWorker.ready;
-    const { publicKey } = await firstValueFrom(this.http.get<{ publicKey: string }>(`${this.api}/push/public-key`));
+    const { publicKey } = await firstValueFrom(this.http.get<{ publicKey: string }>(`${this.api}/push/public-key`, { context: background() }));
     const serverKey = fromB64Url(publicKey);
 
     let sub = await reg.pushManager.getSubscription();
@@ -175,7 +176,7 @@ export class PushService {
 
     // Format standard du navigateur : { endpoint, keys: { p256dh, auth } }
     const json = sub.toJSON();
-    await firstValueFrom(this.http.post(`${this.api}/push/subscriptions`, { endpoint: sub.endpoint, keys: json.keys }));
+    await firstValueFrom(this.http.post(`${this.api}/push/subscriptions`, { endpoint: sub.endpoint, keys: json.keys }, { context: background() }));
     this.endpoint = sub.endpoint;
     this.subscribed.set(true);
   }

@@ -14,6 +14,7 @@ import { DialogService } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, tn } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 export const POST_BACKGROUNDS: Record<string, string> = {
   bg1: 'linear-gradient(135deg,#1877F2,#0a4fb5)',
@@ -377,7 +378,7 @@ export class PostCardComponent implements OnDestroy {
     (was ? this.api.unsavePost(this.post.id) : this.api.savePost(this.post.id)).subscribe({
       next: () => this.toast.show(was ? t('Publication retirée de vos enregistrements.') : t('Publication enregistrée.'),
         was ? undefined : { label: t('Voir'), run: () => this.router.navigate(['/enregistrements']) }),
-      error: () => { this.post.savedByMe = was; this.toast.show(t('Action impossible pour le moment.')); }
+      error: e => { this.post.savedByMe = was; this.toast.show(apiError(e, t('Action impossible pour le moment.'))); }
     });
   }
 
@@ -392,7 +393,7 @@ export class PostCardComponent implements OnDestroy {
     this.menuOpen = false;
     this.api.hidePost(this.post.id).subscribe({
       next: () => this.hidden.emit(this.post),
-      error: () => this.toast.show(t('Impossible de masquer cette publication.'))
+      error: e => this.toast.show(apiError(e, t('Impossible de masquer cette publication.')))
     });
   }
 
@@ -411,7 +412,7 @@ export class PostCardComponent implements OnDestroy {
     if (!confirm(t('Supprimer définitivement cette publication ?'))) return;
     this.api.deletePost(this.post.id).subscribe({
       next: () => { this.toast.show(t('Publication supprimée.')); this.removed.emit(this.post); },
-      error: () => this.toast.show(t('Suppression impossible.'))
+      error: e => this.toast.show(apiError(e, t('Suppression impossible.')))
     });
   }
 

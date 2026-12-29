@@ -7,6 +7,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Paramètres › Personnes bloquées. */
 @Component({
@@ -64,7 +65,7 @@ export class BlockedComponent implements OnInit {
     this.busy[u.id] = true;
     this.api.unblockUser(u.id).subscribe({
       next: () => { this.users = this.users.filter(x => x.id !== u.id); this.toast.show(t('{name} est débloqué(e).', { name: u.fullName })); },
-      error: () => { this.busy[u.id] = false; this.toast.show(t('Action impossible.')); }
+      error: e => { this.busy[u.id] = false; this.toast.show(apiError(e, t('Action impossible.'))); }
     });
   }
 }

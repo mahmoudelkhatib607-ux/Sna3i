@@ -11,6 +11,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { apiError, markHandled } from '../../core/http/api-error';
 
 interface DayRule { dow: number; label: string; ranges: { start: string; end: string }[]; }
 
@@ -266,7 +267,7 @@ export class AgendaComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.busy[a.id] = false;
-        this.toast.show(typeof e.error === 'string' && e.error ? t(e.error) : t('Action impossible.'));
+        this.toast.show(apiError(e, t('Action impossible.')));
       }
     });
   }
@@ -291,7 +292,7 @@ export class AgendaComponent implements OnInit {
         }));
         this.hoursLoaded = true;
       },
-      error: () => this.hoursLoadError = true
+      error: e => { markHandled(e); this.hoursLoadError = true; }
     });
   }
 
@@ -318,7 +319,7 @@ export class AgendaComponent implements OnInit {
       next: () => { this.saving = false; this.isDefault = false; this.toast.show(t('Horaires enregistrés.')); },
       error: (e: HttpErrorResponse) => {
         this.saving = false;
-        this.hoursError = typeof e.error === 'string' && e.error ? t(e.error) : t('Enregistrement impossible.');
+        this.hoursError = apiError(e, t('Enregistrement impossible.'));
       }
     });
   }

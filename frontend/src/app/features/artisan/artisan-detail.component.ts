@@ -17,6 +17,8 @@ import { PortfolioItem } from '../../core/models/models';
 import { switchMap } from 'rxjs';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
+import { shrinkImage } from '../../core/services/image-resize';
+import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-artisan-detail',
@@ -499,14 +501,16 @@ export class ArtisanDetailComponent implements OnInit {
     this.api.addReview(this.id, this.myRating, this.myComment).subscribe({
       next: () => this.ngOnInit(),
       // Message de l'API traduit s'il figure dans le dictionnaire (i18n/*/api.ts).
-      error: e => this.reviewError = typeof e?.error === 'string' ? t(e.error) : t('Échec de l’envoi.')
+      error: e => this.reviewError = apiError(e, t('Échec de l’envoi.'))
     });
   }
-  pickBa(ev: Event, k: string) {
+  async pickBa(ev: Event, k: string) {
     const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0];
+    const picked = input.files?.[0];
     input.value = '';
-    if (!f) return;
+    if (!picked) return;
+    // Réduite tout de suite : une photo de téléphone dépasse souvent la limite avant réduction.
+    const f = await shrinkImage(picked);
     if (f.size > 5 * 1024 * 1024) { this.baError = t('Image trop volumineuse (5 Mo maximum).'); return; }
     if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!);
     this.baFiles[k] = f;
@@ -528,7 +532,7 @@ export class ArtisanDetailComponent implements OnInit {
         this.baTitle = ''; this.baDesc = '';
         this.toast.show(t('Réalisation ajoutée à votre profil.'));
       },
-      error: e => { this.baBusy = false; this.baError = typeof e?.error === 'string' ? t(e.error) : t('Envoi impossible.'); }
+      error: e => { this.baBusy = false; this.baError = apiError(e, t('Envoi impossible.')); }
     });
   }
   deleteBa(it: PortfolioItem) {

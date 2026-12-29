@@ -16,6 +16,11 @@ import { PostLinkCardComponent } from '../feed/post-link-card.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { switchMap } from 'rxjs';
+import { markHandled } from '../../core/http/api-error';
+import { ToastService } from '../../shared/toast.service';
+import { attachmentKind, mapLink } from './attachments';
+import { VoiceRecorder } from './voice-recorder';
 
 const PAGE = 30;
 
@@ -68,7 +73,7 @@ export interface OpenChat {
                   @case ('location') { <a class="cp-loc" [href]="locLink(m.attachmentUrl!)" target="_blank" rel="noopener"><app-icon name="place" [size]="16" /> {{ 'Position partagée' | t }}</a> }
                   @case ('audio') { <app-voice-message [src]="m.attachmentUrl!" [mine]="m.senderId === myId"></app-voice-message> }
                   @case ('video') { <video class="cp-media" [src]="m.attachmentUrl" controls preload="metadata"></video> }
-                  @default { <img class="cp-media" [src]="m.attachmentUrl" alt="" (click)="open(m.attachmentUrl!)" /> }
+                  @default { <img class="cp-media" loading="lazy" decoding="async" [src]="m.attachmentUrl" alt="" (click)="open(m.attachmentUrl!)" /> }
                 }
               }
               @if (m.body && attType(m) !== 'call') { <span dir="auto">{{ m.body }}</span> }
@@ -81,10 +86,10 @@ export interface OpenChat {
         <footer class="cp-blocked">{{ 'Vous ne pouvez plus répondre à cette conversation.' | t }}</footer>
       } @else {
       <footer class="cp-foot">
-        @if (recording) {
-          <button class="cp-tool danger" (click)="cancelRec()" [title]="'Annuler' | t" [attr.aria-label]="'Annuler l’enregistrement' | t"><app-icon name="trash" [size]="20" /></button>
-          <div class="cp-rec"><span class="cp-dot"></span> {{ recLabel }}</div>
-          <button class="cp-send" (click)="stopAndSend()" [title]="'Envoyer' | t" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
+        @if (voice.recording) {
+          <button class="cp-tool danger" (click)="voice.cancel()" [title]="'Annuler' | t" [attr.aria-label]="'Annuler l’enregistrement' | t"><app-icon name="trash" [size]="20" /></button>
+          <div class="cp-rec"><span class="cp-dot"></span> {{ voice.label }}</div>
+          <button class="cp-send" (click)="sendVoice()" [title]="'Envoyer' | t" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
         } @else {
           <label class="cp-tool" [title]="'Photo / Vidéo' | t">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 15.6L14.7 13 11 17.2l-2.6-2.6L5.4 19H5V5h14v13.6z"/><circle cx="8.5" cy="9" r="1.6"/></svg>
@@ -198,6 +203,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   private rt = inject(RealtimeService);
   calls = inject(CallService);
   presence = inject(PresenceService);
+  private toast = inject(ToastService);
   private injector = inject(Injector);
   blocked = false;
   hasMore = false;
@@ -216,17 +222,9 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   myId = '';
   private sub?: Subscription;
 
-  // Enregistrement vocal
-  recording = false;
-  recSeconds = 0;
-  private mediaRecorder?: MediaRecorder;
-  private chunks: Blob[] = [];
-  private recTimer?: any;
-  private recStream?: MediaStream;
-  get recLabel() { const m = Math.floor(this.recSeconds / 60), s = this.recSeconds % 60; return `${m}:${s.toString().padStart(2, '0')}`; }
-
-  private static readonly VIDEO_RE = /\.(mp4|mov|m4v)(\?.*)?$/i;
-  private static readonly AUDIO_RE = /\.(mp3|m4a|wav|aac|oga)(\?.*)?$/i;
+  voice = new VoiceRecorder();
+  attType = attachmentKind;
+  locLink = mapLink;
 
   ngOnInit() {
     this.myId = this.auth.userId || '';
@@ -243,17 +241,8 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy() {
     this.sub?.unsubscribe();
-    if (this.recording) this.cancelRec();
+    this.voice.cancel();
     this.rt.leaveConversation(this.chat.convId)?.catch(() => {});
-  }
-
-  attType(m: Message): 'image' | 'video' | 'audio' | 'location' | 'call' | 'post' | 'job' {
-    if (m.attachmentType === 'call' || m.attachmentType === 'post' || m.attachmentType === 'job') return m.attachmentType;
-    if (m.attachmentType === 'audio' || m.attachmentType === 'video' || m.attachmentType === 'image' || m.attachmentType === 'location') return m.attachmentType;
-    const u = m.attachmentUrl || '';
-    if (ChatPopupComponent.AUDIO_RE.test(u)) return 'audio';
-    if (ChatPopupComponent.VIDEO_RE.test(u)) return 'video';
-    return 'image';
   }
 
   private addMessage(m: Message) {
@@ -277,14 +266,6 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     });
   }
 
-  locLink(coords: string) {
-    const [lat, lng] = coords.split(',');
-    return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
-  }
-
-  private onSendError(e: any) {
-    if (e?.status === 403) this.blocked = true;
-  }
   private scrollDown() {
     afterNextRender(() => { const el = this.scrollEl?.nativeElement; if (el) el.scrollTop = el.scrollHeight; }, { injector: this.injector });
   }
@@ -295,7 +276,10 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     this.draft = '';
     this.api.sendMessage(this.chat.convId, body).subscribe({
       next: m => { this.addMessage(m); this.scrollDown(); },
-      error: e => { this.draft = body; this.onSendError(e); }
+      error: e => {
+        this.draft = [body, this.draft.trim()].filter(Boolean).join(' ');
+        if (e?.status === 403) { markHandled(e); this.blocked = true; }
+      }
     });
   }
 
@@ -304,13 +288,13 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.sending) return;
-    const type = file.type.startsWith('video/') ? 'video' : 'image';
+    this.upload(file, file.type.startsWith('video/') ? 'video' : 'image');
+  }
+
+  private upload(file: File, type: 'image' | 'video' | 'audio') {
     this.sending = true;
-    this.api.uploadFiles([file]).subscribe({
-      next: res => this.api.sendMessage(this.chat.convId, '', res.urls[0], type).subscribe({
-        next: m => { this.addMessage(m); this.scrollDown(); this.sending = false; },
-        error: () => this.sending = false
-      }),
+    this.api.uploadFiles([file]).pipe(switchMap(r => this.api.sendMessage(this.chat.convId, '', r.urls[0], type))).subscribe({
+      next: m => { this.addMessage(m); this.scrollDown(); this.sending = false; },
       error: () => this.sending = false
     });
   }
@@ -318,51 +302,12 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   open(url: string) { window.open(url, '_blank'); }
 
   async startRec() {
-    if (this.sending || this.recording) return;
-    if (!navigator.mediaDevices) { alert(t('Micro indisponible.')); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      this.recStream = stream;
-      this.chunks = [];
-      const mr = new MediaRecorder(stream);
-      this.mediaRecorder = mr;
-      mr.ondataavailable = e => { if (e.data.size) this.chunks.push(e.data); };
-      mr.start();
-      this.recording = true;
-      this.recSeconds = 0;
-      this.recTimer = setInterval(() => this.recSeconds++, 1000);
-    } catch { alert(t('Micro indisponible ou refusé.')); }
+    if (this.sending) return;
+    try { await this.voice.start(); }
+    catch { this.toast.showOnce(t('Micro indisponible ou autorisation refusée.')); }
   }
-  cancelRec() {
-    const mr = this.mediaRecorder;
-    if (mr && this.recording) { mr.onstop = null; try { mr.stop(); } catch {} }
-    this.recording = false; this.chunks = []; this.stopStream();
+  async sendVoice() {
+    const file = await this.voice.stop();
+    if (file) this.upload(file, 'audio');
   }
-  stopAndSend() {
-    const mr = this.mediaRecorder;
-    if (!mr || !this.recording) return;
-    mr.onstop = () => {
-      this.stopStream(); this.recording = false;
-      const type = mr.mimeType || 'audio/webm';
-      const blob = new Blob(this.chunks, { type }); this.chunks = [];
-      if (!blob.size) return;
-      const ext = type.includes('ogg') ? 'ogg' : 'webm';
-      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type });
-      this.sending = true;
-      this.api.uploadFiles([file]).subscribe({
-        next: res => this.api.sendMessage(this.chat.convId, '', res.urls[0], 'audio').subscribe({
-          next: m => { this.addMessage(m); this.scrollDown(); this.sending = false; },
-          error: () => this.sending = false
-        }),
-        error: () => this.sending = false
-      });
-    };
-    try { mr.stop(); } catch { this.recording = false; this.stopStream(); }
-  }
-  private stopStream() {
-    this.recStream?.getTracks().forEach(t => t.stop());
-    this.recStream = undefined; clearInterval(this.recTimer);
-  }
-
-  initials(name: string) { return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase(); }
 }

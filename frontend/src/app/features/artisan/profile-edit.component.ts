@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { ReferenceService } from '../../core/services/reference.service';
@@ -7,12 +7,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { City, Trade } from '../../core/models/models';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
+import { FieldErrorComponent, checkForm } from '../../shared/forms';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 @Component({
   selector: 'app-profile-edit',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, IconComponent, I18N],
+  imports: [ReactiveFormsModule, FieldErrorComponent, RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="pf-page">
     <!-- Bannière + avatar façon Facebook -->
@@ -36,7 +37,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
       <div class="pf-id">
         <h1>{{ auth.fullName() }}</h1>
         <p class="muted">
-          {{ tradeIds.length | tn: '{n} métier' : '{n} métiers' }}
+          {{ form.value.tradeIds!.length | tn: '{n} métier' : '{n} métiers' }}
           @if (cityName) { · {{ cityName | t }} }
         </p>
         @if (avatarUploading) { <span class="small muted">{{ 'Envoi de la photo…' | t }}</span> }
@@ -46,22 +47,23 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 
     <!-- Carte d'édition -->
     <div class="pf-body">
-      <div class="card pf-card">
+      <form class="card pf-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <h3>{{ 'Modifier les informations' | t }}</h3>
 
         <div class="field">
-          <label>{{ 'Bio' | t }}</label>
-          <textarea [(ngModel)]="bio" rows="3" [placeholder]="'Présentez votre savoir-faire…' | t" dir="auto"></textarea>
+          <label for="pf-bio">{{ 'Bio' | t }}</label>
+          <textarea id="pf-bio" formControlName="bio" rows="3" [placeholder]="'Présentez votre savoir-faire…' | t" dir="auto"></textarea>
         </div>
 
         <div class="row">
           <div class="field col">
-            <label>{{ 'Années d’expérience' | t }}</label>
-            <input type="number" [(ngModel)]="years" min="0" />
+            <label for="pf-years">{{ 'Années d’expérience' | t }}</label>
+            <input id="pf-years" type="number" formControlName="years" min="0" max="70" />
+            <app-field-error [control]="form.controls.years" [text]="'Indiquez un nombre d’années entre 0 et 70.' | t" />
           </div>
           <div class="field col">
-            <label>{{ 'Ville' | t }}</label>
-            <select [(ngModel)]="cityId">
+            <label for="pf-city">{{ 'Ville' | t }}</label>
+            <select id="pf-city" formControlName="cityId">
               <option [ngValue]="null">{{ '— choisir —' | t }}</option>
               @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
             </select>
@@ -71,10 +73,10 @@ import { I18N } from '../../core/i18n/i18n.pipes';
         <div class="field">
           <label>{{ 'Disponibilité' | t }}</label>
           <div class="pf-avail">
-            <button type="button" class="pf-avail-opt" [class.active]="availability===0" (click)="availability=0">
+            <button type="button" class="pf-avail-opt" [class.active]="form.value.availability===0" (click)="form.controls.availability.setValue(0)">
               <span class="pf-dot" style="background:#31A24C"></span> {{ 'Disponible' | t }}
             </button>
-            <button type="button" class="pf-avail-opt" [class.active]="availability===1" (click)="availability=1">
+            <button type="button" class="pf-avail-opt" [class.active]="form.value.availability===1" (click)="form.controls.availability.setValue(1)">
               <span class="pf-dot" style="background:#E41E3F"></span> {{ 'Occupé' | t }}
             </button>
           </div>
@@ -82,7 +84,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 
         <div class="field">
           <label class="pf-switch">
-            <input type="checkbox" [(ngModel)]="acceptsUrgent" />
+            <input type="checkbox" formControlName="acceptsUrgent" />
             <span class="pf-switch-track" aria-hidden="true"></span>
             <span>
               <strong>{{ 'J’accepte les interventions urgentes' | t }}</strong>
@@ -95,18 +97,18 @@ import { I18N } from '../../core/i18n/i18n.pipes';
           <label>{{ 'Mes métiers' | t }}</label>
           <div class="chip-row">
             @for (t of trades; track t.id) {
-              <span class="chip" [class.active]="tradeIds.includes(t.id)" (click)="toggle(t.id)">{{ t.name | t }}</span>
+              <button type="button" class="chip" [class.active]="form.value.tradeIds!.includes(t.id)" [attr.aria-pressed]="form.value.tradeIds!.includes(t.id)" (click)="toggle(t.id)">{{ t.name | t }}</button>
             }
           </div>
         </div>
 
         <div class="pf-actions">
           @if (saved) { <span class="badge badge-avail">✓ {{ 'Enregistré' | t }}</span> }
-          <button class="btn btn-primary" (click)="save()" [disabled]="saving">
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
             {{ (saving ? 'Enregistrement…' : 'Enregistrer') | t }}
           </button>
         </div>
-      </div>
+      </form>
 
       <div class="card pf-links">
         <a routerLink="/agenda" [queryParams]="{ onglet: 'horaires' }" class="pf-link">
@@ -190,8 +192,16 @@ import { I18N } from '../../core/i18n/i18n.pipes';
   `]
 })
 export class ProfileEditComponent implements OnInit {
-  bio = ''; years = 0; cityId: number | null = null; availability: 0 | 1 = 0; tradeIds: number[] = [];
-  acceptsUrgent = false;
+  private fb = inject(NonNullableFormBuilder);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  form = this.fb.group({
+    bio: '',
+    years: [0, [Validators.required, Validators.min(0), Validators.max(70), Validators.pattern(/^\d+$/)]],
+    cityId: this.fb.control<number | null>(null),
+    availability: this.fb.control<0 | 1>(0),
+    acceptsUrgent: false,
+    tradeIds: this.fb.control<number[]>([])
+  });
   trades: Trade[] = []; cities: City[] = [];
   saved = false; saving = false;
   avatarPreview: string | null = null;
@@ -202,7 +212,7 @@ export class ProfileEditComponent implements OnInit {
   get initials() {
     return (this.auth.fullName() || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
   }
-  get cityName() { return this.cities.find(c => c.id === this.cityId)?.name ?? ''; }
+  get cityName() { return this.cities.find(c => c.id === this.form.value.cityId)?.name ?? ''; }
 
   ngOnInit() {
     this.ref.trades$.subscribe(t => { this.trades = t; this.applyDetail(); });
@@ -215,13 +225,13 @@ export class ProfileEditComponent implements OnInit {
   private applyDetail() {
     const a = this.detail;
     if (!a) return;
-    this.bio = a.bio ?? '';
-    this.years = a.yearsExperience;
-    this.availability = a.availability;
-    this.acceptsUrgent = !!a.acceptsUrgent;
+    this.form.patchValue({
+      bio: a.bio ?? '', years: a.yearsExperience, availability: a.availability, acceptsUrgent: !!a.acceptsUrgent
+    });
     if (a.avatarUrl) this.avatarPreview = a.avatarUrl;
-    if (this.trades.length) this.tradeIds = this.trades.filter(t => a.trades.includes(t.name)).map(t => t.id);
-    if (this.cities.length && a.cityName) this.cityId = this.cities.find(c => c.name === a.cityName)?.id ?? this.cityId;
+    if (this.trades.length) this.form.controls.tradeIds.setValue(this.trades.filter(t => a.trades.includes(t.name)).map(t => t.id));
+    const city = this.cities.find(c => c.name === a.cityName);
+    if (city) this.form.controls.cityId.setValue(city.id);
   }
 
   onAvatarSelected(ev: Event) {
@@ -241,14 +251,17 @@ export class ProfileEditComponent implements OnInit {
   }
 
   toggle(id: number) {
-    this.tradeIds = this.tradeIds.includes(id) ? this.tradeIds.filter(x => x !== id) : [...this.tradeIds, id];
+    const c = this.form.controls.tradeIds;
+    c.setValue(c.value.includes(id) ? c.value.filter(x => x !== id) : [...c.value, id]);
   }
 
   save() {
+    if (this.saving || !checkForm(this.form, this.host.nativeElement)) return;
     this.saved = false; this.saving = true;
+    const v = this.form.getRawValue();
     this.api.updateProfile(this.auth.userId!, {
-      bio: this.bio, yearsExperience: this.years, cityId: this.cityId,
-      availability: this.availability, tradeIds: this.tradeIds, acceptsUrgent: this.acceptsUrgent
+      bio: v.bio, yearsExperience: v.years, cityId: v.cityId,
+      availability: v.availability, tradeIds: v.tradeIds, acceptsUrgent: v.acceptsUrgent
     }).subscribe({
       next: () => { this.saving = false; this.saved = true; setTimeout(() => this.saved = false, 2500); },
       error: () => this.saving = false

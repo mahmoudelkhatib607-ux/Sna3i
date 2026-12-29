@@ -1,6 +1,7 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { background } from '../http/api-error';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import { LANG, Lang, switchLanguage } from './i18n';
@@ -34,7 +35,7 @@ export class LanguageService {
 
   private async save(lang: Lang, userId: string) {
     try {
-      await firstValueFrom(this.http.put(`${environment.apiUrl}/users/me/language`, { language: lang }));
+      await firstValueFrom(this.http.put(`${environment.apiUrl}/users/me/language`, { language: lang }, { context: background() }));
       localStorage.setItem(SYNC_KEY, `${userId}:${lang}`);
     } catch { /* hors ligne : nouvel essai au prochain chargement */ }
   }

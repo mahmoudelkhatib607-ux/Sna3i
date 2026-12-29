@@ -9,6 +9,7 @@ import { ToastService } from '../../shared/toast.service';
 import { environment } from '../../../environments/environment';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { IS_RTL, num, t } from '../../core/i18n/i18n';
+import { apiError } from '../../core/http/api-error';
 
 /** Pièces demandées (libellés traduits à l'appel, une fois le dictionnaire chargé). */
 const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
@@ -208,7 +209,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         clearInterval(this.timer);
         this.timer = setInterval(() => { if (--this.cooldown <= 0) clearInterval(this.timer); }, 1000);
       },
-      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, t('Envoi impossible.')); }
+      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = apiError(e, t('Envoi impossible.')); }
     });
   }
 
@@ -224,7 +225,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         this.toast.show(t('Numéro confirmé.'));
         this.refresh();
       },
-      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = this.msg(e, t('Code incorrect.')); }
+      error: (e: HttpErrorResponse) => { this.busy = false; this.phoneError = apiError(e, t('Code incorrect.')); }
     });
   }
 
@@ -242,7 +243,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         if (this.st) this.st = { ...this.st, documents: [...this.st.documents.filter(x => x.type !== type || x.status === 1), d] };
         this.toast.show(t('Pièce déposée. Elle sera examinée par l’équipe YedPro.'));
       },
-      error: (e: HttpErrorResponse) => { this.uploading[type] = false; this.docError = this.msg(e, t('Dépôt impossible.')); }
+      error: (e: HttpErrorResponse) => { this.uploading[type] = false; this.docError = apiError(e, t('Dépôt impossible.')); }
     });
   }
 
@@ -261,10 +262,8 @@ export class VerificationComponent implements OnInit, OnDestroy {
         if (win) win.location.href = url; else window.location.href = url;
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       },
-      error: () => { win?.close(); this.docError = t('Fichier introuvable.'); }
+      error: e => { win?.close(); this.docError = apiError(e, t('Fichier introuvable.')); }
     });
   }
 
-  /** Message de l'API (traduit par le dictionnaire api.ts), sinon le message de repli déjà traduit. */
-  private msg(e: HttpErrorResponse, fallback: string) { return typeof e.error === 'string' && e.error ? t(e.error) : fallback; }
 }

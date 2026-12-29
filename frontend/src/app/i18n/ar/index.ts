@@ -7,7 +7,8 @@ import search from './search';
 import pro from './pro';
 import api from './api';
 import auth from './auth';
+import errors from './errors';
 
 /** Dictionnaire complet (chargé à la demande quand cette langue est choisie). */
-const dict: Dict = { ...api, ...auth, ...feed, ...messages, ...search, ...pro, ...shell, ...common };
+const dict: Dict = { ...api, ...auth, ...errors, ...feed, ...messages, ...search, ...pro, ...shell, ...common };
 export default dict;

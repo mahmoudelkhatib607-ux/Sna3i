@@ -27,6 +27,23 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
 
         b.Navigation(p => p.Likes).HasField("_likes").UsePropertyAccessMode(PropertyAccessMode.Field);
         b.Navigation(p => p.Comments).HasField("_comments").UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Navigation(p => p.Hashtags).HasField("_hashtags").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class PostHashtagConfiguration : IEntityTypeConfiguration<PostHashtag>
+{
+    private const string ExactCollation = "Latin1_General_100_BIN2";
+
+    public void Configure(EntityTypeBuilder<PostHashtag> b)
+    {
+        b.HasKey(h => new { h.PostId, h.Tag });
+        b.HasIndex(h => h.Tag);
+        // Comparaison exacte : le domaine a déjà retiré majuscules et accents de Tag ; Label garde l'écriture de l'auteur.
+        b.Property(h => h.Tag).HasMaxLength(Hashtags.MaxLength).UseCollation(ExactCollation);
+        b.Property(h => h.Label).HasMaxLength(Hashtags.MaxLength).UseCollation(ExactCollation);
+        b.HasOne(h => h.Post).WithMany(p => p.Hashtags)
+            .HasForeignKey(h => h.PostId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -68,6 +85,9 @@ internal sealed class PostCommentConfiguration : IEntityTypeConfiguration<PostCo
             .HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(c => c.User).WithMany()
             .HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
+        // Réponses : supprimées par le domaine avec leur commentaire (SQL Server refuse une cascade sur la même table).
+        b.HasOne(c => c.Parent).WithMany()
+            .HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.NoAction);
     }
 }
 

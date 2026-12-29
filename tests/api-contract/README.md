@@ -5,7 +5,7 @@ Filet de non-régression pour la refactorisation du backend (DDD / Clean Archite
 restaurée à neuf, et on vérifie que les réponses sont **identiques** (codes HTTP, types de contenu,
 corps JSON ou texte, ordre des listes compris).
 
-Le scénario (`run.mjs`, 415 étapes) appelle les **105 endpoints HTTP** au moins une fois, avec les cas
+Le scénario (`run.mjs`, 456 étapes) appelle les **107 endpoints HTTP** au moins une fois, avec les cas
 nominaux et les erreurs significatives (401, 403, 400 de validation, 404, 409, 429) : inscription,
 conversation, messages, demande de travaux, devis (TVA, acceptation, travaux démarrés/terminés), avis,
 agenda (disponibilités, créneaux, rendez-vous), publications, stories, abonnements, blocages,

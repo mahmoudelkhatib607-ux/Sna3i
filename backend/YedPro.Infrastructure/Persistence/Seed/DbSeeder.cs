@@ -51,6 +51,7 @@ END");
 
         await SeedPlacesAsync(db);
         await RepairDemoVideosAsync(db, sp.GetRequiredService<IConfiguration>());
+        await IndexExistingHashtagsAsync(db);
 
         await SeedAdministratorAsync(sp, users);
     }
@@ -116,6 +117,16 @@ END");
             var (old, url) = (gone[i], videos[i]);
             await db.PostPhotos.Where(p => old.Contains(p.Url)).ExecuteUpdateAsync(s => s.SetProperty(p => p.Url, url));
         }
+    }
+
+    /// <summary>Publications d'avant les hashtags : relevées une fois (rien à faire dès qu'il y en a un en base).</summary>
+    private static async Task IndexExistingHashtagsAsync(AppDbContext db)
+    {
+        if (await db.PostHashtags.AnyAsync()) return;
+        var posts = await db.Posts.Where(p => p.Description.Contains("#")).ToListAsync();
+        foreach (var post in posts) post.IndexHashtags();
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
     }
 
     /// <summary>

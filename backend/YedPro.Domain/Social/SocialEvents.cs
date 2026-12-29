@@ -14,9 +14,12 @@ public sealed record PostShared(Guid ShareId, Guid OriginalPostId, Guid Original
 public sealed record PostReacted(Guid PostId, Guid PostAuthorId, Guid UserId, ReactionType Reaction,
     DateTime OccurredAt) : IDomainEvent;
 
-/// <summary>Un utilisateur a commenté une publication.</summary>
+/// <summary>
+/// Un utilisateur a commenté une publication, ou répondu à un commentaire
+/// (<paramref name="RepliedToUserId"/> = son auteur, null pour un commentaire direct).
+/// </summary>
 public sealed record PostCommented(Guid PostId, Guid CommentId, Guid PostAuthorId, Guid CommenterId,
-    string Body, DateTime OccurredAt) : IDomainEvent;
+    string Body, Guid? RepliedToUserId, DateTime OccurredAt) : IDomainEvent;
 
 /// <summary>Un utilisateur s'est abonné à un artisan.</summary>
 public sealed record ArtisanFollowed(Guid FollowerId, Guid ArtisanId, DateTime OccurredAt) : IDomainEvent;

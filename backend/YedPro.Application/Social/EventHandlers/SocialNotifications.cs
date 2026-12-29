@@ -52,21 +52,26 @@ internal sealed class NotifyPostReacted(IUserDirectory users, INotificationServi
 }
 
 /// <summary>
-/// Commentaire : l'auteur de la publication est prévenu (sauf s'il commente lui-même ou s'il est mentionné :
-/// il reçoit alors la notification de mention), puis les personnes mentionnées.
+/// Commentaire : l'auteur du commentaire auquel on répond est prévenu, puis l'auteur de la publication (sauf s'il
+/// est mentionné : il reçoit alors la notification de mention), puis les personnes mentionnées.
+/// Jamais soi-même, et une seule notification par personne.
 /// </summary>
-internal sealed class NotifyPostCommented(IUserDirectory users, ISocialDirectory directory, INotificationService notifications)
-    : IPostCommitHandler<PostCommented>
+internal sealed class NotifyPostCommented(IUserDirectory users, IBlockingRules blocking, ISocialDirectory directory,
+    INotificationService notifications) : IPostCommitHandler<PostCommented>
 {
     public async Task Handle(PostCommented e, CancellationToken ct)
     {
         var commenterName = await users.GetFullNameAsync(e.CommenterId, ct);
         var link = SocialLinks.Post(e.PostId);
-        if (e.PostAuthorId != e.CommenterId && !Mentions.Parse(e.Body).Contains(e.PostAuthorId))
+        var repliedTo = e.RepliedToUserId == e.CommenterId ? null : e.RepliedToUserId;
+        if (repliedTo is { } target && !await blocking.IsBlockedEitherWayAsync(e.CommenterId, target, ct))
+            await notifications.PushAsync(target, NotificationType.Social,
+                Loc.T("{0} a répondu à votre commentaire", commenterName), Mentions.Excerpt(e.Body), link);
+        if (e.PostAuthorId != e.CommenterId && e.PostAuthorId != repliedTo && !Mentions.Parse(e.Body).Contains(e.PostAuthorId))
             await notifications.PushAsync(e.PostAuthorId, NotificationType.Social,
                 Loc.T("{0} a commenté votre publication", commenterName), Mentions.Excerpt(e.Body), link);
         await MentionNotifications.NotifyAsync(directory, notifications, e.CommenterId, commenterName, e.Body,
-            Loc.T("dans un commentaire"), link, ct);
+            Loc.T("dans un commentaire"), link, ct, alreadyNotified: repliedTo);
     }
 }
 
@@ -87,12 +92,13 @@ internal static class MentionNotifications
 {
     /// <summary>
     /// Prévient les personnes mentionnées dans <paramref name="text"/> (10 au plus, hors auteur, comptes existants
-    /// sans blocage avec l'auteur), avec un extrait lisible du texte.
+    /// sans blocage avec l'auteur, hors <paramref name="alreadyNotified"/>), avec un extrait lisible du texte.
     /// </summary>
     public static async Task NotifyAsync(ISocialDirectory directory, INotificationService notifications,
-        Guid authorId, string? authorName, string? text, LocText where, string link, CancellationToken ct)
+        Guid authorId, string? authorName, string? text, LocText where, string link, CancellationToken ct,
+        Guid? alreadyNotified = null)
     {
-        var mentioned = Mentions.ToNotify(text, authorId);
+        var mentioned = Mentions.ToNotify(text, authorId).Where(id => id != alreadyNotified).ToList();
         if (mentioned.Count == 0) return;
         var recipients = await directory.FindMentionableAsync(authorId, mentioned, ct);
         var excerpt = Mentions.Excerpt(text);

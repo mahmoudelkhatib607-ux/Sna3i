@@ -144,7 +144,7 @@ backend/
   YedPro.Api/             contrôleurs, hubs SignalR, Program.cs
   tests/YedPro.Domain.Tests/  tests unitaires du domaine
 frontend/                Angular 18 (fr, ar, derja ; PWA)
-tests/api-contract/      test de non-régression du contrat HTTP (415 étapes) et contrôle de sécurité
+tests/api-contract/      test de non-régression du contrat HTTP (456 étapes) et contrôle de sécurité
 start.ps1, start.cmd     démarrage local en une commande
 ```
 

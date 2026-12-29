@@ -53,9 +53,9 @@ public class PostCommentTests
         var reader = Guid.NewGuid();
         var comment = post.AddComment(reader, "Bonjour", PostBuilder.Now).Value;
 
-        Assert.True(post.RemoveComment(comment, reader, isModerator: false).IsSuccess);
-        Assert.True(post.RemoveComment(comment, post.AuthorId, isModerator: false).IsSuccess);
-        Assert.True(post.RemoveComment(comment, Guid.NewGuid(), isModerator: true).IsSuccess);
+        Assert.True(post.RemoveComment(comment, [], reader, isModerator: false).IsSuccess);
+        Assert.True(post.RemoveComment(comment, [], post.AuthorId, isModerator: false).IsSuccess);
+        Assert.True(post.RemoveComment(comment, [], Guid.NewGuid(), isModerator: true).IsSuccess);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class PostCommentTests
         var post = PostBuilder.Published();
         var comment = post.AddComment(Guid.NewGuid(), "Bonjour", PostBuilder.Now).Value;
 
-        Assert.Equal(SocialErrors.NotAllowed, post.RemoveComment(comment, Guid.NewGuid(), isModerator: false).Error);
+        Assert.Equal(SocialErrors.NotAllowed, post.RemoveComment(comment, [], Guid.NewGuid(), isModerator: false).Error);
         Assert.Equal(1, post.CommentsCount);
     }
 
@@ -74,8 +74,8 @@ public class PostCommentTests
         var post = PostBuilder.Published();
         var comment = post.AddComment(Guid.NewGuid(), "Bonjour", PostBuilder.Now).Value;
 
-        post.RemoveComment(comment, post.AuthorId, false);
-        post.RemoveComment(comment, post.AuthorId, false);
+        post.RemoveComment(comment, [], post.AuthorId, false);
+        post.RemoveComment(comment, [], post.AuthorId, false);
 
         Assert.Equal(0, post.CommentsCount);
     }
@@ -87,6 +87,6 @@ public class PostCommentTests
         var other = PostBuilder.Published();
         var comment = other.AddComment(Guid.NewGuid(), "Bonjour", PostBuilder.Now).Value;
 
-        Assert.Throws<DomainException>(() => post.RemoveComment(comment, post.AuthorId, false));
+        Assert.Throws<DomainException>(() => post.RemoveComment(comment, [], post.AuthorId, false));
     }
 }

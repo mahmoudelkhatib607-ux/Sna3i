@@ -1,9 +1,9 @@
 namespace YedPro.Application.Social.Commands;
 
-/// <summary>Commenter une publication visible.</summary>
-public sealed record CommentOnPostCommand(Guid UserId, Guid PostId, string Body) : ICommand<CommentDto>;
+/// <summary>Commenter une publication visible, ou répondre à l'un de ses commentaires (<paramref name="ReplyToId"/>).</summary>
+public sealed record CommentOnPostCommand(Guid UserId, Guid PostId, string Body, Guid? ReplyToId = null) : ICommand<CommentDto>;
 
-internal sealed class CommentOnPostHandler(IPostRepository posts, ISocialDirectory directory, TimeProvider clock)
+internal sealed class CommentOnPostHandler(IPostRepository posts, IBlockingRules blocking, ISocialDirectory directory, TimeProvider clock)
     : ICommandHandler<CommentOnPostCommand, CommentDto>
 {
     public async Task<Result<CommentDto>> Handle(CommentOnPostCommand cmd, CancellationToken ct)
@@ -11,7 +11,15 @@ internal sealed class CommentOnPostHandler(IPostRepository posts, ISocialDirecto
         var post = await posts.GetVisibleAsync(cmd.PostId, cmd.UserId, ct);
         if (post is null) return SocialErrors.PostNotFound;
 
-        var added = post.AddComment(cmd.UserId, cmd.Body, clock.GetUtcNow().UtcDateTime);
+        PostComment? replyTo = null;
+        if (cmd.ReplyToId is { } replyToId)
+        {
+            replyTo = await posts.GetCommentAsync(cmd.PostId, replyToId, ct);
+            if (replyTo is null || await blocking.IsBlockedEitherWayAsync(cmd.UserId, replyTo.UserId, ct))
+                return SocialErrors.CommentNotFound;
+        }
+
+        var added = post.AddComment(cmd.UserId, cmd.Body, clock.GetUtcNow().UtcDateTime, replyTo);
         if (added.IsFailure) return added.Error;
         posts.AddComment(added.Value);
 
@@ -19,12 +27,13 @@ internal sealed class CommentOnPostHandler(IPostRepository posts, ISocialDirecto
         var author = await directory.GetCardAsync(cmd.UserId, ct);
         return new CommentDto(comment.Id, cmd.UserId, author.FullName, comment.Body, comment.CreatedAt)
         {
-            UserAvatarUrl = author.AvatarUrl
+            UserAvatarUrl = author.AvatarUrl,
+            ParentId = comment.ParentId
         };
     }
 }
 
-/// <summary>Supprimer un commentaire : son auteur, l'auteur de la publication ou un administrateur.</summary>
+/// <summary>Supprimer un commentaire et ses réponses : son auteur, l'auteur de la publication ou un administrateur.</summary>
 public sealed record DeleteCommentCommand(Guid UserId, Guid PostId, Guid CommentId, bool IsModerator) : ICommand;
 
 internal sealed class DeleteCommentHandler(IPostRepository posts) : ICommandHandler<DeleteCommentCommand>
@@ -34,10 +43,11 @@ internal sealed class DeleteCommentHandler(IPostRepository posts) : ICommandHand
         var comment = await posts.GetCommentAsync(cmd.PostId, cmd.CommentId, ct);
         if (comment is null) return SocialErrors.CommentNotFound;
 
-        var removed = comment.Post.RemoveComment(comment, cmd.UserId, cmd.IsModerator);
+        var replies = await posts.GetRepliesAsync(comment.Id, ct);
+        var removed = comment.Post.RemoveComment(comment, replies, cmd.UserId, cmd.IsModerator);
         if (removed.IsFailure) return removed.Error;
 
-        posts.RemoveComment(comment);
+        posts.RemoveComments([comment, .. replies]);
         return Unit.Value;
     }
 }

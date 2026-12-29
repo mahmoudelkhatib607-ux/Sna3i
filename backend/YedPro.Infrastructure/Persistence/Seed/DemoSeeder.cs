@@ -47,13 +47,13 @@ public static class DemoSeeder
 
     private static readonly string[] PostTexts =
     {
-        "Chantier terminé cette semaine, très content du résultat ! 👌",
-        "Petite rénovation de salle de bain à Tunis.",
+        "Chantier terminé cette semaine, très content du résultat ! 👌 #chantier",
+        "Petite rénovation de salle de bain à Tunis. #rénovation #salledebain",
         "Installation réalisée dans les délais. Merci au client pour sa confiance.",
-        "Avant / après : la différence parle d'elle-même.",
+        "Avant / après : la différence parle d'elle-même. #avantapres #rénovation",
         "Nouveau projet livré aujourd'hui. Qualité garantie !",
-        "Finitions soignées pour cette cuisine sur mesure.",
-        "Intervention rapide ce matin, problème résolu.",
+        "Finitions soignées pour cette cuisine sur mesure. #cuisine #surmesure",
+        "Intervention rapide ce matin, problème résolu. #dépannage",
         "Fier du travail accompli sur ce chantier."
     };
 
@@ -208,6 +208,7 @@ public static class DemoSeeder
                         if (rng.Next(0, 4) == 0)
                             post.Photos.Add(new PostPhoto { Url = videos[rng.Next(videos.Length)], SortOrder = order++ });
                     }
+                    post.IndexHashtags();
                     posts.Add(post);
                 }
 
@@ -310,6 +311,7 @@ public static class DemoSeeder
             comments.Columns.Add("Id", typeof(Guid));
             comments.Columns.Add("PostId", typeof(Guid));
             comments.Columns.Add("UserId", typeof(Guid));
+            comments.Columns.Add("ParentId", typeof(Guid));
             comments.Columns.Add("Body", typeof(string));
             comments.Columns.Add("CreatedAt", typeof(DateTime));
 
@@ -345,15 +347,19 @@ public static class DemoSeeder
                     {
                         // Dates triées : l'auteur ne répond jamais avant le premier commentaire.
                         var dates = Enumerable.Range(0, missingComments).Select(_ => After()).Order().ToList();
+                        var lastComment = Guid.Empty;
                         for (var k = 0; k < dates.Count; k++)
                         {
                             var isReply = k > 0 && rng.NextDouble() < 0.12;
                             Guid userId;
                             do userId = userIds[rng.Next(userIds.Count)]; while (!isReply && userId == p.AuthorId);
-                            comments.Rows.Add(Guid.NewGuid(), p.Id,
+                            var commentId = Guid.NewGuid();
+                            comments.Rows.Add(commentId, p.Id,
                                 isReply ? p.AuthorId : userId,
+                                isReply ? lastComment : DBNull.Value,
                                 isReply ? AuthorReplies[rng.Next(AuthorReplies.Length)] : CommentTexts[rng.Next(CommentTexts.Length)],
                                 dates[k]);
+                            if (!isReply) lastComment = commentId;
                         }
                     }
 

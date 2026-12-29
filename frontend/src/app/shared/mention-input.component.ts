@@ -1,15 +1,19 @@
 import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ApiService } from '../core/services/api.service';
-import { UserLite } from '../core/models/models';
+import { HashtagInfo, UserLite } from '../core/models/models';
 import { AvatarComponent } from './avatar.component';
 import { I18N } from '../core/i18n/i18n.pipes';
 
+/** Une suggestion : personne (@) ou hashtag (#). */
+type Suggestion = { key: string } & ({ user: UserLite; tag?: undefined } | { tag: HashtagInfo; user?: undefined });
+
 /**
- * Zone de saisie avec @mentions : taper « @Ra » propose des personnes ; le choix
+ * Zone de saisie avec @mentions et #hashtags : taper « @Ra » propose des personnes ; le choix
  * insère « @Rania Mejri » (affiché en clair) et le texte envoyé contient le jeton
  * « @[Rania Mejri](id) » que le serveur utilise pour notifier la personne.
+ * Taper « # » propose les hashtags déjà utilisés (on peut aussi en écrire un nouveau).
  */
 @Component({
   selector: 'app-mention-input',
@@ -22,12 +26,17 @@ import { I18N } from '../core/i18n/i18n.pipes';
                 (click)="onInput()" (blur)="closeSoon()" [class.big]="big"></textarea>
       @if (open && results.length) {
         <div class="mi-pop" [class.up]="dropUp" role="listbox">
-          @for (u of results; track u.id; let i = $index) {
+          @for (s of results; track s.key; let i = $index) {
             <button type="button" class="mi-item" role="option" [class.active]="i === active"
-                    (mousedown)="$event.preventDefault(); pick(u)" (mouseenter)="active = i">
-              <app-avatar [name]="u.fullName" [src]="u.avatarUrl" [size]="32" />
-              <span class="mi-name">{{ u.fullName }}</span>
-              @if (u.isArtisan) { <small>{{ 'Artisan' | t }}</small> }
+                    (mousedown)="$event.preventDefault(); pick(s)" (mouseenter)="active = i">
+              @if (s.user; as u) {
+                <app-avatar [name]="u.fullName" [src]="u.avatarUrl" [size]="32" />
+                <span class="mi-name">{{ u.fullName }}</span>
+                @if (u.isArtisan) { <small>{{ 'Artisan' | t }}</small> }
+              } @else {
+                <span class="mi-name"><bdi>#{{ s.tag?.label }}</bdi></span>
+                <small>{{ s.tag?.postsCount | tn: '{n} publication' : '{n} publications' }}</small>
+              }
             </button>
           }
         </div>
@@ -44,6 +53,7 @@ import { I18N } from '../core/i18n/i18n.pipes';
     }
     :host-context(html[dir=rtl]) textarea:not(.big) { padding: 8px 12px 8px 44px; }
     textarea.big { background: transparent; padding: 4px 0; font-size: 18px; line-height: 24px; border-radius: 0; max-height: 280px; }
+    textarea:not(.big) { min-height: 36px; }
     textarea:focus { box-shadow: none; }
     .mi-pop {
       position: absolute; inset-inline-start: 0; top: calc(100% + 4px); z-index: 30; width: min(320px, 100%);
@@ -72,8 +82,9 @@ export class MentionInputComponent implements OnDestroy {
   @ViewChild('ta', { static: true }) ta!: ElementRef<HTMLTextAreaElement>;
 
   text = '';
-  results: UserLite[] = [];
+  results: Suggestion[] = [];
   open = false;
+  /** Suggestion choisie au clavier. Aucune au départ pour un hashtag : Entrée garde le mot tapé. */
   active = 0;
   private mentions: { name: string; id: string }[] = [];
   private query$ = new Subject<string>();
@@ -85,8 +96,17 @@ export class MentionInputComponent implements OnDestroy {
     this.sub = this.query$.pipe(
       debounceTime(180),
       distinctUntilChanged(),
-      switchMap(q => q ? this.api.searchUsers(q).pipe(catchError(() => of([]))) : of([]))
-    ).subscribe(r => { this.results = r; this.active = 0; this.open = r.length > 0 && this.range !== null; });
+      switchMap(q => this.search(q).pipe(catchError(() => of<Suggestion[]>([]))))
+    ).subscribe(r => { this.results = r; this.active = r[0]?.tag ? -1 : 0; this.open = r.length > 0 && this.range !== null; });
+  }
+
+  /** « @ra » : personnes ; « # » ou « #sal » : hashtags ; vide : rien. */
+  private search(q: string): Observable<Suggestion[]> {
+    const word = q.slice(1);
+    if (q[0] === '@') return this.api.searchUsers(word).pipe(map(list => list.map(user => ({ key: user.id, user }))));
+    if (q[0] !== '#') return of([]);
+    return this.api.hashtags(word).pipe(map(list => list
+      .filter(h => h.label.toLowerCase() !== word.toLowerCase()).map(tag => ({ key: tag.tag, tag }))));
   }
 
   ngOnDestroy() { this.sub.unsubscribe(); }
@@ -114,23 +134,37 @@ export class MentionInputComponent implements OnDestroy {
     queueMicrotask(() => this.autosize());
   }
 
+  /** Commence le texte par la mention d'une personne (réponse à un commentaire). */
+  startWith(person: { id: string; fullName: string }) {
+    this.mentions = [{ name: person.fullName, id: person.id }];
+    this.text = `@${person.fullName} `;
+    this.changed.emit(this.text);
+    queueMicrotask(() => this.autosize());
+  }
+
   onInput() {
     this.autosize();
     this.changed.emit(this.text);
     const el = this.ta.nativeElement;
     const caret = el.selectionStart ?? this.text.length;
     const before = this.text.slice(0, caret);
+    const tag = /(?:^|[\s(])#([\p{L}\p{M}\p{N}_]{0,50})$/u.exec(before);
+    if (tag) {
+      this.range = [caret - tag[1].length - 1, caret];
+      this.query$.next('#' + tag[1]);
+      return;
+    }
     const m = /(?:^|\s)@([^\s@][^@\n]{0,29})$/.exec(before);
     if (!m || this.mentions.some(x => m[1].startsWith(x.name))) { this.close(); return; }
     this.range = [caret - m[1].length - 1, caret];
-    this.query$.next(m[1].trim());
+    this.query$.next('@' + m[1].trim());
   }
 
   onKey(e: KeyboardEvent) {
     if (this.open && this.results.length) {
       if (e.key === 'ArrowDown') { this.active = (this.active + 1) % this.results.length; e.preventDefault(); return; }
-      if (e.key === 'ArrowUp') { this.active = (this.active - 1 + this.results.length) % this.results.length; e.preventDefault(); return; }
-      if (e.key === 'Enter' || e.key === 'Tab') { this.pick(this.results[this.active]); e.preventDefault(); return; }
+      if (e.key === 'ArrowUp') { this.active = (Math.max(this.active, 0) - 1 + this.results.length) % this.results.length; e.preventDefault(); return; }
+      if ((e.key === 'Enter' || e.key === 'Tab') && this.active >= 0) { this.pick(this.results[this.active]); e.preventDefault(); return; }
       if (e.key === 'Escape') { this.close(); e.preventDefault(); e.stopPropagation(); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey && !this.big) {
@@ -140,12 +174,13 @@ export class MentionInputComponent implements OnDestroy {
     }
   }
 
-  pick(u: UserLite) {
+  pick(s: Suggestion) {
     if (!this.range) return;
     const [a, b] = this.range;
-    const insert = '@' + u.fullName + ' ';
+    const insert = (s.user ? '@' + s.user.fullName : '#' + s.tag.label) + ' ';
     this.text = this.text.slice(0, a) + insert + this.text.slice(b);
-    if (!this.mentions.some(m => m.id === u.id)) this.mentions.push({ name: u.fullName, id: u.id });
+    const u = s.user;
+    if (u && !this.mentions.some(m => m.id === u.id)) this.mentions.push({ name: u.fullName, id: u.id });
     this.close();
     this.changed.emit(this.text);
     const pos = a + insert.length;

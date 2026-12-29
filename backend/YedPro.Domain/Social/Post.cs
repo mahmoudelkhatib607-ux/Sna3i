@@ -10,6 +10,7 @@ public sealed class Post : SocialAggregateRoot
 {
     private readonly List<PostLike> _likes = new();
     private readonly List<PostComment> _comments = new();
+    private readonly List<PostHashtag> _hashtags = new();
 
     /// <summary>EF Core et jeu de démo : une publication se crée par <see cref="Publish"/> ou <see cref="ShareAs"/>.</summary>
     public Post() { }
@@ -45,6 +46,7 @@ public sealed class Post : SocialAggregateRoot
     public ICollection<PostPhoto> Photos { get; private set; } = new List<PostPhoto>();
     public IReadOnlyCollection<PostLike> Likes => _likes.AsReadOnly();
     public IReadOnlyCollection<PostComment> Comments => _comments.AsReadOnly();
+    public IReadOnlyCollection<PostHashtag> Hashtags => _hashtags.AsReadOnly();
 
     public bool IsAuthoredBy(Guid userId) => AuthorId == userId;
 
@@ -69,6 +71,7 @@ public sealed class Post : SocialAggregateRoot
             for (var i = 0; i < photoUrls.Count; i++)
                 post.Photos.Add(PostPhoto.Create(post.Id, photoUrls[i], i));
 
+        post.IndexHashtags();
         post.Raise(new PostPublished(post.Id, authorId, description, nowUtc));
         return post;
     }
@@ -93,9 +96,20 @@ public sealed class Post : SocialAggregateRoot
             SharedPostId = Id,
             CreatedAt = nowUtc
         };
+        share.IndexHashtags();
         SharesCount++;
         share.Raise(new PostShared(share.Id, Id, AuthorId, sharerId, body, nowUtc));
         return share;
+    }
+
+    /// <summary>
+    /// Relève les hashtags de la description (déjà fait par <see cref="Publish"/> et <see cref="ShareAs"/>) :
+    /// à appeler seulement sur une publication créée autrement et qui n'en a pas encore.
+    /// </summary>
+    public void IndexHashtags()
+    {
+        _hashtags.Clear();
+        _hashtags.AddRange(Social.Hashtags.Parse(Description).Select(h => PostHashtag.Create(Id, h)));
     }
 
     /// <summary>
@@ -162,32 +176,38 @@ public sealed class Post : SocialAggregateRoot
 
     /// <summary>
     /// Un utilisateur commente : texte nettoyé des espaces, non vide, 2 000 caractères au plus.
+    /// Répondre à une réponse la rattache au même commentaire de départ (un seul niveau).
     /// Le commentaire est renvoyé (la collection n'est pas chargée) : le dépôt l'enregistre.
     /// </summary>
-    public Result<PostComment> AddComment(Guid userId, string? body, DateTime nowUtc)
+    public Result<PostComment> AddComment(Guid userId, string? body, DateTime nowUtc, PostComment? replyTo = null)
     {
+        if (replyTo is not null && replyTo.PostId != Id)
+            throw new DomainException("Ce commentaire n'appartient pas à cette publication.");
+
         var text = (body ?? "").Trim();
         if (text.Length == 0) return SocialErrors.EmptyComment;
         if (text.Length > SocialErrors.MaxCommentLength) return SocialErrors.CommentTooLong;
 
-        var comment = PostComment.Create(Id, userId, text, nowUtc);
+        var comment = PostComment.Create(Id, userId, text, replyTo?.ParentId ?? replyTo?.Id, nowUtc);
         CommentsCount++;
-        Raise(new PostCommented(Id, comment.Id, AuthorId, userId, text, nowUtc));
+        Raise(new PostCommented(Id, comment.Id, AuthorId, userId, text, replyTo?.UserId, nowUtc));
         return comment;
     }
 
     /// <summary>
-    /// Retire un commentaire de cette publication : permis à son auteur, à l'auteur de la publication
-    /// et à la modération. Le compteur ne descend jamais sous zéro ; le dépôt supprime la ligne.
+    /// Retire un commentaire de cette publication et ses réponses (<paramref name="replies"/>, toutes chargées) : permis à son auteur, à l'auteur de la publication
+    /// et à la modération. Le compteur ne descend jamais sous zéro ; le dépôt supprime les lignes.
     /// </summary>
-    public Result RemoveComment(PostComment comment, Guid userId, bool isModerator)
+    public Result RemoveComment(PostComment comment, IReadOnlyCollection<PostComment> replies, Guid userId, bool isModerator)
     {
         if (comment.PostId != Id)
             throw new DomainException("Ce commentaire n'appartient pas à cette publication.");
+        if (replies.Any(r => r.ParentId != comment.Id))
+            throw new DomainException("Cette réponse n'est pas rattachée à ce commentaire.");
         if (comment.UserId != userId && AuthorId != userId && !isModerator)
             return Result.Failure(SocialErrors.NotAllowed);
 
-        CommentsCount = Math.Max(0, CommentsCount - 1);
+        CommentsCount = Math.Max(0, CommentsCount - 1 - replies.Count);
         return Result.Success();
     }
 }

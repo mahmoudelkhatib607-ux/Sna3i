@@ -1073,6 +1073,9 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("PostId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1081,11 +1084,36 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ParentId");
+
                     b.HasIndex("PostId");
 
                     b.HasIndex("UserId");
 
                     b.ToTable("PostComments");
+                });
+
+            modelBuilder.Entity("YedPro.Domain.Social.PostHashtag", b =>
+                {
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tag")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("PostId", "Tag");
+
+                    b.HasIndex("Tag");
+
+                    b.ToTable("PostHashtags");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.PostLike", b =>
@@ -1741,6 +1769,11 @@ namespace YedPro.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("YedPro.Domain.Social.PostComment", b =>
                 {
+                    b.HasOne("YedPro.Domain.Social.PostComment", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("YedPro.Domain.Social.Post", "Post")
                         .WithMany("Comments")
                         .HasForeignKey("PostId")
@@ -1753,9 +1786,22 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Parent");
+
                     b.Navigation("Post");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("YedPro.Domain.Social.PostHashtag", b =>
+                {
+                    b.HasOne("YedPro.Domain.Social.Post", "Post")
+                        .WithMany("Hashtags")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.PostLike", b =>
@@ -1884,6 +1930,8 @@ namespace YedPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("YedPro.Domain.Social.Post", b =>
                 {
                     b.Navigation("Comments");
+
+                    b.Navigation("Hashtags");
 
                     b.Navigation("Likes");
 

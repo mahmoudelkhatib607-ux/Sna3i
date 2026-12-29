@@ -7,6 +7,7 @@ import { ANYWHERE, Area, PlacePickerComponent } from '../../shared/place-picker.
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ColorIconComponent, tradeIcon } from '../../shared/color-icon.component';
+import { PopularHashtagsComponent } from './popular-hashtags.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2ABBA7', '#FB724B', '#0A7CFF', '#8C6B4F', '#FF66BF'];
@@ -15,7 +16,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 @Component({
   selector: 'app-feed-sidebar',
   standalone: true,
-  imports: [PlacePickerComponent, FormsModule, RouterLink, IconComponent, AvatarComponent, ColorIconComponent, I18N],
+  imports: [PlacePickerComponent, FormsModule, RouterLink, IconComponent, AvatarComponent, ColorIconComponent, PopularHashtagsComponent, I18N],
   template: `
   <aside class="home-left">
     @if (auth.isLoggedIn()) {
@@ -105,6 +106,8 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
         <span class="side-label">{{ (showAllTrades ? 'Voir moins' : 'Voir plus') | t }}</span>
       </button>
     }
+
+    <app-popular-hashtags />
 
     <div class="side-divider"></div>
     <h3 class="side-title">{{ 'Ville' | t }}</h3>

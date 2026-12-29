@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { from, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AdminUser, ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
+  AdminUser, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
@@ -47,8 +47,9 @@ export class ApiService {
   follow(artisanId: string) { return this.http.post(`${this.api}/artisans/${artisanId}/follow`, {}); }
   unfollow(artisanId: string) { return this.http.delete(`${this.api}/artisans/${artisanId}/follow`); }
 
-  feed(f: { tradeId?: number; cityId?: number; governorate?: string; page?: number; size?: number }) {
+  feed(f: { tradeId?: number; cityId?: number; governorate?: string; hashtag?: string; page?: number; size?: number }) {
     let p = new HttpParams();
+    if (f.hashtag) p = p.set('hashtag', f.hashtag);
     if (f.tradeId != null) p = p.set('tradeId', f.tradeId);
     if (f.cityId != null) p = p.set('cityId', f.cityId);
     else if (f.governorate) p = p.set('governorate', f.governorate);
@@ -56,6 +57,9 @@ export class ApiService {
     if (f.size) p = p.set('size', f.size);
     return this.http.get<Post[]>(`${this.api}/posts`, { params: p });
   }
+  /** Les plus utilisés en ce moment, ou ceux qui commencent par `q`. */
+  hashtags(q = '') { return this.http.get<HashtagInfo[]>(`${this.api}/hashtags`, { params: q ? { q } : {}, context: background() }); }
+  hashtag(tag: string) { return this.http.get<HashtagInfo>(`${this.api}/hashtags/${encodeURIComponent(tag)}`, { context: background() }); }
   createPost(dto: any) { return this.http.post(`${this.api}/posts`, dto); }
   toggleLike(id: string) { return this.http.post<ReactResult>(`${this.api}/posts/${id}/like`, {}); }
   react(id: string, reaction: ReactionType) { return this.http.post<ReactResult>(`${this.api}/posts/${id}/react`, { reaction }); }
@@ -72,8 +76,8 @@ export class ApiService {
   savedPosts(page = 1) { return this.http.get<Post[]>(`${this.api}/posts/saved`, { params: { page } }); }
   deleteComment(postId: string, commentId: string) { return this.http.delete(`${this.api}/posts/${postId}/comments/${commentId}`); }
   getComments(postId: string) { return this.http.get<PostComment[]>(`${this.api}/posts/${postId}/comments`); }
-  addComment(postId: string, body: string) {
-    return this.http.post<PostComment>(`${this.api}/posts/${postId}/comments`, { body });
+  addComment(postId: string, body: string, replyToId?: string) {
+    return this.http.post<PostComment>(`${this.api}/posts/${postId}/comments`, { body, replyToId });
   }
 
   stories() { return this.http.get<Story[]>(`${this.api}/stories`, { context: background() }); }

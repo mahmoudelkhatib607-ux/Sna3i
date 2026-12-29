@@ -38,7 +38,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
                [style.background]="(newBackground && !selectedFiles.length) ? backgroundCss(newBackground) : null">
             <app-mention-input #descInput class="pc-mention" [big]="true" (changed)="newDesc = $event"
                       [class.centered]="newBackground && !selectedFiles.length"
-                      [placeholder]="'Quoi de neuf, {name} ? (@ pour mentionner)' | t: { name: firstName(auth.fullName()) }" />
+                      [placeholder]="'Quoi de neuf, {name} ? (@ une personne, # un sujet)' | t: { name: firstName(auth.fullName()) }" />
           </div>
 
           @if (!selectedFiles.length) {

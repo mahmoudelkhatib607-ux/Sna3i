@@ -7,6 +7,9 @@ public static class SocialErrors
     public static readonly Error PostNotFound = Error.NotFound();
     public static readonly Error CommentNotFound = Error.NotFound();
 
+    /// <summary>Le mot demandé n'est pas un hashtag valable.</summary>
+    public static readonly Error HashtagNotFound = Error.NotFound();
+
     /// <summary>Seul l'auteur modifie ou supprime sa publication ; un commentaire se supprime par son auteur,
     /// l'auteur de la publication ou un administrateur.</summary>
     public static readonly Error NotAllowed = Error.Forbidden();

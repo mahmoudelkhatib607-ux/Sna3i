@@ -38,7 +38,8 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
     {
         var comment = await db.PostComments.Include(c => c.Post).FirstOrDefaultAsync(c => c.Id == commentId, ct);
         if (comment is null) return;
-        comment.Post.RemoveComment(comment, comment.UserId, isModerator: true);
-        db.PostComments.Remove(comment);
+        var replies = await db.PostComments.Where(c => c.ParentId == commentId).ToListAsync(ct);
+        comment.Post.RemoveComment(comment, replies, comment.UserId, isModerator: true);
+        db.PostComments.RemoveRange([comment, .. replies]);
     }
 }

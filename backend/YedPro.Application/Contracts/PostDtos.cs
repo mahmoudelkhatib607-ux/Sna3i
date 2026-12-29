@@ -56,5 +56,11 @@ public record CreatePostDto
 public record CommentDto(Guid Id, Guid UserId, string UserName, string Body, DateTime CreatedAt)
 {
     public string? UserAvatarUrl { get; init; }
+    /// <summary>Commentaire auquel cette réponse est rattachée (null = commentaire direct).</summary>
+    public Guid? ParentId { get; init; }
 }
-public record CreateCommentDto([Required] string Body);
+/// <summary>ReplyToId : commentaire ou réponse auquel on répond (null = commentaire direct).</summary>
+public record CreateCommentDto([Required] string Body, Guid? ReplyToId = null);
+
+/// <summary>Hashtag sans « # » : forme de comparaison, forme affichée, nombre de publications visibles.</summary>
+public record HashtagDto(string Tag, string Label, int PostsCount);

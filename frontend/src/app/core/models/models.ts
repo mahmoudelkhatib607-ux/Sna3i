@@ -82,6 +82,9 @@ export interface SharedPost {
   background?: string | null;
 }
 
+/** Hashtag sans « # » : forme de comparaison, forme affichée, nombre de publications. */
+export interface HashtagInfo { tag: string; label: string; postsCount: number; }
+
 export interface PostComment {
   id: string;
   userId: string;
@@ -89,6 +92,8 @@ export interface PostComment {
   userAvatarUrl?: string | null;
   body: string;
   createdAt: string;
+  /** Commentaire auquel cette réponse est rattachée (absent = commentaire direct). */
+  parentId?: string | null;
 }
 
 export interface Story {

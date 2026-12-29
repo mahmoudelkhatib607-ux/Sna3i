@@ -18,6 +18,12 @@ internal sealed class GetFeedHandler(AppDbContext db) : IQueryHandler<GetFeedQue
         if (cityId is not null) posts = posts.Where(p => p.CityId == cityId);
         else if (!string.IsNullOrWhiteSpace(query.Governorate)) posts = posts.Where(p => p.City.Governorate == query.Governorate);
 
+        if (!string.IsNullOrWhiteSpace(query.Hashtag))
+        {
+            if (Hashtags.Normalize(query.Hashtag) is not { } tag) return Result.Success<IReadOnlyList<PostDto>>([]);
+            posts = posts.Where(p => p.Hashtags.Any(h => h.Tag == tag));
+        }
+
         var dtos = await PostProjection.ToDtosAsync(db, posts
             .OrderByDescending(p => p.CreatedAt)
             .Skip((Math.Max(query.Page, 1) - 1) * size).Take(size), me);
@@ -63,12 +69,13 @@ internal sealed class GetPostCommentsHandler(AppDbContext db) : IQueryHandler<Ge
         if (me is { } m)
         {
             var blocked = SocialRules.BlockedWith(db, m);
-            comments = comments.Where(c => !blocked.Contains(c.UserId));
+            comments = comments.Where(c => !blocked.Contains(c.UserId) && (c.Parent == null || !blocked.Contains(c.Parent.UserId)));
         }
         var list = await comments.OrderBy(c => c.CreatedAt)
             .Select(c => new CommentDto(c.Id, c.UserId, c.User.FullName, c.Body, c.CreatedAt)
             {
-                UserAvatarUrl = c.User.AvatarUrl
+                UserAvatarUrl = c.User.AvatarUrl,
+                ParentId = c.ParentId
             })
             .ToListAsync(ct);
         return Result.Success<IReadOnlyList<CommentDto>>(list);

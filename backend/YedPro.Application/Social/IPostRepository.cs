@@ -37,6 +37,10 @@ public interface IPostRepository
 
     /// <summary>Commentaire de la publication, chargé avec elle.</summary>
     Task<PostComment?> GetCommentAsync(Guid postId, Guid commentId, CancellationToken ct = default);
+
+    /// <summary>Réponses rattachées à un commentaire (aucune pour une réponse).</summary>
+    Task<IReadOnlyList<PostComment>> GetRepliesAsync(Guid commentId, CancellationToken ct = default);
+
     void AddComment(PostComment comment);
-    void RemoveComment(PostComment comment);
+    void RemoveComments(IEnumerable<PostComment> comments);
 }

@@ -50,7 +50,7 @@ export default {
   // Créer une publication
   'Créer une publication': 'إنشاء منشور',
   'Public · Réalisation': 'عام · إنجاز',
-  'Quoi de neuf, {name} ? (@ pour mentionner)': 'ما الجديد يا {name}؟ (@ للإشارة إلى شخص)',
+  'Quoi de neuf, {name} ? (@ une personne, # un sujet)': 'ما الجديد يا {name}؟ (@ شخص، # موضوع)',
   'Sans fond': 'بدون خلفية',
   'Fond {id}': 'خلفية {id}',
   'Déposez vos photos / vidéos ici': 'أفلت صورك / فيديوهاتك هنا',
@@ -116,6 +116,18 @@ export default {
   'pour commenter.': 'للتعليق.',
   'Impossible de publier ce commentaire.': 'تعذّر نشر هذا التعليق.',
   'Supprimer ce commentaire ?': 'هل تريد حذف هذا التعليق؟',
+  'Impossible de publier cette réponse.': 'تعذّر نشر هذا الردّ.',
+  'Répondre à {name}…': 'الردّ على {name}…',
+  'Voir {n} réponse': 'عرض ردّ واحد',
+  'Voir les {n} réponses': { zero: 'لا ردود', one: 'عرض ردّ واحد', two: 'عرض ردّين', few: 'عرض {n} ردود', many: 'عرض {n} ردًّا', other: 'عرض {n} ردّ' },
+  'Supprimer ce commentaire et ses réponses ?': 'هل تريد حذف هذا التعليق وردوده؟',
+
+  // Hashtags
+  'Hashtags populaires': 'الوسوم الرائجة',
+  '{n} publication': 'منشور واحد',
+  '{n} publications': { zero: 'لا منشورات', one: 'منشور واحد', two: 'منشوران', few: '{n} منشورات', many: '{n} منشورًا', other: '{n} منشور' },
+  'Personne n’a encore publié avec ce hashtag.': 'لم ينشر أحد بهذا الوسم بعد.',
+  'Publications des artisans avec le hashtag #{tag}.': 'منشورات الحرفيين بالوسم #{tag}.',
   'Commentaire supprimé.': 'تم حذف التعليق.',
 
   // Aperçu dans une conversation, page d'une publication, enregistrements

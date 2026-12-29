@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'mot-de-passe-oublie', title: () => t('Mot de passe oublié'), loadComponent: () => import('./features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },
   { path: 'reinitialiser-mot-de-passe', title: () => t('Nouveau mot de passe'), loadComponent: () => import('./features/auth/reset-password.component').then(m => m.ResetPasswordComponent) },
   { path: 'publications/:id', title: () => t('Publication'), loadComponent: () => import('./features/feed/post-page.component').then(m => m.PostPageComponent) },
+  { path: 'hashtag/:tag', loadComponent: () => import('./features/feed/hashtag-page.component').then(m => m.HashtagPageComponent) },
   { path: 'enregistrements', title: () => t('Enregistrements'), canActivate: [authGuard], loadComponent: () => import('./features/feed/saved.component').then(m => m.SavedComponent) },
   { path: 'parametres/blocages', title: () => t('Personnes bloquées'), canActivate: [authGuard], loadComponent: () => import('./features/settings/blocked.component').then(m => m.BlockedComponent) },
   { path: 'demandes', title: () => t('Demandes de travaux'), canActivate: [authGuard], loadComponent: () => import('./features/jobs/jobs.component').then(m => m.JobsComponent) },

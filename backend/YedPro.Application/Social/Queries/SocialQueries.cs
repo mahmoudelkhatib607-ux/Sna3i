@@ -3,8 +3,8 @@ namespace YedPro.Application.Social.Queries;
 // Lectures du réseau social (handlers dans Infrastructure/Persistence/Queries/Social).
 // ViewerId null = visiteur anonyme (aucun filtre de blocage ni de masquage).
 
-/// <summary>Fil d'actualité, du plus récent au plus ancien, filtrable par métier et ville (hors publications masquées).</summary>
-public sealed record GetFeedQuery(Guid? ViewerId, int? TradeId, int? CityId, string? Governorate, int Page, int Size) : IQuery<IReadOnlyList<PostDto>>;
+/// <summary>Fil d'actualité, du plus récent au plus ancien, filtrable par métier, ville et hashtag (hors publications masquées).</summary>
+public sealed record GetFeedQuery(Guid? ViewerId, int? TradeId, int? CityId, string? Governorate, int Page, int Size, string? Hashtag = null) : IQuery<IReadOnlyList<PostDto>>;
 
 /// <summary>Une publication visible (lien permanent).</summary>
 public sealed record GetPostQuery(Guid? ViewerId, Guid PostId) : IQuery<PostDto>;
@@ -12,7 +12,16 @@ public sealed record GetPostQuery(Guid? ViewerId, Guid PostId) : IQuery<PostDto>
 /// <summary>Mes publications enregistrées, les plus récemment enregistrées d'abord.</summary>
 public sealed record GetSavedPostsQuery(Guid UserId, int Page, int Size) : IQuery<IReadOnlyList<PostDto>>;
 
-/// <summary>Commentaires d'une publication, du plus ancien au plus récent (hors auteurs bloqués).</summary>
+/// <summary>
+/// Hashtags dont le début correspond à <paramref name="Search"/> ; sans recherche, les plus utilisés des trois derniers mois.
+/// Classés par nombre d'auteurs différents (publier beaucoup seul ne suffit pas à être en tête).
+/// </summary>
+public sealed record GetHashtagsQuery(Guid? ViewerId, string? Search) : IQuery<IReadOnlyList<HashtagDto>>;
+
+/// <summary>Un hashtag et son nombre de publications visibles (0 s'il n'est pas encore utilisé).</summary>
+public sealed record GetHashtagQuery(Guid? ViewerId, string Hashtag) : IQuery<HashtagDto>;
+
+/// <summary>Commentaires et réponses d'une publication, du plus ancien au plus récent (hors auteurs bloqués et réponses à ceux-ci).</summary>
 public sealed record GetPostCommentsQuery(Guid? ViewerId, Guid PostId) : IQuery<IReadOnlyList<CommentDto>>;
 
 /// <summary>Les 3 réactions les plus fréquentes d'une publication.</summary>

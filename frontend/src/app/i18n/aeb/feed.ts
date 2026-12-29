@@ -49,7 +49,7 @@ export default {
   // Créer une publication
   'Créer une publication': 'اعمل بوست',
   'Public · Réalisation': 'للعموم · خدمة',
-  'Quoi de neuf, {name} ? (@ pour mentionner)': 'شنوّة الجديد يا {name}؟ (@ باش تذكر حد)',
+  'Quoi de neuf, {name} ? (@ une personne, # un sujet)': 'شنوّة الجديد يا {name}؟ (@ شخص، # موضوع)',
   'Sans fond': 'بلا خلفية',
   'Fond {id}': 'خلفية {id}',
   'Déposez vos photos / vidéos ici': 'سيّب التصاور / الفيديوات هوني',
@@ -114,6 +114,18 @@ export default {
   'pour commenter.': 'باش تعلّق.',
   'Impossible de publier ce commentaire.': 'ما نجمناش ننشرو التعليق هذا.',
   'Supprimer ce commentaire ?': 'تحب تفسّخ التعليق هذا؟',
+  'Impossible de publier cette réponse.': 'ما نجمناش ننشرو الرد هذا.',
+  'Répondre à {name}…': 'جاوب {name}…',
+  'Voir {n} réponse': 'شوف رد واحد',
+  'Voir les {n} réponses': { zero: 'ما فمّا حتى رد', one: 'شوف رد واحد', two: 'شوف زوز ردود', few: 'شوف {n} ردود', other: 'شوف {n} رد' },
+  'Supprimer ce commentaire et ses réponses ?': 'تحب تفسّخ التعليق هذا والردود متاعو؟',
+
+  // Hashtags
+  'Hashtags populaires': 'الهاشتاغات الرائجة',
+  '{n} publication': 'بوست واحد',
+  '{n} publications': { zero: 'ما فمّا حتى بوست', one: 'بوست واحد', two: 'زوز بوستات', few: '{n} بوستات', other: '{n} بوست' },
+  'Personne n’a encore publié avec ce hashtag.': 'حتى حد ما نشر بالهاشتاغ هذا للتوّ.',
+  'Publications des artisans avec le hashtag #{tag}.': 'بوستات الصنايعية بالهاشتاغ #{tag}.',
   'Commentaire supprimé.': 'التعليق تفسّخ.',
 
   // Aperçu dans une conversation, page d'une publication, enregistrements

@@ -37,7 +37,10 @@ internal sealed class PostRepository(AppDbContext db) : IPostRepository
     public Task<PostComment?> GetCommentAsync(Guid postId, Guid commentId, CancellationToken ct = default) =>
         db.PostComments.Include(c => c.Post).FirstOrDefaultAsync(c => c.Id == commentId && c.PostId == postId, ct);
 
+    public async Task<IReadOnlyList<PostComment>> GetRepliesAsync(Guid commentId, CancellationToken ct = default) =>
+        await db.PostComments.Where(c => c.ParentId == commentId).ToListAsync(ct);
+
     public void AddComment(PostComment comment) => db.PostComments.Add(comment);
 
-    public void RemoveComment(PostComment comment) => db.PostComments.Remove(comment);
+    public void RemoveComments(IEnumerable<PostComment> comments) => db.PostComments.RemoveRange(comments);
 }

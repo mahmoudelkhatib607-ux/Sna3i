@@ -18,12 +18,13 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     /// <summary>Utilisateur connecté, ou null pour un visiteur anonyme (endpoints publics).</summary>
     private Guid? ViewerId => User.Identity?.IsAuthenticated == true ? CurrentUserId : null;
 
-    /// <summary>GET /posts — fil d'actualité filtrable par métier et ville (hors publications masquées).</summary>
+    /// <summary>GET /posts — fil d'actualité filtrable par métier, ville et hashtag (hors publications masquées).</summary>
     [HttpGet]
     public Task<ActionResult<IReadOnlyList<PostDto>>> Feed(
         [FromQuery] int? tradeId, [FromQuery] int? cityId,
-        [FromQuery] int page = 1, [FromQuery] int size = 20, [FromQuery] string? governorate = null) =>
-        Send(new GetFeedQuery(ViewerId, tradeId, cityId, governorate, page, size));
+        [FromQuery] int page = 1, [FromQuery] int size = 20, [FromQuery] string? governorate = null,
+        [FromQuery] string? hashtag = null) =>
+        Send(new GetFeedQuery(ViewerId, tradeId, cityId, governorate, page, size, hashtag));
 
     /// <summary>GET /posts/{id} — une publication (lien permanent).</summary>
     [HttpGet("{id:guid}")]
@@ -137,12 +138,12 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     public Task<ActionResult<IReadOnlyList<CommentDto>>> Comments(Guid id) =>
         Send(new GetPostCommentsQuery(ViewerId, id));
 
-    /// <summary>POST /posts/{id}/comments — commenter (l'auteur et les personnes @mentionnées sont prévenus).</summary>
+    /// <summary>POST /posts/{id}/comments — commenter ou répondre (l'auteur, la personne à qui l'on répond et les @mentions sont prévenus).</summary>
     [Authorize]
     [HttpPost("{id:guid}/comments")]
     [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<CommentDto>> AddComment(Guid id, CreateCommentDto dto) =>
-        Send(new CommentOnPostCommand(CurrentUserId, id, dto.Body));
+        Send(new CommentOnPostCommand(CurrentUserId, id, dto.Body, dto.ReplyToId));
 
     /// <summary>DELETE /posts/{postId}/comments/{commentId} — l'auteur du commentaire ou de la publication.</summary>
     [Authorize]

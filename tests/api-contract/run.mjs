@@ -37,6 +37,8 @@ GET /conversations
 GET /quotes/{quoteId}
 GET /conversations/{id}/messages
 GET /conversations/{id}/quotes
+GET /hashtags
+GET /hashtags/{tag}
 GET /job-requests/mine
 GET /job-requests/open
 GET /job-requests/{id}
@@ -126,7 +128,7 @@ POST /verification/phone/verify
 
 const GUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 const endpointKey = (method, path) =>
-  `${method} ${path.split('?')[0].replace(GUID_RE, '{}').replace(/\/+$/, '').toLowerCase()}`;
+  `${method} ${path.split('?')[0].replace(GUID_RE, '{}').replace(/^\/hashtags\/.+/, '/hashtags/{}').replace(/\/+$/, '').toLowerCase()}`;
 const ENDPOINT_KEYS = new Map(ENDPOINTS.map(e => {
   const [m, p] = e.split(' ');
   return [endpointKey(m, p.replace(/\{[^}]+\}/g, '00000000-0000-0000-0000-000000000000')), e];
@@ -754,6 +756,57 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Réinitialisation : lien déjà utilisé', 'POST', '/auth/reset-password', { json: { email: resetEmail, token: resetToken, newPassword: 'Autre#2027' }, expect: 400 });
   await call('Connexion avec l’ancien mot de passe', 'POST', '/auth/login', { json: { email: `client@${DOMAIN}`, password: NEW_PASSWORD }, expect: 401 });
   await call('Connexion avec le nouveau mot de passe', 'POST', '/auth/login', { json: { email: `client@${DOMAIN}`, password: 'Nouveau#2027' }, expect: 200 });
+
+  // ===== Réponses aux commentaires et hashtags =====
+  // Publication à part, en fin de scénario : les étapes précédentes restent comparables d'une version à l'autre.
+  log('[run] réponses et hashtags');
+  const count = async (label, expected) => {
+    const post = (await call(label, 'GET', `/posts/${P9}`, { expect: 200 })).body;
+    if (post?.commentsCount !== expected) unexpected.push({ step: label, expected, got: post?.commentsCount });
+  };
+  const P9 = idOf(await call('Publication avec hashtags', 'POST', '/posts', { as: tok.A, json: { description: 'Pose de #ZelligeContrat et #Rénovation_Contrat à Tunis, appartement #3', tradeId: 5, cityId: 1 }, expect: 200 }));
+  await call('Publication avec hashtag arabe', 'POST', '/posts', { as: tok.R, json: { description: 'خدمة نظيفة #زليج_تونس #zelligecontrat', tradeId: 5, cityId: 1 }, expect: 200 });
+  await call('Fil d’un hashtag (majuscules ignorées)', 'GET', '/posts?hashtag=ZELLIGECONTRAT', { expect: 200 });
+  await call('Fil d’un hashtag (accents ignorés)', 'GET', '/posts?hashtag=renovation_contrat', { as: tok.R, expect: 200 });
+  await call('Fil d’un hashtag arabe', 'GET', `/posts?hashtag=${encodeURIComponent('زليج_تونس')}`, { expect: 200 });
+  await call('Fil d’un hashtag inconnu', 'GET', '/posts?hashtag=inconnu_contrat', { expect: 200 });
+  await call('Fil d’un hashtag non valable', 'GET', `/posts?hashtag=${encodeURIComponent('deux mots')}`, { expect: 200 });
+  await call('Hashtag : nombre de publications', 'GET', '/hashtags/zelligecontrat', { expect: 200 });
+  await call('Hashtag pas encore utilisé', 'GET', '/hashtags/inconnu_contrat', { expect: 200 });
+  await call('Hashtag non valable', 'GET', '/hashtags/2026', { expect: 404 });
+  await call('Hashtags : recherche par le début', 'GET', '/hashtags?q=zelligecon', { expect: 200 });
+  await call('Hashtags : recherche sans résultat', 'GET', `/hashtags?q=${encodeURIComponent('%_')}`, { expect: 200 });
+  await call('Hashtags les plus utilisés', 'GET', '/hashtags', { as: tok.R, expect: 200 });
+
+  const CR = idOf(await call('Commentaire à qui répondre', 'POST', `/posts/${P9}/comments`, { as: tok.R, json: { body: 'Combien pour 12 m² ?' }, expect: 200 }));
+  const RP1 = idOf(await call('Réponse de l’auteur', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: 'Environ 800 DT', replyToId: CR }, expect: 200 }));
+  await call('Réponse à une réponse (même fil)', 'POST', `/posts/${P9}/comments`, { as: tok.H, json: { body: `@[Artisan Contrat](${id.A}) c’est un bon prix`, replyToId: RP1 }, expect: 200 });
+  const CO = idOf(await call('Autre commentaire', 'POST', `/posts/${P9}/comments`, { as: tok.H, json: { body: 'Bravo' }, expect: 200 }));
+  await call('Réponse vide', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: ' ', replyToId: CR }, expect: 400 });
+  await call('Réponse : commentaire inexistant', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: 'Bonjour', replyToId: ABSENT }, expect: 404 });
+  await call('Réponse : commentaire d’une autre publication', 'POST', `/posts/${P1}/comments`, { as: tok.A, json: { body: 'Bonjour', replyToId: CR }, expect: 404 });
+  await call('Commentaires et réponses', 'GET', `/posts/${P9}/comments`, { expect: 200 });
+  await count('Quatre commentaires au compteur', 4);
+  await call('Notifications après réponses (auteur du commentaire)', 'GET', '/notifications', { as: tok.R, expect: 200 });
+  await call('Notifications après réponses (auteur de la publication)', 'GET', '/notifications', { as: tok.A, expect: 200 });
+  await call('Blocage : ses commentaires disparaissent', 'POST', `/users/${id.R}/block`, { as: tok.H, expect: 204 });
+  await call('Commentaires sans le fil d’une personne bloquée', 'GET', `/posts/${P9}/comments`, { as: tok.H, expect: 200 });
+  await call('Réponse à une personne bloquée', 'POST', `/posts/${P9}/comments`, { as: tok.H, json: { body: 'Bonjour', replyToId: CR }, expect: 404 });
+  await call('Déblocage', 'DELETE', `/users/${id.R}/block`, { as: tok.H, expect: 204 });
+  await call('Suppression d’une réponse par un tiers', 'DELETE', `/posts/${P9}/comments/${RP1}`, { as: tok.H, expect: 403 });
+  await call('Suppression d’un commentaire et de ses réponses', 'DELETE', `/posts/${P9}/comments/${CR}`, { as: tok.R, expect: 204 });
+  await count('Compteur sans le commentaire ni ses réponses', 1);
+  await call('Commentaires restants', 'GET', `/posts/${P9}/comments`, { expect: 200 });
+  await call('Réponse avant modération', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: 'Merci', replyToId: CO }, expect: 200 });
+  await call('Signalement d’un commentaire avec réponse', 'POST', '/reports', { as: tok.A, json: { targetType: 2, targetId: CO, reason: 'Test' }, expect: 204 });
+  const open = (await call('Signalements ouverts (commentaire avec réponse)', 'GET', '/admin/reports', { as: tok.AD, expect: 200 })).body;
+  const rid = (Array.isArray(open) ? open : []).find(x => x.targetId === CO)?.id ?? ABSENT;
+  await call('Modération : commentaire et réponses supprimés', 'POST', `/admin/reports/${rid}/resolve`, { as: tok.AD, json: { action: 'delete' }, expect: 204 });
+  await count('Compteur après modération', 0);
+  await call('Réponse avant suppression de la publication', 'POST', `/posts/${P9}/comments`, { as: tok.R, json: { body: 'Bonjour' }, expect: 200 })
+    .then(c => call('Réponse à garder', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: 'Bonjour', replyToId: idOf(c) }, expect: 200 }));
+  await call('Suppression d’une publication avec réponses et hashtags', 'DELETE', `/posts/${P9}`, { as: tok.A, expect: 204 });
+  await call('Hashtag après suppression', 'GET', '/hashtags/zelligecontrat', { expect: 200 });
 
   // ===== Normalisation et écriture =====
   const windowEnd = Date.now();

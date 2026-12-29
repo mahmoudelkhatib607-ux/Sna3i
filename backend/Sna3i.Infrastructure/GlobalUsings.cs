@@ -22,6 +22,7 @@ global using Sna3i.Application.Reviews;
 global using Sna3i.Application.Messaging;
 global using Sna3i.Application.JobRequests;
 global using Sna3i.Application.Quotes;
+global using Sna3i.Application.Verification;
 global using Sna3i.Infrastructure.Persistence;
 global using Sna3i.Infrastructure.Persistence.Queries;
 global using Sna3i.Infrastructure.Notifications;

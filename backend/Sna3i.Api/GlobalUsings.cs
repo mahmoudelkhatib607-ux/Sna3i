@@ -17,6 +17,8 @@ global using Sna3i.Application.Common.Cqrs;
 global using Sna3i.Application.Common.Abstractions;
 global using Sna3i.Application.Common.Localization;
 global using Sna3i.Application.Quotes;
+global using Sna3i.Application.Verification;
+global using Sna3i.Application.Users;
 global using Sna3i.Infrastructure;
 global using Sna3i.Infrastructure.Persistence;
 global using Sna3i.Infrastructure.Persistence.Queries;

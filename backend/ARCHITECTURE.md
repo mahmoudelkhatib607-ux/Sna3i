@@ -21,12 +21,19 @@ dans le domaine), pour garder les navigations et le schéma existants.
 ## Domaine
 
 - `Entity<TId>` : égalité par identifiant. `AggregateRoot<TId>` : enregistre des événements (`Raise`), publiés par l'unité de travail.
-- Les agrégats refactorisés (ex. `Quote`) ont des setters privés, une fabrique (`Quote.Create`) et des méthodes métier
+- Les agrégats (`Quote`, `Conversation`, `Post`, `Appointment`, `JobRequest`, `Review`, `Report`…) ont des setters privés, une fabrique (`Quote.Create`) et des méthodes métier
   (`Accept`, `Reject`, `AdvanceTo`) qui vérifient les règles et lèvent un événement (`QuoteAccepted`…).
 - Une règle métier non respectée renvoie un `Result` porteur d'une `Error` (pas d'exception). `DomainException` est réservée
   aux appels incorrects (erreur de programmation) ; l'Api la traduit en 400.
 - Objets-valeurs : `record` immuables créés par une fabrique qui valide (`VatRate.Create`, `QuoteReference.Next`).
 - `Error.Message` est en français : c'est la clé de traduction côté Angular, renvoyée telle quelle au client.
+
+Contextes : `Users` (comptes, langue, blocages), `Artisans` (profils, portfolio, visites), `Reviews`, `Messaging`
+(conversations, appels), `Quotes`, `JobRequests`, `Appointments`, `Social` (publications, stories, abonnements),
+`Moderation` (signalements, pièces justificatives), `Notifications`, `Catalog` (métiers, villes).
+
+Quelques entités gardent des setters publics (`ArtisanProfile`, `Review`, `Post`, `Story`, `ApplicationUser`) : le jeu de
+démonstration (`DemoSeeder`) les remplit en masse. Le reste du code passe par leurs méthodes métier.
 
 ## Application : CQRS
 
@@ -40,6 +47,10 @@ dans le domaine), pour garder les navigations et le schéma existants.
 - L'identité de l'utilisateur est un paramètre explicite des commandes et requêtes (`ArtisanId`, `UserId`…) : les cas
   d'utilisation marchent aussi depuis un hub ou une tâche de fond.
 - Pour l'heure courante, injecter `TimeProvider` (jamais `DateTime.UtcNow` dans un handler ; le domaine reçoit `nowUtc` en paramètre).
+
+Certaines écritures sont **immédiates**, hors de l'unité de travail ; l'interface du port le précise : opérations
+d'ASP.NET Identity (`IAccountService`, `IAccountSuspension`), mises à jour groupées (accusés de lecture, présence, langue),
+visites de profil et suppression d'une publication.
 
 ## Événements du domaine
 
@@ -56,11 +67,12 @@ dans le domaine), pour garder les navigations et le schéma existants.
 
   | `ErrorType` | Réponse |
   | --- | --- |
-  | `Validation` | 400, message en texte brut |
+  | `Validation` | 400, message en texte brut (liste JSON si l'erreur a plusieurs messages : `Details`) |
   | `NotFound` | 404 (ProblemDetails si pas de message) |
   | `Forbidden` | 403 vide (`Forbid()`), ou 403 + texte si message |
   | `Conflict` | 409 + texte |
   | `Unauthorized` | 401 |
+  | `TooManyRequests` | 429 + texte |
 
 - Les routes ne changent pas (pas de préfixe `/api`) : le contrat HTTP est vérifié par `tests/api-contract`.
 

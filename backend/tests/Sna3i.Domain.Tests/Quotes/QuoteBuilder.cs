@@ -5,12 +5,8 @@ internal static class QuoteBuilder
 {
     public static readonly DateTime Now = new(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
 
-    public static Conversation Conversation(Guid? clientId = null, Guid? artisanId = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        ClientId = clientId ?? Guid.NewGuid(),
-        ArtisanId = artisanId ?? Guid.NewGuid()
-    };
+    public static Conversation Conversation(Guid? clientId = null, Guid? artisanId = null) =>
+        Domain.Messaging.Conversation.Open(clientId ?? Guid.NewGuid(), artisanId ?? Guid.NewGuid(), Now).Value;
 
     public static QuoteLineDraft Line(string? label = "Fabrication", decimal quantity = 1, decimal unitPrice = 100m,
         decimal amount = 0m, string? unit = null) => new(label, quantity, unit, unitPrice, amount);

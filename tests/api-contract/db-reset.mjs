@@ -9,7 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const SOURCE_DB = 'Sna3i';
-export const CONTRACT_DB = 'Sna3i_Contract';
+// Base de test (variable SNA3I_CONTRACT_DB pour lancer plusieurs exécutions en parallèle, une base chacune).
+export const CONTRACT_DB = process.env.SNA3I_CONTRACT_DB || 'Sna3i_Contract';
+if (!/^Sna3i_Contract\w*$/.test(CONTRACT_DB)) throw new Error('SNA3I_CONTRACT_DB doit commencer par Sna3i_Contract.');
 const SERVER = process.env.SNA3I_SQL_SERVER || 'localhost';
 const BACKUP_NAME = 'Sna3i_contract_seed.bak';
 const DEFAULT_BACKUP_DIR = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL17.MSSQLSERVER\\MSSQL\\Backup';

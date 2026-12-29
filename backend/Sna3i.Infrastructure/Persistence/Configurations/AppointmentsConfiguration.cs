@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Sna3i.Infrastructure.Persistence.Configurations;
 
+/// <summary>Agrégat Rendez-vous (les horaires hebdomadaires sont configurés avec les artisans).</summary>
 internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 {
     public void Configure(EntityTypeBuilder<Appointment> b)

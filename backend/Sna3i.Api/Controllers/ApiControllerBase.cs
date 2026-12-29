@@ -35,7 +35,8 @@ public abstract class ApiControllerBase : ControllerBase
         ErrorType.Forbidden => error.Message is null ? Forbid() : StatusCode(StatusCodes.Status403Forbidden, error.Message),
         ErrorType.Unauthorized => error.Message is null ? Unauthorized() : Unauthorized(error.Message),
         ErrorType.Conflict => Conflict(error.Message),
-        _ => BadRequest(error.Message)
+        ErrorType.TooManyRequests => StatusCode(StatusCodes.Status429TooManyRequests, error.Message),
+        _ => error.Details is { } messages ? BadRequest(messages) : BadRequest(error.Message)
     };
 
     /// <summary>

@@ -21,7 +21,7 @@ public class EmailOptions
 /// enregistré comme fichier .eml (ouvrable dans Outlook / Thunderbird) et le lien
 /// éventuel est écrit dans les logs.
 /// </summary>
-public class EmailSender
+public class EmailSender : IEmailSender
 {
     private readonly EmailOptions _opt;
     private readonly ILogger<EmailSender> _log;

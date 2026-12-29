@@ -58,6 +58,18 @@ Dans la base de test uniquement, `db-reset` marque les rappels de rendez-vous co
 abonnements push : ces effets d'arrière-plan dépendent de l'heure ou partiraient vers Internet, et ne
 font pas partie du contrat HTTP.
 
+## Exécutions en parallèle
+
+Chaque exécution utilise un port et une base de test. Pour en lancer plusieurs à la fois, donnez à chacune
+les siens, et une **copie** du dossier de la DLL (les SMS et e-mails simulés sont lus dans son `App_Data`) :
+
+```powershell
+$env:SNA3I_CONTRACT_PORT = "7201"; $env:SNA3I_CONTRACT_DB = "Sna3i_Contract_2"
+node contract.mjs C:\copie\Sna3i.Api.dll out\nouveau.json
+```
+
+Le nom de la base doit commencer par `Sna3i_Contract` : la base de démo `Sna3i` n'est jamais écrite.
+
 ## Comparer correctement
 
 **Générez la référence le jour même**, juste avant la nouvelle version : certaines réponses dépendent
@@ -82,4 +94,5 @@ l'ordre d'éléments à égalité de critère de tri (ex. artisans de même note
 l'API ne spécifie pas : à juger au cas par cas.
 
 À savoir : dans la version de référence, `POST /posts/{id}/photos` répond **500**
-(`DbUpdateConcurrencyException`) ; le contrat l'enregistre tel quel.
+(`DbUpdateConcurrencyException`) ; le contrat l'enregistre tel quel. Le bug est corrigé depuis (**200**) : la comparaison
+avec cette référence montre donc 5 étapes différentes, toutes dues à la photo ajoutée.

@@ -12,6 +12,8 @@
 //  - jeton JWT                            → <jwt>
 //  - traceId des ProblemDetails           → <traceId>
 //  - clé publique VAPID (propre à chaque dossier App_Data) → <clé VAPID>
+//  - port de l’API de test dans les URL absolues (https://localhost:7200…) → localhost:<port>
+//    (plusieurs exécutions en parallèle utilisent chacune leur port)
 //  - compte à rebours « Patientez N s » (renvoi de SMS)   → « Patientez <n> s »
 //  - erreur 500 (page d'exception de développement)     → première ligne seulement (type + message)
 //  - lat/lng d'une carte d'artisan créé par le scénario (décalage tiré de son GUID) → <décalage>
@@ -23,6 +25,7 @@ const JWT = /^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const TRACE = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[0-9a-f]$/;
 const VAPID = /^B[A-Za-z0-9_-]{86}$/; // point P-256 non compressé (65 octets) en base64url
 const COUNTDOWN = /Patientez \d+ s/g;
+const LOCAL_PORT = /\/\/localhost:\d+\//g;
 
 const HOUR = 3600_000;
 const OFFSETS = [[0, '<date>'], [24 * HOUR, '<date+24h>'], [7 * 24 * HOUR, '<date+7j>']];
@@ -53,7 +56,8 @@ export function createNormalizer({ windowStart, windowEnd, createdUserIds = [] }
       .replace(UPLOAD, (m, y, mo, hex, ext) => `/uploads/${y}/${mo}/<fichier#${token(files, hex)}>${ext}`)
       .replace(GUID, g => '#' + token(guids, g.toLowerCase()))
       .replace(ISO, date)
-      .replace(COUNTDOWN, 'Patientez <n> s');
+      .replace(COUNTDOWN, 'Patientez <n> s')
+      .replace(LOCAL_PORT, '//localhost:<port>/');
   }
 
   function value(v, key) {

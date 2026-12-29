@@ -1,66 +1,25 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Sna3i.Application.Social.Commands;
+using Sna3i.Application.Social.Queries;
 
 namespace Sna3i.Api.Controllers;
 
+/// <summary>Stories éphémères (24 h) : liste, création à partir d'un média déjà téléversé ou envoyé avec la requête.</summary>
 [ApiController]
 [Route("stories")]
-public class StoriesController : ControllerBase
+public class StoriesController(FileStorageService storage) : ApiControllerBase
 {
-    private readonly AppDbContext _db;
-    private readonly FileStorageService _files;
-
-    public StoriesController(AppDbContext db, FileStorageService files)
-    {
-        _db = db;
-        _files = files;
-    }
-
     /// <summary>GET /stories — stories non expirées, regroupables côté client.</summary>
     [HttpGet]
-    public async Task<IEnumerable<StoryDto>> List()
-    {
-        var now = DateTime.UtcNow;
-        var query = _db.Stories.Where(s => s.ExpiresAt > now);
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            var blocked = SocialRules.BlockedWith(_db, User.GetUserId());
-            query = query.Where(s => !blocked.Contains(s.AuthorId));
-        }
-        return await query
-            .OrderByDescending(s => s.CreatedAt)
-            .Select(s => new StoryDto(
-                s.Id, s.AuthorId, s.Author.FullName, s.Author.AvatarUrl,
-                s.MediaUrl, s.Caption, s.CreatedAt, s.ExpiresAt))
-            .ToListAsync();
-    }
+    public Task<ActionResult<IReadOnlyList<StoryDto>>> List() =>
+        Send(new GetActiveStoriesQuery(User.Identity?.IsAuthenticated == true ? CurrentUserId : null));
 
     /// <summary>POST /stories — créer une story (JSON avec mediaUrl déjà uploadée).</summary>
     [Authorize]
     [HttpPost]
-    public async Task<ActionResult<StoryDto>> Create(CreateStoryDto dto)
-    {
-        if (string.IsNullOrWhiteSpace(dto.MediaUrl))
-            return BadRequest("MediaUrl requis.");
-
-        var me = User.GetUserId();
-        var story = new Story
-        {
-            AuthorId = me,
-            MediaUrl = dto.MediaUrl,
-            Caption = dto.Caption,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddHours(24)
-        };
-        _db.Stories.Add(story);
-        await _db.SaveChangesAsync();
-
-        var user = await _db.Users.FindAsync(me);
-        return Ok(new StoryDto(
-            story.Id, me, user!.FullName, user.AvatarUrl,
-            story.MediaUrl, story.Caption, story.CreatedAt, story.ExpiresAt));
-    }
+    public Task<ActionResult<StoryDto>> Create(CreateStoryDto dto) =>
+        Send(new PublishStoryCommand(CurrentUserId, dto.MediaUrl, dto.Caption));
 
     /// <summary>POST /stories/upload — upload image + création story en une requête.</summary>
     [Authorize]
@@ -69,28 +28,16 @@ public class StoriesController : ControllerBase
     public async Task<ActionResult<StoryDto>> Upload(IFormFile file, [FromForm] string? caption, CancellationToken ct)
     {
         if (file is null) return BadRequest("Fichier manquant.");
-        var me = User.GetUserId();
+
+        string url;
         try
         {
-            var url = await _files.SaveAsync(file, ct);
-            var story = new Story
-            {
-                AuthorId = me,
-                MediaUrl = url,
-                Caption = caption,
-                CreatedAt = DateTime.UtcNow,
-                ExpiresAt = DateTime.UtcNow.AddHours(24)
-            };
-            _db.Stories.Add(story);
-            await _db.SaveChangesAsync();
-            var user = await _db.Users.FindAsync(me);
-            return Ok(new StoryDto(
-                story.Id, me, user!.FullName, user.AvatarUrl,
-                story.MediaUrl, story.Caption, story.CreatedAt, story.ExpiresAt));
+            url = await storage.SaveAsync(file, ct);
         }
         catch (InvalidOperationException ex)
         {
             return BadRequest(ex.Message);
         }
+        return await Send(new PublishStoryCommand(CurrentUserId, url, caption));
     }
 }

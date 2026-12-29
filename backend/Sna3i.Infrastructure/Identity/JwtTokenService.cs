@@ -5,13 +5,13 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Sna3i.Infrastructure.Identity;
 
-public class JwtTokenService
+public class JwtTokenService : IAccessTokenIssuer
 {
     private readonly JwtOptions _opt;
 
     public JwtTokenService(JwtOptions opt) => _opt = opt;
 
-    public (string Token, DateTime ExpiresAt) Create(ApplicationUser user, IList<string> roles)
+    public (string Token, DateTime ExpiresAt) Create(ApplicationUser user, IReadOnlyCollection<string> roles)
     {
         var claims = new List<Claim>
         {

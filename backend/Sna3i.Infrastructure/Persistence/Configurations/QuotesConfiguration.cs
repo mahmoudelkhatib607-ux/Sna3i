@@ -13,6 +13,7 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         b.HasOne(q => q.Artisan).WithMany()
             .HasForeignKey(q => q.ArtisanId).OnDelete(DeleteBehavior.Restrict);
 
+        b.Property(q => q.Total).HasPrecision(18, 2);
         b.Property(q => q.VatRate)
             .HasConversion(rate => rate.Percent, percent => VatRate.FromPersisted(percent))
             .HasPrecision(5, 2);
@@ -30,6 +31,7 @@ internal sealed class QuoteLineConfiguration : IEntityTypeConfiguration<QuoteLin
         b.HasOne(l => l.Quote).WithMany(q => q.Lines)
             .HasForeignKey(l => l.QuoteId).OnDelete(DeleteBehavior.Cascade);
         b.Property(l => l.Quantity).HasPrecision(12, 2);
+        b.Property(l => l.Amount).HasPrecision(18, 2);
         b.Property(l => l.UnitPrice).HasPrecision(18, 2);
         b.Property(l => l.Unit).HasMaxLength(20);
     }

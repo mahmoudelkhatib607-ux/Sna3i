@@ -1,20 +1,45 @@
+using System.Linq.Expressions;
+
 namespace Sna3i.Domain.Messaging;
 
-/// <summary>Message temps réel dans une conversation (accusé de lecture via ReadAt).</summary>
-public class Message
+/// <summary>
+/// Message temps réel dans une conversation (accusé de lecture via ReadAt). Créé par la conversation
+/// (<see cref="Conversation.PostMessage"/>, <see cref="Conversation.LogCall"/>, <see cref="Conversation.AnswerJobRequest"/>).
+/// </summary>
+public sealed class Message
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid ConversationId { get; set; }
-    public Conversation Conversation { get; set; } = null!;
+    private Message() { } // EF Core
 
-    public Guid SenderId { get; set; }
-    public ApplicationUser Sender { get; set; } = null!;
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid ConversationId { get; private set; }
+    public Conversation Conversation { get; private set; } = null!;
 
-    public string Body { get; set; } = string.Empty;
+    public Guid SenderId { get; private set; }
+    public ApplicationUser Sender { get; private set; } = null!;
+
+    public string Body { get; private set; } = string.Empty;
     /// <summary>URL d'une pièce jointe (optionnelle).</summary>
-    public string? AttachmentUrl { get; set; }
-    /// <summary>Type de pièce jointe : "image", "video" ou "audio".</summary>
-    public string? AttachmentType { get; set; }
-    public DateTime SentAt { get; set; } = DateTime.UtcNow;
-    public DateTime? ReadAt { get; set; }
+    public string? AttachmentUrl { get; private set; }
+    /// <summary>Type de pièce jointe (<see cref="AttachmentTypes"/>) : image, audio, vidéo, position, publication…</summary>
+    public string? AttachmentType { get; private set; }
+    public DateTime SentAt { get; private set; }
+    public DateTime? ReadAt { get; private set; }
+
+    internal static Message Create(Guid conversationId, Guid senderId, string body, string? attachmentUrl,
+        string? attachmentType, DateTime sentAtUtc) => new()
+    {
+        ConversationId = conversationId,
+        SenderId = senderId,
+        Body = body,
+        AttachmentUrl = attachmentUrl,
+        AttachmentType = attachmentType,
+        SentAt = sentAtUtc
+    };
+
+    /// <summary>
+    /// Messages reçus par <paramref name="readerId"/> dans la conversation et pas encore lus : ceux qui passent
+    /// « lus » quand il ouvre la conversation (critère traduit en SQL pour une mise à jour groupée).
+    /// </summary>
+    public static Expression<Func<Message, bool>> ReceivedUnreadBy(Guid conversationId, Guid readerId) =>
+        m => m.ConversationId == conversationId && m.SenderId != readerId && m.ReadAt == null;
 }

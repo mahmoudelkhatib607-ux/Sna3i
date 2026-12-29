@@ -12,6 +12,7 @@ builder.Services.AddInfrastructure(builder.Configuration);  // SQL Server, Ident
 builder.Services.AddSingleton<IRealtimeNotifier, SignalRRealtimeNotifier>(); // temps réel (SignalR) vu par les couches internes
 builder.Services.AddSingleton<CallRegistry>(); // appels audio/vidéo (signalisation WebRTC)
 builder.Services.AddSingleton<PresenceTracker>(); // présence en ligne (connexions SignalR)
+builder.Services.AddSingleton<IOnlineUsers>(sp => sp.GetRequiredService<PresenceTracker>());
 builder.Services.AddHttpContextAccessor();
 
 // ---------------- Sécurité ----------------
@@ -61,6 +62,10 @@ app.MapHub<NotificationHub>("/hubs/notifications");
 
 // Applique les migrations + seed au démarrage.
 await DbSeeder.SeedAsync(app.Services);
+
+// Création ou mise à jour de la base sans démarrer le serveur : dotnet run -- migrate
+if (args.Any(a => a.Equals("migrate", StringComparison.OrdinalIgnoreCase)))
+    return;
 
 // Génération en masse de comptes de test : dotnet run -- seeddemo [nombre]
 if (args.Any(a => a.Equals("seeddemo", StringComparison.OrdinalIgnoreCase)))

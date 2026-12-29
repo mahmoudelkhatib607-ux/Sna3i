@@ -1,52 +1,33 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Sna3i.Application.Notifications.Commands;
+using Sna3i.Application.Notifications.Queries;
 
 namespace Sna3i.Api.Controllers;
 
+/// <summary>Notifications de la cloche : liste, non lues, lecture.</summary>
 [Authorize]
 [ApiController]
 [Route("notifications")]
-public class NotificationsController : ControllerBase
+public class NotificationsController : ApiControllerBase
 {
-    private readonly AppDbContext _db;
-    public NotificationsController(AppDbContext db) => _db = db;
-
     /// <summary>GET /notifications — mes notifications (récentes d'abord).</summary>
     [HttpGet]
-    public async Task<IEnumerable<NotificationDto>> Mine()
-    {
-        var me = User.GetUserId();
-        return await _db.Notifications.Where(n => n.UserId == me)
-            .OrderByDescending(n => n.CreatedAt).Take(50)
-            .Select(n => new NotificationDto(n.Id, n.Type, n.Title, n.Body, n.LinkUrl, n.IsRead, n.CreatedAt))
-            .ToListAsync();
-    }
+    public Task<ActionResult<IReadOnlyList<NotificationDto>>> Mine() =>
+        Send(new GetMyNotificationsQuery(CurrentUserId));
 
+    /// <summary>GET /notifications/unread-count — nombre de notifications non lues.</summary>
     [HttpGet("unread-count")]
-    public async Task<ActionResult<int>> UnreadCount()
-    {
-        var me = User.GetUserId();
-        return await _db.Notifications.CountAsync(n => n.UserId == me && !n.IsRead);
-    }
+    public Task<ActionResult<int>> UnreadCount() =>
+        Send(new GetUnreadNotificationCountQuery(CurrentUserId));
 
+    /// <summary>POST /notifications/{id}/read — marquer une de mes notifications comme lue.</summary>
     [HttpPost("{id:guid}/read")]
-    public async Task<IActionResult> MarkRead(Guid id)
-    {
-        var me = User.GetUserId();
-        var n = await _db.Notifications.FirstOrDefaultAsync(x => x.Id == id && x.UserId == me);
-        if (n is null) return NotFound();
-        n.IsRead = true;
-        await _db.SaveChangesAsync();
-        return NoContent();
-    }
+    public Task<IActionResult> MarkRead(Guid id) =>
+        SendNoContent(new MarkNotificationReadCommand(CurrentUserId, id));
 
+    /// <summary>POST /notifications/read-all — tout marquer comme lu.</summary>
     [HttpPost("read-all")]
-    public async Task<IActionResult> MarkAllRead()
-    {
-        var me = User.GetUserId();
-        await _db.Notifications.Where(n => n.UserId == me && !n.IsRead)
-            .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
-        return NoContent();
-    }
+    public Task<IActionResult> MarkAllRead() =>
+        SendNoContent(new MarkAllNotificationsReadCommand(CurrentUserId));
 }

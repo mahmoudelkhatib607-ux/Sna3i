@@ -19,6 +19,9 @@ frontend/dist/
 _backup_*/
 *.zip
 
+# Outils locaux (réglages et copies de travail de l’assistant)
+.claude/
+
 # Divers
 *.log
 .DS_Store

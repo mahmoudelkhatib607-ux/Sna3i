@@ -13,9 +13,11 @@ import { httpRequest } from './http.mjs';
 // Version de référence : publiée dans out\baseline (dossier ignoré par git), ou variable SNA3I_BASELINE_DLL.
 export const DEFAULT_DLL = process.env.SNA3I_BASELINE_DLL
   || resolve(dirname(fileURLToPath(import.meta.url)), "out", "baseline", "Sna3i.Api.dll");
-export const DEFAULT_URL = 'https://localhost:7200';
+// Port et base de test réglables (SNA3I_CONTRACT_PORT, SNA3I_CONTRACT_DB) pour des exécutions en parallèle.
+export const DEFAULT_URL = `https://localhost:${process.env.SNA3I_CONTRACT_PORT || 7200}`;
+const CONTRACT_DB = process.env.SNA3I_CONTRACT_DB || 'Sna3i_Contract';
 export const CONTRACT_CONNECTION =
-  'Server=localhost;Database=Sna3i_Contract;Trusted_Connection=True;TrustServerCertificate=True;';
+  `Server=localhost;Database=${CONTRACT_DB};Trusted_Connection=True;TrustServerCertificate=True;`;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -58,7 +60,7 @@ export async function startApi({ dll = DEFAULT_DLL, url = DEFAULT_URL, logFile, 
     log(`[start-api] API arrêtée (pid ${child.pid}).`);
   }
 
-  log(`[start-api] dotnet ${dll}  (pid ${child.pid}, ${url}, base Sna3i_Contract)`);
+  log(`[start-api] dotnet ${dll}  (pid ${child.pid}, ${url}, base ${CONTRACT_DB})`);
   const t0 = Date.now();
   while (true) {
     if (exited) { await stop(); throw new Error(`L'API s'est arrêtée au démarrage (code ${exited.code}). Voir ${logFile || 'la sortie'}.`); }

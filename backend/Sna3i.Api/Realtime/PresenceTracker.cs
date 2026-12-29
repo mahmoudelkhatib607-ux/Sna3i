@@ -4,7 +4,7 @@ namespace Sna3i.Api.Realtime;
 /// Présence en ligne : un utilisateur est « en ligne » tant qu'il a au moins une
 /// connexion au hub de chat (un onglet ouvert). Singleton thread-safe, en mémoire.
 /// </summary>
-public class PresenceTracker
+public class PresenceTracker : IOnlineUsers
 {
     private readonly object _lock = new();
     private readonly Dictionary<string, Guid> _byConnection = new();

@@ -1,10 +1,14 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Sna3i.Application.Appointments;
+using Sna3i.Application.Appointments.Commands;
 
 namespace Sna3i.Infrastructure.Background;
 
 /// <summary>
-/// Rappels de rendez-vous : toutes les minutes, notifie le client et l'artisan 24 h puis 1 h
-/// avant chaque rendez-vous confirmé (e-mail en plus pour le rappel de la veille).
+/// Rappels de rendez-vous : toutes les minutes, lance le cas d'utilisation <see cref="SendAppointmentRemindersCommand"/>,
+/// qui notifie le client et l'artisan 24 h puis 1 h avant chaque rendez-vous confirmé
+/// (e-mail en plus pour le rappel de la veille).
 /// </summary>
 public class AppointmentReminderService : BackgroundService
 {
@@ -29,53 +33,40 @@ public class AppointmentReminderService : BackgroundService
         } while (await timer.WaitForNextTickAsync(stop));
     }
 
+    /// <summary>Un passage : les rappels dus sont notés, enregistrés, puis envoyés (notifications, e-mails).</summary>
     public async Task RunOnceAsync(CancellationToken ct = default)
     {
         using var scope = _scopes.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var notify = scope.ServiceProvider.GetRequiredService<NotificationService>();
-        var mail = scope.ServiceProvider.GetRequiredService<EmailSender>();
-        var now = DateTime.UtcNow;
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        await dispatcher.Send(new SendAppointmentRemindersCommand(), ct);
+    }
+}
 
-        var due = await db.Appointments
-            .Where(a => a.Status == AppointmentStatus.Confirmed && a.StartAt > now
-                        && ((!a.Reminder24hSent && a.StartAt <= now.AddHours(24)) || (!a.Reminder1hSent && a.StartAt <= now.AddHours(1))))
-            .Include(a => a.Artisan).Include(a => a.Client)
-            .Take(200).ToListAsync(ct);
+/// <summary>Adaptateur du port <see cref="IAppointmentReminderMailer"/> : e-mails en français via <see cref="IEmailSender"/>.</summary>
+internal sealed class AppointmentReminderMailer(AppDbContext db, IEmailSender mail, ILogger<AppointmentReminderMailer> log)
+    : IAppointmentReminderMailer
+{
+    public async Task SendDayBeforeAsync(Guid clientId, Guid artisanId, DateTime startAt, string? address, CancellationToken ct = default)
+    {
+        var people = await db.Users.AsNoTracking()
+            .Where(u => u.Id == clientId || u.Id == artisanId)
+            .Select(u => new { u.Id, u.Email, u.FullName })
+            .ToDictionaryAsync(u => u.Id, ct);
+        if (!people.TryGetValue(clientId, out var client) || !people.TryGetValue(artisanId, out var artisan)) return;
 
-        foreach (var a in due)
+        foreach (var (user, other) in new[] { (client, artisan), (artisan, client) })
         {
-            var soon = a.StartAt <= now.AddHours(1);
-            var when = Loc.RelativeDate(a.StartAt);
-            LocText title = soon ? "Rendez-vous dans moins d'une heure" : "Rappel de rendez-vous";
-            await notify.PushAsync(a.ClientId, NotificationType.Appointment, title,
-                Loc.T("Avec {0}, {1}.", a.Artisan.FullName, when), "/agenda");
-            await notify.PushAsync(a.ArtisanId, NotificationType.Appointment, title,
-                string.IsNullOrWhiteSpace(a.Address)
-                    ? Loc.T("Avec {0}, {1}.", a.Client.FullName, when)
-                    : Loc.T("Avec {0}, {1} — {2}.", a.Client.FullName, when, a.Address), "/agenda");
-
-            if (!soon)
+            if (string.IsNullOrEmpty(user.Email)) continue;
+            var whenFr = TunisTime.Relative(startAt); // e-mails en français
+            try
             {
-                foreach (var (user, other) in new[] { (a.Client, a.Artisan), (a.Artisan, a.Client) })
-                {
-                    if (string.IsNullOrEmpty(user.Email)) continue;
-                    var whenFr = TunisTime.Relative(a.StartAt); // e-mails en français
-                    try
-                    {
-                        await mail.SendAsync(user.Email, "Rappel : rendez-vous " + whenFr,
-                            $"<p>Bonjour {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
-                            $"<p>Rappel : vous avez rendez-vous avec <b>{System.Net.WebUtility.HtmlEncode(other.FullName)}</b> {whenFr}.</p>" +
-                            (string.IsNullOrWhiteSpace(a.Address) ? "" : $"<p>Adresse : {System.Net.WebUtility.HtmlEncode(a.Address)}</p>") +
-                            "<p>— L'équipe Sna3i</p>");
-                    }
-                    catch (Exception ex) { _log.LogWarning(ex, "Rappel e-mail non envoyé."); }
-                }
+                await mail.SendAsync(user.Email, "Rappel : rendez-vous " + whenFr,
+                    $"<p>Bonjour {WebUtility.HtmlEncode(user.FullName)},</p>" +
+                    $"<p>Rappel : vous avez rendez-vous avec <b>{WebUtility.HtmlEncode(other.FullName)}</b> {whenFr}.</p>" +
+                    (string.IsNullOrWhiteSpace(address) ? "" : $"<p>Adresse : {WebUtility.HtmlEncode(address)}</p>") +
+                    "<p>— L'équipe Sna3i</p>");
             }
-
-            a.Reminder24hSent = true;
-            if (soon) a.Reminder1hSent = true;
+            catch (Exception ex) { log.LogWarning(ex, "Rappel e-mail non envoyé."); }
         }
-        if (due.Count > 0) await db.SaveChangesAsync(ct);
     }
 }

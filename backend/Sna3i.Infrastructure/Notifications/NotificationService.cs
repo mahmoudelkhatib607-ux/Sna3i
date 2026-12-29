@@ -44,12 +44,7 @@ public class NotificationService : INotificationService
         var list = ids.Select(id =>
         {
             var lang = langs.GetValueOrDefault(id, Langs.Fr);
-            return new Notification
-            {
-                Id = Guid.NewGuid(), UserId = id, Type = type,
-                Title = title.Render(lang), Body = body?.Render(lang),
-                LinkUrl = linkUrl, IsRead = false, CreatedAt = now
-            };
+            return Notification.Create(id, type, title.Render(lang), body?.Render(lang), linkUrl, now);
         }).ToList();
         _db.Notifications.AddRange(list);
         await _db.SaveChangesAsync();

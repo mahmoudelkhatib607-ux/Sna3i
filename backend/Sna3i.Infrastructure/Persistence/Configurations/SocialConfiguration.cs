@@ -3,6 +3,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Sna3i.Infrastructure.Persistence.Configurations;
 
+/// <summary>
+/// Agrégat Publication : réactions et commentaires exposés en lecture seule (champs privés), photos par la navigation.
+/// Les propriétés à setter privé restent mappées comme avant (même schéma).
+/// </summary>
 internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
 {
     public void Configure(EntityTypeBuilder<Post> b)
@@ -20,6 +24,9 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
         // Partage d'une publication.
         b.HasOne(p => p.SharedPost).WithMany()
             .HasForeignKey(p => p.SharedPostId).OnDelete(DeleteBehavior.NoAction);
+
+        b.Navigation(p => p.Likes).HasField("_likes").UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Navigation(p => p.Comments).HasField("_comments").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

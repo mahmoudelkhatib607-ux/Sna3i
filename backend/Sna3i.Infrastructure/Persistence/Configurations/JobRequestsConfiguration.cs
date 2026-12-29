@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Sna3i.Infrastructure.Persistence.Configurations;
 
+/// <summary>Agrégat Demande de travaux : photos et réponses des artisans accessibles par leurs champs privés.</summary>
 internal sealed class JobRequestConfiguration : IEntityTypeConfiguration<JobRequest>
 {
     public void Configure(EntityTypeBuilder<JobRequest> b)
@@ -17,6 +18,9 @@ internal sealed class JobRequestConfiguration : IEntityTypeConfiguration<JobRequ
             .HasForeignKey(j => j.TradeId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(j => j.City).WithMany()
             .HasForeignKey(j => j.CityId).OnDelete(DeleteBehavior.Restrict);
+
+        b.Navigation(j => j.Photos).HasField("_photos").UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Navigation(j => j.Responses).HasField("_responses").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

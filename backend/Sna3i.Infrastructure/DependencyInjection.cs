@@ -36,15 +36,16 @@ public static class DependencyInjection
 
         services.AddSingleton(config.GetSection("Jwt").Get<JwtOptions>()
                               ?? throw new InvalidOperationException("Section 'Jwt' manquante dans appsettings."));
-        services.AddScoped<JwtTokenService>();
+        services.AddScoped<IAccessTokenIssuer, JwtTokenService>();
 
         // ---------- Notifications, fichiers, e-mail, SMS ----------
         services.AddScoped<NotificationService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddSingleton<FileStorageService>();
         services.AddSingleton(config.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions());
-        services.AddSingleton<EmailSender>();
-        services.AddSingleton<SmsSender>(); // SMS (dev : App_Data/sms)
+        services.AddSingleton<IEmailSender, EmailSender>();
+        services.AddSingleton<ISmsSender, SmsSender>(); // SMS (dev : App_Data/sms)
+        services.AddSingleton<IPhoneCodeThrottle, PhoneCodeThrottle>(); // limites en mémoire (instance unique)
         services.AddHostedService<AppointmentReminderService>(); // rappels de rendez-vous
 
         // ---------- Notifications push (Web Push + VAPID) : messages, appels, notifications appli fermée ----------

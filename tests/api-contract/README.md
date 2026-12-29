@@ -5,7 +5,7 @@ Filet de non-régression pour la refactorisation du backend (DDD / Clean Archite
 restaurée à neuf, et on vérifie que les réponses sont **identiques** (codes HTTP, types de contenu,
 corps JSON ou texte, ordre des listes compris).
 
-Le scénario (`run.mjs`, 379 étapes) appelle les **97 endpoints HTTP** au moins une fois, avec les cas
+Le scénario (`run.mjs`, 415 étapes) appelle les **105 endpoints HTTP** au moins une fois, avec les cas
 nominaux et les erreurs significatives (401, 403, 400 de validation, 404, 409, 429) : inscription,
 conversation, messages, demande de travaux, devis (TVA, acceptation, travaux démarrés/terminés), avis,
 agenda (disponibilités, créneaux, rendez-vous), publications, stories, abonnements, blocages,
@@ -66,7 +66,8 @@ node security.mjs ..\..\backend\YedPro.Api\bin\Debug\net8.0\YedPro.Api.dll   # a
 
 `security.mjs` réutilise la base laissée par `contract.mjs` et vérifie : l'accès d'un compte étranger ou anonyme aux
 conversations, devis, rendez-vous et pièces des autres ; les routes réservées à l'administrateur ; la coupure immédiate
-d'un compte suspendu puis sa réactivation ; les limites de requêtes ; le refus de démarrer hors développement sans vraie
+d'un compte suspendu puis sa réactivation ; une réponse et une modification de devis envoyées au même instant ; les pages
+publiques (texte échappé, pas de coordonnées) ; les limites de requêtes ; le refus de démarrer hors développement sans vraie
 clé ou avec le mot de passe administrateur public. Le scénario du contrat, lui, tourne sans limites de requêtes.
 
 ## Exécutions en parallèle

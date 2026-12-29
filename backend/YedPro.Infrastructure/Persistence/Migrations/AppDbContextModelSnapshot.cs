@@ -809,10 +809,14 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("RespondedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("RevisedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
@@ -830,6 +834,10 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ArtisanId");
@@ -842,7 +850,6 @@ namespace YedPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("YedPro.Domain.Quotes.QuoteLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
@@ -876,6 +883,50 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("QuoteId");
 
                     b.ToTable("QuoteLines");
+                });
+
+            modelBuilder.Entity("YedPro.Domain.Quotes.QuoteRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DepositPercent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("QuoteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ValidUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("VatPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuoteId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("QuoteRevisions");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Reviews.Review", b =>
@@ -1548,6 +1599,55 @@ namespace YedPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Quote");
                 });
 
+            modelBuilder.Entity("YedPro.Domain.Quotes.QuoteRevision", b =>
+                {
+                    b.HasOne("YedPro.Domain.Quotes.Quote", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("YedPro.Domain.Quotes.QuoteRevisionLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("QuoteRevisionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<string>("Label")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<decimal>("Quantity")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("decimal(12,2)");
+
+                            b1.Property<string>("Unit")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<decimal>("UnitPrice")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.HasKey("QuoteRevisionId", "Id");
+
+                            b1.ToTable("QuoteRevisions");
+
+                            b1.ToJson("Lines");
+
+                            b1.WithOwner()
+                                .HasForeignKey("QuoteRevisionId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("YedPro.Domain.Reviews.Review", b =>
                 {
                     b.HasOne("YedPro.Domain.Artisans.ArtisanProfile", "Artisan")
@@ -1777,6 +1877,8 @@ namespace YedPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("YedPro.Domain.Quotes.Quote", b =>
                 {
                     b.Navigation("Lines");
+
+                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("YedPro.Domain.Social.Post", b =>

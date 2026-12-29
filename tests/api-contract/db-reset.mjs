@@ -21,7 +21,7 @@ if (CONTRACT_DB.toLowerCase() === SOURCE_DB.toLowerCase()) throw new Error('La b
 
 /** Exécute une requête T-SQL via sqlcmd (authentification Windows) et renvoie les lignes (séparateur « | »). */
 function sql(query, { db = 'master', timeoutMs = 600_000 } = {}) {
-  const r = spawnSync('sqlcmd', ['-S', SERVER, '-E', '-C', '-I', '-b', '-d', db, '-W', '-h', '-1', '-s', '|',
+  const r = spawnSync('sqlcmd', ['-S', SERVER, '-E', '-C', '-l', '30', '-I', '-b', '-d', db, '-W', '-h', '-1', '-s', '|',
     '-Q', 'SET NOCOUNT ON; ' + query], { encoding: 'utf8', timeout: timeoutMs, windowsHide: true });
   if (r.error) throw r.error;
   if (r.status !== 0) throw new Error(`sqlcmd a échoué (${r.status}) :\n${(r.stdout || '') + (r.stderr || '')}\nRequête : ${query}`);

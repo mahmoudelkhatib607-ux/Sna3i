@@ -62,7 +62,24 @@ public record QuoteDto(
     public DateTime? StartedAt { get; init; }
     public DateTime? CompletedAt { get; init; }
     public Guid? JobRequestId { get; init; }
+    /// <summary>À renvoyer avec la réponse du client.</summary>
+    public int Version { get; init; }
+    /// <summary>Dernière modification par l'artisan (null si jamais modifié).</summary>
+    public DateTime? RevisedAt { get; init; }
 }
+
+/// <summary>Ancienne version d'un devis modifié.</summary>
+public record QuoteRevisionDto(
+    int Version,
+    DateTime IssuedAt,
+    string Title,
+    decimal SubTotal,
+    decimal VatRate,
+    decimal Total,
+    int DepositPercent,
+    DateTime? ValidUntil,
+    string? Notes,
+    IEnumerable<QuoteLineDto> Lines);
 
 /// <summary>Devis complet pour le PDF : parties, coordonnées et lignes.</summary>
 public record QuoteDocumentDto(
@@ -88,7 +105,8 @@ public record CreateQuoteDto
     public Guid? JobRequestId { get; init; }
 }
 
-public record RespondQuoteDto(bool Accept);
+/// <summary>Réponse du client à la version affichée (1 si absente).</summary>
+public record RespondQuoteDto(bool Accept, int Version = 1);
 
 /// <summary>Avancement par l'artisan : 3 = travaux en cours, 4 = terminés.</summary>
 public record QuoteProgressDto(QuoteStatus Status);

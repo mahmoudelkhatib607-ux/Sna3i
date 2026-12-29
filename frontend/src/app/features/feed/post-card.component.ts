@@ -10,7 +10,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { RichTextComponent } from '../../shared/rich-text.component';
 import { REACTIONS, ReactionIconComponent, reactionMeta } from '../../shared/reactions';
-import { DialogService } from '../../shared/dialogs.component';
+import { DialogService, postLink } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, tn } from '../../core/i18n/i18n';
@@ -417,8 +417,9 @@ export class PostCardComponent implements OnDestroy {
   }
 
   share() {
-    if (!this.requireLogin()) return;
     const target = this.post;
+    // Sans compte : pas de fil ni de messages, mais le lien se partage.
+    if (!this.auth.isLoggedIn()) { this.dialogs.shareLink(postLink(target)); return; }
     this.dialogs.openShare({
       post: target,
       onShared: n => {

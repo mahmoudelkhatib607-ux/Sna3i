@@ -91,8 +91,24 @@ et le compte administrateur public ci-dessus n'est pas créé. Réglages, en var
 | `Jwt__Key` | Obligatoire : clé secrète d'au moins 32 caractères, tirée au hasard. |
 | `Admin__Email`, `Admin__Password` | Premier compte administrateur (le mot de passe public `Admin#2026` est refusé). |
 | `ConnectionStrings__Default` | Base SQL Server. |
+| `App__FrontendUrl` | Adresse du site (liens des e-mails, aperçus, plan du site), par exemple `https://yedpro.tn`. |
+| `App__FrontendIndex` | Facultatif : chemin du fichier `index.html` du front, sinon il est lu sur `App__FrontendUrl`. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` derrière un proxy : sinon tous les visiteurs partagent la même adresse, donc les mêmes limites. |
 | `RateLimits__Enabled` | `true` par défaut : limites sur la connexion, l'inscription, les messages, les envois de fichiers et les publications. |
+
+### Aperçu des liens et moteurs de recherche
+
+L'API complète la page du front pour les fiches d'artisans, les publications et les pages « métier + gouvernorat » (titre,
+description, photo, contenu lisible). Le serveur web doit lui envoyer ces adresses, et servir le front pour le reste. Avec nginx :
+
+```nginx
+location ~ ^/(artisans|publications|metiers)/ { proxy_pass https://api.exemple.tn/site$request_uri; }
+location ~ ^/(sitemap\.xml|robots\.txt)$      { proxy_pass https://api.exemple.tn/site$request_uri; }
+location / { try_files $uri /index.html; }
+```
+
+(`proxy_pass` avec une variable demande une directive `resolver`.) Sans ces règles, le site fonctionne, mais tous les liens
+partagés ont le même aperçu. En local, on peut voir ces pages sur https://localhost:7100/site/metiers/plombier/sfax.
 
 ## Problèmes fréquents
 
@@ -114,7 +130,7 @@ backend/
   YedPro.Api/             contrôleurs, hubs SignalR, Program.cs
   tests/YedPro.Domain.Tests/  tests unitaires du domaine
 frontend/                Angular 18 (fr, ar, derja ; PWA)
-tests/api-contract/      test de non-régression du contrat HTTP (379 étapes) et contrôle de sécurité
+tests/api-contract/      test de non-régression du contrat HTTP (415 étapes) et contrôle de sécurité
 start.ps1, start.cmd     démarrage local en une commande
 ```
 

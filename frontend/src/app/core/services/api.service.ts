@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { from, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AdminUser, ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote,
+  AdminUser, ArtisanCard, ArtisanDetail, Contact, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
@@ -105,7 +105,11 @@ export class ApiService {
   createQuote(convId: string, dto: NewQuote) {
     return this.http.post<Quote>(`${this.api}/conversations/${convId}/quotes`, dto);
   }
-  respondQuote(quoteId: string, accept: boolean) { return this.http.put(`${this.api}/quotes/${quoteId}`, { accept }); }
+  /** `version` : celle que le client a lue (409 si l'artisan l'a modifiée entre-temps). */
+  respondQuote(quoteId: string, accept: boolean, version: number) { return this.http.put(`${this.api}/quotes/${quoteId}`, { accept, version }); }
+  reviseQuote(quoteId: string, dto: NewQuote) { return this.http.put<Quote>(`${this.api}/quotes/${quoteId}/content`, dto); }
+  cancelQuote(quoteId: string) { return this.http.post(`${this.api}/quotes/${quoteId}/cancel`, {}); }
+  quoteRevisions(quoteId: string) { return this.http.get<QuoteRevision[]>(`${this.api}/quotes/${quoteId}/revisions`); }
   quoteProgress(quoteId: string, status: QuoteStatus) { return this.http.put(`${this.api}/quotes/${quoteId}/progress`, { status }); }
   quoteDocument(quoteId: string) { return this.http.get<QuoteDocument>(`${this.api}/quotes/${quoteId}`); }
 

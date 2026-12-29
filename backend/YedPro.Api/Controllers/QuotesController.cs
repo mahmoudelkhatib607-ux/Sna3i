@@ -32,10 +32,35 @@ public class QuotesController : ApiControllerBase
     public Task<ActionResult<QuoteDocumentDto>> Document(Guid quoteId) =>
         Send(new GetQuoteDocumentQuery(CurrentUserId, quoteId));
 
-    /// <summary>PUT /quotes/{quoteId} — le client accepte ou refuse (impossible d'accepter un devis expiré).</summary>
+    /// <summary>
+    /// PUT /quotes/{quoteId}/content — l'artisan modifie un devis sans réponse. L'ancienne version est gardée ;
+    /// la demande de travaux liée ne change pas.
+    /// </summary>
+    [Authorize(Roles = Roles.Artisan)]
+    [HttpPut("quotes/{quoteId:guid}/content")]
+    [EnableRateLimiting(RateLimits.Content)]
+    public Task<ActionResult<QuoteDto>> Revise(Guid quoteId, CreateQuoteDto dto) =>
+        Send(new ReviseQuoteCommand(CurrentUserId, quoteId, dto.Title, dto.Lines, dto.VatRate,
+            dto.ValidDays, dto.DepositPercent, dto.Notes));
+
+    /// <summary>POST /quotes/{quoteId}/cancel — l'artisan annule un devis sans réponse.</summary>
+    [Authorize(Roles = Roles.Artisan)]
+    [HttpPost("quotes/{quoteId:guid}/cancel")]
+    public Task<IActionResult> Cancel(Guid quoteId) =>
+        SendNoContent(new CancelQuoteCommand(CurrentUserId, quoteId));
+
+    /// <summary>GET /quotes/{quoteId}/revisions — versions précédentes du devis.</summary>
+    [HttpGet("quotes/{quoteId:guid}/revisions")]
+    public Task<ActionResult<IReadOnlyList<QuoteRevisionDto>>> Revisions(Guid quoteId) =>
+        Send(new GetQuoteRevisionsQuery(CurrentUserId, quoteId));
+
+    /// <summary>
+    /// PUT /quotes/{quoteId} — le client accepte ou refuse la version qu'il a lue (409 si l'artisan l'a modifiée
+    /// entre-temps ; impossible d'accepter un devis expiré).
+    /// </summary>
     [HttpPut("quotes/{quoteId:guid}")]
     public Task<IActionResult> Respond(Guid quoteId, RespondQuoteDto dto) =>
-        SendNoContent(new RespondToQuoteCommand(CurrentUserId, quoteId, dto.Accept));
+        SendNoContent(new RespondToQuoteCommand(CurrentUserId, quoteId, dto.Accept, dto.Version));
 
     /// <summary>
     /// PUT /quotes/{quoteId}/progress — l'artisan fait avancer un devis accepté :

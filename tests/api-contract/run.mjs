@@ -1,4 +1,4 @@
-// Scénario déterministe du test de contrat : appelle les 95 endpoints HTTP de l'API YedPro
+// Scénario déterministe du test de contrat : appelle les 105 endpoints HTTP de l'API YedPro
 // (cas nominaux et cas d'erreur) et enregistre chaque réponse normalisée.
 //
 //   node run.mjs <apiUrl> <fichier de sortie> [dossier de la DLL lancée]
@@ -14,7 +14,7 @@ import { httpRequest, multipart } from './http.mjs';
 import { createNormalizer } from './normalize.mjs';
 
 // ---------------------------------------------------------------------------------------------
-// Les 95 endpoints du contrat (méthode + route) : la couverture est vérifiée en fin d'exécution.
+// Les 105 endpoints du contrat (méthode + route) : la couverture est vérifiée en fin d'exécution.
 // ---------------------------------------------------------------------------------------------
 export const ENDPOINTS = `
 GET /appointments
@@ -82,6 +82,14 @@ POST /auth/reset-password
 POST /conversations
 PUT /quotes/{quoteId}
 PUT /quotes/{quoteId}/progress
+PUT /quotes/{quoteId}/content
+POST /quotes/{quoteId}/cancel
+GET /quotes/{quoteId}/revisions
+GET /site/artisans/{id}
+GET /site/publications/{id}
+GET /site/metiers/plombier
+GET /site/metiers/plombier/tunis
+GET /site/robots.txt
 POST /conversations/{id}/messages
 POST /conversations/{id}/quotes
 POST /job-requests
@@ -427,6 +435,33 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Document du devis (client)', 'GET', `/quotes/${Q1}`, { as: tok.C, expect: 200 });
   await call('Document du devis (tiers)', 'GET', `/quotes/${Q1}`, { as: tok.H, expect: 403 });
   await call('Document : devis inexistant', 'GET', `/quotes/${ABSENT}`, { as: tok.C, expect: 404 });
+  // Modification, versions et annulation (devis à part : les suivants gardent leur version 1).
+  const Q3 = idOf(await call('Devis à modifier', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { ...quote, title: 'Robinetterie' }, expect: 200 }));
+  const changed = { title: 'Robinetterie de la cuisine', vatRate: 7, validDays: 15, depositPercent: 20, notes: 'Prix revu', lines: [{ label: 'Mitigeur', quantity: 2, unit: 'u', unitPrice: 95.5 }, { label: 'Pose', quantity: 1, unitPrice: 60 }] };
+  await call('Devis modifié par le client', 'PUT', `/quotes/${Q3}/content`, { as: tok.C, json: changed, expect: 403 });
+  await call('Devis modifié par un autre artisan', 'PUT', `/quotes/${Q3}/content`, { as: tok.H, json: changed, expect: 403 });
+  await call('Modification : devis inexistant', 'PUT', `/quotes/${ABSENT}/content`, { as: tok.A, json: changed, expect: 404 });
+  await call('Modification : TVA invalide', 'PUT', `/quotes/${Q3}/content`, { as: tok.A, json: { ...changed, vatRate: 10 }, expect: 400 });
+  await call('Modification : ligne sans libellé', 'PUT', `/quotes/${Q3}/content`, { as: tok.A, json: { ...changed, lines: [{ label: ' ', amount: 10 }] }, expect: 400 });
+  await call('Versions avant modification', 'GET', `/quotes/${Q3}/revisions`, { as: tok.C, expect: 200 });
+  await call('Devis modifié', 'PUT', `/quotes/${Q3}/content`, { as: tok.A, json: changed, expect: 200 });
+  await call('Versions précédentes (client)', 'GET', `/quotes/${Q3}/revisions`, { as: tok.C, expect: 200 });
+  await call('Versions précédentes (tiers)', 'GET', `/quotes/${Q3}/revisions`, { as: tok.H, expect: 403 });
+  await call('Versions : devis inexistant', 'GET', `/quotes/${ABSENT}/revisions`, { as: tok.C, expect: 404 });
+  await call('Acceptation de l’ancienne version', 'PUT', `/quotes/${Q3}`, { as: tok.C, json: { accept: true, version: 1 }, expect: 409 });
+  await call('Refus sans indiquer la version', 'PUT', `/quotes/${Q3}`, { as: tok.C, json: { accept: false }, expect: 409 });
+  await call('Document du devis modifié', 'GET', `/quotes/${Q3}`, { as: tok.C, expect: 200 });
+  await call('Annulation par le client', 'POST', `/quotes/${Q3}/cancel`, { as: tok.C, expect: 403 });
+  await call('Annulation par un autre artisan', 'POST', `/quotes/${Q3}/cancel`, { as: tok.H, expect: 403 });
+  await call('Annulation : devis inexistant', 'POST', `/quotes/${ABSENT}/cancel`, { as: tok.A, expect: 404 });
+  await call('Devis annulé', 'POST', `/quotes/${Q3}/cancel`, { as: tok.A, expect: 204 });
+  await call('Devis annulé (déjà)', 'POST', `/quotes/${Q3}/cancel`, { as: tok.A, expect: 400 });
+  await call('Acceptation d’un devis annulé', 'PUT', `/quotes/${Q3}`, { as: tok.C, json: { accept: true, version: 2 }, expect: 400 });
+  await call('Modification d’un devis annulé', 'PUT', `/quotes/${Q3}/content`, { as: tok.A, json: changed, expect: 400 });
+  await call('Devis de la conversation après annulation', 'GET', `/conversations/${CV}/quotes`, { as: tok.A, expect: 200 });
+  const Q4 = idOf(await call('Autre devis à modifier', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: { ...quote, title: 'Chauffe-bain' }, expect: 200 }));
+  await call('Autre devis modifié', 'PUT', `/quotes/${Q4}/content`, { as: tok.A, json: { ...changed, title: 'Chauffe-bain' }, expect: 200 });
+  await call('Refus de la nouvelle version', 'PUT', `/quotes/${Q4}`, { as: tok.C, json: { accept: false, version: 2 }, expect: 204 });
   await call('Avis avant devis accepté', 'POST', `/artisans/${id.A}/reviews`, { as: tok.C, json: { rating: 5, comment: 'Trop tôt' }, expect: 403 });
   await call('Réponse au devis par l’artisan (interdit)', 'PUT', `/quotes/${Q1}`, { as: tok.A, json: { accept: true }, expect: 403 });
   await call('Réponse : devis inexistant', 'PUT', `/quotes/${ABSENT}`, { as: tok.C, json: { accept: true }, expect: 404 });
@@ -526,6 +561,18 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Stories (anonyme)', 'GET', '/stories', { expect: 200 });
   await call('Stories (client)', 'GET', '/stories', { as: tok.C, expect: 200 });
 
+  // ===== 14 bis. Pages publiques (aperçu des liens, moteurs de recherche) =====
+  await call('Page publique d’un artisan', 'GET', `/site/artisans/${id.A}`, { expect: 200 });
+  await call('Page publique : client, pas artisan', 'GET', `/site/artisans/${id.S1}`, { expect: 404 });
+  await call('Page publique : adresse invalide', 'GET', '/site/artisans/pas-un-id', { expect: 404 });
+  await call('Page publique d’une publication', 'GET', `/site/publications/${P1}`, { expect: 200 });
+  await call('Page publique : publication absente', 'GET', `/site/publications/${ABSENT}`, { expect: 404 });
+  await call('Page d’un métier', 'GET', '/site/metiers/plombier', { expect: 200 });
+  await call('Page d’un métier dans un gouvernorat', 'GET', '/site/metiers/plombier/tunis', { expect: 200 });
+  await call('Page d’un métier inconnu', 'GET', '/site/metiers/astronaute', { expect: 404 });
+  await call('Page d’un gouvernorat inconnu', 'GET', '/site/metiers/plombier/paris', { expect: 404 });
+  await call('Fichier robots.txt', 'GET', '/site/robots.txt', { expect: 200 });
+
   // ===== 15. Abonnements =====
   await call('S’abonner à soi-même', 'POST', `/artisans/${id.A}/follow`, { as: tok.A, expect: 400 });
   await call('S’abonner à un non-artisan', 'POST', `/artisans/${id.S1}/follow`, { as: tok.C, expect: 404 });
@@ -554,6 +601,7 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Conversation avec un artisan bloqué', 'POST', '/conversations', { as: tok.C, json: { artisanId: id.A }, expect: 403 });
   await call('Message vers un client qui m’a bloqué', 'POST', `/conversations/${CV}/messages`, { as: tok.A, json: { body: 'Bonjour ?' }, expect: 403 });
   await call('Devis vers un client qui m’a bloqué', 'POST', `/conversations/${CV}/quotes`, { as: tok.A, json: quote, expect: 403 });
+  await call('Devis modifié vers un client qui m’a bloqué', 'PUT', `/quotes/${Q3}/content`, { as: tok.A, json: changed, expect: 403 });
   await call('Rendez-vous avec un artisan bloqué', 'POST', '/appointments', { as: tok.C, json: { artisanId: id.A, startAt: D4 }, expect: 403 });
   await call('Conversations avec blocage', 'GET', '/conversations', { as: tok.C, expect: 200 });
   await call('Présence d’une personne bloquée', 'GET', `/users/presence?ids=${id.A}`, { as: tok.C, expect: 200 });

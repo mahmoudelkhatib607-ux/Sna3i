@@ -49,7 +49,8 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res.ok) (await caches.open(SHELL)).put('/', res.clone());
+        // Page complétée par le serveur (fiche d'un artisan…) : son contenu n'a pas sa place au démarrage hors connexion.
+        if (res.ok && !res.headers.has('X-YedPro-Page')) (await caches.open(SHELL)).put('/', res.clone());
         return res;
       } catch {
         return (await caches.match('/')) || Response.error();

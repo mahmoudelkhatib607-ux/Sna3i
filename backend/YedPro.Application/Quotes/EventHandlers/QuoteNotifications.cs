@@ -2,20 +2,36 @@ using System.Globalization;
 
 namespace YedPro.Application.Quotes.EventHandlers;
 
-/// <summary>Nouveau devis : affiché en direct dans la conversation et notifié au client.</summary>
-internal sealed class NotifyQuoteCreated(IQuoteRepository quotes, IRealtimeNotifier realtime,
-    INotificationService notifications, TimeProvider clock) : IPostCommitHandler<QuoteCreated>
+/// <summary>Devis nouveau ou modifié : affiché en direct dans la conversation et notifié au client.</summary>
+internal sealed class NotifyQuoteSent(IQuoteRepository quotes, IRealtimeNotifier realtime,
+    INotificationService notifications, TimeProvider clock) : IPostCommitHandler<QuoteCreated>, IPostCommitHandler<QuoteRevised>
 {
-    public async Task Handle(QuoteCreated e, CancellationToken ct)
+    public Task Handle(QuoteCreated e, CancellationToken ct) => Notify(e.QuoteId, e.ClientId, "Nouveau devis", ct);
+    public Task Handle(QuoteRevised e, CancellationToken ct) => Notify(e.QuoteId, e.ClientId, "Devis modifié", ct);
+
+    private async Task Notify(Guid quoteId, Guid clientId, string heading, CancellationToken ct)
     {
-        var quote = await quotes.GetAsync(e.QuoteId, ct);
+        var quote = await quotes.GetAsync(quoteId, ct);
         if (quote is null) return;
 
-        await realtime.SendToConversationAsync(e.ConversationId, "ReceiveQuote",
+        await realtime.SendToConversationAsync(quote.ConversationId, "ReceiveQuote",
             [QuoteMapper.ToDto(quote, clock.GetUtcNow().UtcDateTime)], ct);
-        await notifications.PushAsync(e.ClientId, NotificationType.Quote, "Nouveau devis",
+        await notifications.PushAsync(clientId, NotificationType.Quote, heading,
             Loc.T("{0} — {1} DT", quote.Title, quote.Total.ToString("0.##", CultureInfo.InvariantCulture)),
-            QuoteLinks.Conversation(e.ConversationId));
+            QuoteLinks.Conversation(quote.ConversationId));
+    }
+}
+
+/// <summary>Devis annulé par l'artisan : statut mis à jour en direct, client notifié.</summary>
+internal sealed class NotifyQuoteCancelled(IRealtimeNotifier realtime, INotificationService notifications, IUserDirectory users)
+    : IPostCommitHandler<QuoteCancelled>
+{
+    public async Task Handle(QuoteCancelled e, CancellationToken ct)
+    {
+        await realtime.SendToConversationAsync(e.ConversationId, "QuoteUpdated", [e.QuoteId, QuoteStatus.Cancelled], ct);
+        var artisanName = await users.GetFullNameAsync(e.ArtisanId, ct);
+        await notifications.PushAsync(e.ClientId, NotificationType.Quote, "Devis annulé",
+            Loc.T("{0} — {1}", artisanName, e.Title), QuoteLinks.Conversation(e.ConversationId));
     }
 }
 

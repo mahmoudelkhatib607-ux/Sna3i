@@ -11,7 +11,7 @@ import { startApi, DEFAULT_URL, DEFAULT_DLL, CONTRACT_CONNECTION } from './start
 
 const dll = resolve(process.argv[2] || DEFAULT_DLL);
 const db = /Database=([^;]+)/.exec(CONTRACT_CONNECTION)[1];
-const sql = q => execFileSync('sqlcmd', ['-S', 'localhost', '-d', db, '-E', '-C', '-W', '-h', '-1', '-Q', 'set nocount on; ' + q], { encoding: 'utf8' })
+const sql = q => execFileSync('sqlcmd', ['-S', 'localhost', '-d', db, '-E', '-C', '-l', '30', '-W', '-h', '-1', '-Q', 'set nocount on; ' + q], { encoding: 'utf8' })
   .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 let ok = 0; const problems = [];
 const check = (label, good, detail = '') => { if (good) ok++; else problems.push(`${label} ${detail}`); };
@@ -30,9 +30,11 @@ try {
   const client = await login('client9990@demo.yedpro.tn'), artisan = await login('artisan5990@demo.yedpro.tn');
   const admin = await login('admin@yedpro.tn', 'Admin#2026');
   const one = q => sql(q)[0];
+  // Conversations d'autres personnes (celles que ce contrôle crée plus bas ne comptent pas, s'il est relancé).
+  const others = `ClientId<>'${client.userId}' and ArtisanId<>'${artisan.userId}'`;
   const target = {
-    conv: one("select top 1 Id from Conversations where Id in (select ConversationId from Quotes)"),
-    quote: one("select top 1 Id from Quotes"),
+    conv: one(`select top 1 Id from Conversations where Id in (select ConversationId from Quotes) and ${others}`),
+    quote: one(`select top 1 Id from Quotes where ConversationId in (select Id from Conversations where ${others})`),
     appt: one("select top 1 Id from Appointments where Status in (0,1)") ?? one('select top 1 Id from Appointments'),
     job: one("select top 1 Id from JobRequests order by CreatedAt desc"),
     post: one("select top 1 Id from Posts"), doc: one("select top 1 Id from VerificationDocuments"),
@@ -47,6 +49,8 @@ try {
     ['GET', `/conversations/${target.conv}/messages`], ['POST', `/conversations/${target.conv}/messages`, { body: 'intrus' }],
     ['GET', `/conversations/${target.conv}/quotes`], ['POST', `/conversations/${target.conv}/quotes`, { title: 'Intrus', lines: [line], vatRate: 19, validDays: 15, depositPercent: 0 }],
     ['GET', `/quotes/${target.quote}`], ['PUT', `/quotes/${target.quote}`, { accept: true }], ['PUT', `/quotes/${target.quote}/progress`, { status: 3 }],
+    ['PUT', `/quotes/${target.quote}/content`, { title: 'Intrus', lines: [line], vatRate: 19, validDays: 15, depositPercent: 0 }],
+    ['POST', `/quotes/${target.quote}/cancel`], ['GET', `/quotes/${target.quote}/revisions`],
     ...['confirm', 'decline', 'cancel'].map(a => ['POST', `/appointments/${target.appt}/${a}`]),
     ['POST', `/job-requests/${target.job}/close`], ['POST', `/job-requests/${target.job}/reopen`],
     ['DELETE', `/posts/${target.post}`], ['GET', `/verification/documents/${target.doc}/file`], ['DELETE', `/verification/documents/${target.doc}`],
@@ -65,6 +69,36 @@ try {
     }
   const reg = await call('POST', '/auth/register', null, { email: `pirate${Date.now()}@contrat.yedpro.test`, password: 'Pirate#2026', fullName: 'Pirate', roles: ['Admin', 'Client'] });
   check('inscription comme admin ignorée', reg.status === 200 && !JSON.parse(reg.body.toString()).roles.includes('Admin'), reg.status);
+
+  // Client et artisan au même instant : jamais un devis accepté dont le contenu a changé après coup.
+  const conv = JSON.parse((await call('POST', '/conversations', client.token, { artisanId: artisan.userId })).body.toString());
+  const draft = { title: 'Course', lines: [{ label: 'Pose', quantity: 1, unitPrice: 100 }], vatRate: 0, validDays: 15, depositPercent: 0 };
+  let accepted = 0, revised = 0;
+  for (let i = 0; i < 10; i++) {
+    const q = JSON.parse((await call('POST', `/conversations/${conv.id}/quotes`, artisan.token, draft)).body.toString());
+    const [yes, change] = await Promise.all([
+      new Promise(r => setTimeout(r, i * 3)).then(() => call('PUT', `/quotes/${q.id}`, client.token, { accept: true, version: 1 })), // de plus en plus tard : chacun gagne parfois
+      call('PUT', `/quotes/${q.id}/content`, artisan.token, { ...draft, lines: [{ label: 'Pose', quantity: 1, unitPrice: 999 }] })
+    ]);
+    const now = JSON.parse((await call('GET', `/quotes/${q.id}`, client.token)).body.toString()).quote;
+    const okYes = yes.status === 204 && [400, 409].includes(change.status) && now.status === 1 && now.total === 100 && now.version === 1;
+    const okChange = change.status === 200 && yes.status === 409 && now.status === 0 && now.total === 999 && now.version === 2;
+    if (okYes) accepted++; if (okChange) revised++;
+    check(`réponse et modification simultanées n° ${i + 1}`, okYes || okChange, `→ ${yes.status}/${change.status} ${JSON.stringify([now.status, now.total, now.version])}`);
+  }
+  console.log(`[security] simultanés : ${accepted} acceptations, ${revised} modifications l'ont emporté`);
+
+  // Pages publiques : pas de coordonnées, texte des utilisateurs inoffensif, compte suspendu invisible.
+  const page = async id => { const r = await call('GET', `/site/artisans/${id}`); return { status: r.status, html: r.body.toString() }; };
+  const nasty = '</script><script>alert(1)</script>"><img src=x onerror=alert(2)>';
+  sql(`update ArtisanProfiles set Bio=N'${nasty.replaceAll('"', "'+char(34)+'")}' where UserId='${artisan.userId}'`);
+  const pub = await page(artisan.userId);
+  check('page publique', pub.status === 200 && pub.html.includes('og:title') && pub.html.includes('application/ld+json'), pub.status);
+  check('texte échappé', !pub.html.includes('<script>alert') && !pub.html.includes('<img src=x'), pub.html.slice(0, 200));
+  check('sans coordonnées', !/@demo\.yedpro\.tn|\+216/.test(pub.html));
+  await call('POST', `/admin/users/${artisan.userId}/suspend`, admin.token, { reason: 'Contrôle' });
+  check('artisan suspendu : page introuvable', (await page(artisan.userId)).status === 404);
+  await call('POST', `/admin/users/${artisan.userId}/reactivate`, admin.token);
 
   // 2. Suspension : effet immédiat sur une session ouverte, puis réactivation.
   check('session avant suspension', (await call('GET', '/notifications', client.token)).status === 200);
@@ -90,7 +124,7 @@ try {
   const started = await call('POST', '/conversations', client.token, { artisanId: target.user });
   check('conversation ouverte', started.status === 200, `→ ${started.status}`);
   const mine = started.status === 200 ? JSON.parse(started.body.toString()) : { id: target.conv };
-  await burst('messages', 65, 58, () => call('POST', `/conversations/${mine.id}/messages`, client.token, { body: 'test' }));
+  await burst('messages', 65, 57, () => call('POST', `/conversations/${mine.id}/messages`, client.token, { body: 'test' }));
   await burst('connexions', 40, 27, () => call('POST', '/auth/login', null, { email: 'inconnu@contrat.yedpro.test', password: 'x' }));
 } finally { await api.stop(); }
 

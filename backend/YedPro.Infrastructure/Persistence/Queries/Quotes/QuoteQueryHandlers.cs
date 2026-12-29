@@ -25,6 +25,22 @@ internal sealed class GetConversationQuotesHandler(AppDbContext db, TimeProvider
     }
 }
 
+internal sealed class GetQuoteRevisionsHandler(AppDbContext db)
+    : IQueryHandler<GetQuoteRevisionsQuery, IReadOnlyList<QuoteRevisionDto>>
+{
+    public async Task<Result<IReadOnlyList<QuoteRevisionDto>>> Handle(GetQuoteRevisionsQuery query, CancellationToken ct)
+    {
+        var parties = await db.Quotes.Where(q => q.Id == query.QuoteId)
+            .Select(q => new { q.ArtisanId, q.Conversation.ClientId }).FirstOrDefaultAsync(ct);
+        if (parties is null) return Error.NotFound();
+        if (parties.ClientId != query.UserId && parties.ArtisanId != query.UserId) return Error.Forbidden();
+
+        var revisions = await db.QuoteRevisions.AsNoTracking()
+            .Where(r => r.QuoteId == query.QuoteId).OrderByDescending(r => r.Version).ToListAsync(ct);
+        return Result.Success<IReadOnlyList<QuoteRevisionDto>>(revisions.Select(QuoteMapper.ToDto).ToList());
+    }
+}
+
 internal sealed class GetQuoteDocumentHandler(AppDbContext db, TimeProvider clock)
     : IQueryHandler<GetQuoteDocumentQuery, QuoteDocumentDto>
 {

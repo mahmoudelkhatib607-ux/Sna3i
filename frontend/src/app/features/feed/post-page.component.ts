@@ -5,6 +5,10 @@ import { Post } from '../../core/models/models';
 import { PostCardComponent } from './post-card.component';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
+import { t } from '../../core/i18n/i18n';
+import { tradeAt } from '../../core/i18n/trade-place';
+import { PageMeta } from '../../core/services/page-meta.service';
+import { plainMentions } from '../../shared/rich-text.component';
 
 /** Lien permanent d'une publication : /publications/:id (commentaires affichés dessous). */
 @Component({
@@ -36,6 +40,7 @@ export class PostPageComponent implements OnInit {
   private api = inject(ApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private meta = inject(PageMeta);
   post: Post | null = null;
   loading = true;
 
@@ -45,7 +50,14 @@ export class PostPageComponent implements OnInit {
       this.loading = true;
       this.post = null;
       this.api.getPost(id).subscribe({
-        next: post => { this.post = post; this.loading = false; },
+        next: post => {
+          this.post = post;
+          this.loading = false;
+          this.meta.set({
+            title: `${post.authorName} – ${tradeAt(t(post.trade), post.city)}`,
+            description: plainMentions(post.description), image: post.photos.find(u => !/\.(mp4|webm|mov|ogg|m4v)(\?|$)/i.test(u))
+          });
+        },
         error: () => { this.loading = false; }
       });
     });

@@ -9,7 +9,8 @@ import api from './api';
 import places from './places';
 import auth from './auth';
 import errors from './errors';
+import publicPages from './public';
 
 /** Dictionnaire complet (chargé à la demande quand cette langue est choisie). */
-const dict: Dict = { ...places, ...api, ...auth, ...errors, ...feed, ...messages, ...search, ...pro, ...shell, ...common };
+const dict: Dict = { ...places, ...api, ...auth, ...errors, ...publicPages, ...feed, ...messages, ...search, ...pro, ...shell, ...common };
 export default dict;

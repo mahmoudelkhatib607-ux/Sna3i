@@ -1,6 +1,6 @@
 export type Availability = 0 | 1;
-/** 0 en attente · 1 accepté · 2 refusé · 3 travaux en cours · 4 terminé */
-export type QuoteStatus = 0 | 1 | 2 | 3 | 4;
+/** 0 en attente · 1 accepté · 2 refusé · 3 travaux en cours · 4 terminé · 5 annulé par l'artisan */
+export type QuoteStatus = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 message · 1 devis · 2 avis · 3 abonné · 4 vérification · 5 mention · 6 demande de travaux · 7 rendez-vous · 8 réaction/commentaire/partage */
 export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 /** 0 J'aime · 1 J'adore · 2 Bravo · 3 Haha · 4 Wouah · 5 Triste */
@@ -164,6 +164,14 @@ export interface Quote {
   notes?: string | null;
   respondedAt?: string | null; startedAt?: string | null; completedAt?: string | null;
   jobRequestId?: string | null;
+  /** 1, puis +1 à chaque modification par l'artisan ; renvoyée avec la réponse du client. */
+  version: number;
+  revisedAt?: string | null;
+}
+/** Ancienne version d'un devis modifié. */
+export interface QuoteRevision {
+  version: number; issuedAt: string; title: string; subTotal: number; vatRate: number; total: number;
+  depositPercent: number; validUntil?: string | null; notes?: string | null; lines: QuoteLine[];
 }
 export interface QuoteDocument {
   quote: Quote;

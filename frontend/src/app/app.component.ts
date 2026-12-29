@@ -255,7 +255,8 @@ type Menu = 'apps' | 'notif' | 'account' | null;
   }
   <main [class.with-chrome]="chrome()"><router-outlet /></main>
   @if (chrome()) { <app-chat-dock /> }
-  @if (auth.isLoggedIn()) { <app-call-overlay /> <app-dialogs /> }
+  @if (auth.isLoggedIn()) { <app-call-overlay /> }
+  <app-dialogs />
   @if (chrome() && auth.isLoggedIn()) {
     @if (push.shouldPrompt) {
       <div class="push-banner" role="dialog" [attr.aria-label]="'Notifications' | t">

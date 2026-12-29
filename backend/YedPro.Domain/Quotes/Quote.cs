@@ -2,13 +2,15 @@ namespace YedPro.Domain.Quotes;
 
 /// <summary>
 /// Devis créé par l'artisan dans une conversation (CDC §4.7) : racine de l'agrégat (ses lignes en font partie).
-/// Cycle : en attente → accepté / refusé → travaux en cours → terminés.
+/// Cycle : en attente → accepté / refusé / annulé → travaux en cours → terminés.
+/// Tant que le client n'a pas répondu, l'artisan peut le modifier : chaque modification crée une nouvelle version.
 /// Montants en dinars : <see cref="Total"/> est le total TTC (= HT si TVA à 0 %).
 /// Toute modification passe par les méthodes métier, qui vérifient les règles et publient un événement.
 /// </summary>
 public sealed class Quote : AggregateRoot<Guid>
 {
     private readonly List<QuoteLine> _lines = new();
+    private readonly List<QuoteRevision> _revisions = new();
 
     private Quote() { } // EF Core
 
@@ -28,7 +30,12 @@ public sealed class Quote : AggregateRoot<Guid>
     public int DepositPercent { get; private set; }                   // acompte demandé à l'acceptation
     public string? Notes { get; private set; }                        // conditions, délais, garantie…
 
+    /// <summary>1 à l'envoi, puis +1 à chaque modification : le client répond à une version précise.</summary>
+    public int Version { get; private set; } = 1;
+
     public DateTime CreatedAt { get; private set; }
+    /// <summary>Dernière modification par l'artisan (null si jamais modifié).</summary>
+    public DateTime? RevisedAt { get; private set; }
     public DateTime? RespondedAt { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
@@ -37,6 +44,10 @@ public sealed class Quote : AggregateRoot<Guid>
     public Guid? JobRequestId { get; private set; }
 
     public IReadOnlyCollection<QuoteLine> Lines => _lines.AsReadOnly();
+    /// <summary>Versions précédentes (chargées seulement pour les consulter).</summary>
+    public IReadOnlyCollection<QuoteRevision> Revisions => _revisions.AsReadOnly();
+    /// <summary>Envoi de la version actuelle au client.</summary>
+    public DateTime IssuedAt => RevisedAt ?? CreatedAt;
 
     /// <summary>Total HT (somme des lignes).</summary>
     public decimal SubTotal => _lines.Sum(l => l.Amount);
@@ -65,35 +76,56 @@ public sealed class Quote : AggregateRoot<Guid>
             Conversation = conversation,
             ArtisanId = artisanId,
             Reference = reference.Value,
-            Title = title.Trim(),
-            VatRate = vatRate,
-            ValidUntil = validDays > 0 ? nowUtc.Date.AddDays(validDays + 1).AddSeconds(-1) : null,
-            DepositPercent = depositPercent,
-            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
             JobRequestId = jobRequestId,
             CreatedAt = nowUtc
         };
-
-        for (var i = 0; i < lines.Count; i++)
-        {
-            var line = QuoteLine.Create(lines[i], i);
-            if (line.IsFailure) return line.Error;
-            quote._lines.Add(line.Value);
-        }
-
-        var subTotal = quote.SubTotal;
-        if (subTotal <= 0) return QuoteErrors.TotalMustBePositive;
-        quote.Total = subTotal + vatRate.AmountOn(subTotal);
+        var written = quote.Write(title, lines, vatRate, validDays, depositPercent, notes, nowUtc);
+        if (written.IsFailure) return written.Error;
 
         quote.Raise(new QuoteCreated(quote.Id, conversation.Id, artisanId, conversation.ClientId, nowUtc));
         return quote;
     }
 
-    /// <summary>Le client accepte : le devis doit être en attente et encore valide.</summary>
-    public Result Accept(Guid clientId, DateTime nowUtc)
+    /// <summary>
+    /// L'artisan modifie un devis sans réponse (même expiré : la validité repart d'aujourd'hui).
+    /// L'ancienne version est gardée ; le numéro du devis et la demande de travaux ne changent pas.
+    /// </summary>
+    public Result Revise(Guid artisanId, string title, IReadOnlyList<QuoteLineDraft> lines, VatRate vatRate,
+        int validDays, int depositPercent, string? notes, DateTime nowUtc)
     {
-        if (ClientId != clientId) return QuoteErrors.NotAllowed;
-        if (Status != QuoteStatus.Pending) return QuoteErrors.AlreadyAnswered;
+        if (ArtisanId != artisanId) return QuoteErrors.NotAllowed;
+        if (Status != QuoteStatus.Pending) return QuoteErrors.NoLongerEditable;
+
+        var previous = QuoteRevision.Of(this);
+        var written = Write(title, lines, vatRate, validDays, depositPercent, notes, nowUtc);
+        if (written.IsFailure) return written;
+
+        _revisions.Add(previous);
+        Version++;
+        RevisedAt = nowUtc;
+        Raise(new QuoteRevised(Id, ConversationId, ArtisanId, ClientId, nowUtc));
+        return Result.Success();
+    }
+
+    /// <summary>L'artisan retire un devis sans réponse : le client ne peut plus l'accepter.</summary>
+    public Result Cancel(Guid artisanId, DateTime nowUtc)
+    {
+        if (ArtisanId != artisanId) return QuoteErrors.NotAllowed;
+        if (Status != QuoteStatus.Pending) return QuoteErrors.NoLongerEditable;
+
+        Status = QuoteStatus.Cancelled;
+        Raise(new QuoteCancelled(Id, ConversationId, ArtisanId, ClientId, Title, nowUtc));
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Le client accepte : le devis doit être en attente et encore valide, et <paramref name="seenVersion"/>
+    /// (la version qu'il a sous les yeux) doit être l'actuelle.
+    /// </summary>
+    public Result Accept(Guid clientId, DateTime nowUtc, int seenVersion = 1)
+    {
+        var answerable = CheckAnswer(clientId, seenVersion);
+        if (answerable.IsFailure) return answerable;
         if (IsExpired(nowUtc)) return QuoteErrors.Expired;
 
         Status = QuoteStatus.Accepted;
@@ -103,10 +135,10 @@ public sealed class Quote : AggregateRoot<Guid>
     }
 
     /// <summary>Le client refuse (possible même après expiration).</summary>
-    public Result Reject(Guid clientId, DateTime nowUtc)
+    public Result Reject(Guid clientId, DateTime nowUtc, int seenVersion = 1)
     {
-        if (ClientId != clientId) return QuoteErrors.NotAllowed;
-        if (Status != QuoteStatus.Pending) return QuoteErrors.AlreadyAnswered;
+        var answerable = CheckAnswer(clientId, seenVersion);
+        if (answerable.IsFailure) return answerable;
 
         Status = QuoteStatus.Rejected;
         RespondedAt = nowUtc;
@@ -140,6 +172,39 @@ public sealed class Quote : AggregateRoot<Guid>
             default:
                 return QuoteErrors.InvalidTransition;
         }
+    }
+
+    private Result CheckAnswer(Guid clientId, int seenVersion)
+    {
+        if (ClientId != clientId) return QuoteErrors.NotAllowed;
+        if (Status == QuoteStatus.Cancelled) return QuoteErrors.Cancelled;
+        if (Status != QuoteStatus.Pending) return QuoteErrors.AlreadyAnswered;
+        return seenVersion == Version ? Result.Success() : QuoteErrors.Changed;
+    }
+
+    /// <summary>Écrit le contenu du devis ; en cas d'erreur, rien n'est modifié.</summary>
+    private Result Write(string title, IReadOnlyList<QuoteLineDraft> drafts, VatRate vatRate, int validDays,
+        int depositPercent, string? notes, DateTime nowUtc)
+    {
+        var lines = new List<QuoteLine>(drafts.Count);
+        foreach (var draft in drafts)
+        {
+            var line = QuoteLine.Create(draft, lines.Count);
+            if (line.IsFailure) return line.Error;
+            lines.Add(line.Value);
+        }
+        var subTotal = lines.Sum(l => l.Amount);
+        if (subTotal <= 0) return QuoteErrors.TotalMustBePositive;
+
+        _lines.Clear();
+        _lines.AddRange(lines);
+        Title = title.Trim();
+        VatRate = vatRate;
+        Total = subTotal + vatRate.AmountOn(subTotal);
+        ValidUntil = validDays > 0 ? nowUtc.Date.AddDays(validDays + 1).AddSeconds(-1) : null;
+        DepositPercent = depositPercent;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        return Result.Success();
     }
 
     /// <summary>Client destinataire : celui de la conversation (chargée avec le devis).</summary>

@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../../core/services/api.service';
 import { QuotePdfService } from '../../core/services/quote-pdf.service';
-import { Quote, QuoteStatus } from '../../core/models/models';
+import { Quote, QuoteRevision, QuoteStatus } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -18,10 +18,11 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
   1: { label: () => t('Accepté'), cls: 'ok' },
   2: { label: () => t('Refusé'), cls: 'ko' },
   3: { label: () => t('Travaux en cours'), cls: 'progress' },
-  4: { label: () => t('Terminé'), cls: 'ok' }
+  4: { label: () => t('Terminé'), cls: 'ok' },
+  5: { label: () => t('Annulé'), cls: 'expired' }
 };
 
-/** Carte d'un devis dans la discussion : détail, acceptation, avancement des travaux, PDF. */
+/** Carte d'un devis dans la discussion : détail, réponse du client, modification par l'artisan, avancement des travaux, PDF. */
 @Component({
   selector: 'app-quote-card',
   standalone: true,
@@ -36,6 +37,9 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
       <span class="qc-status" [class]="'qc-status ' + statusCls">{{ statusLabel }}</span>
     </header>
     <h4 class="qc-title" dir="auto">{{ q.title }}</h4>
+    @if (q.version > 1) {
+      <p class="qc-version"><app-icon name="edit" [size]="13" /> {{ 'Version {n}, modifiée le {date}' | t: { n: q.version, date: (q.revisedAt | date:'d MMM, HH:mm') } }}</p>
+    }
 
     <div class="qc-lines">
       @for (l of q.lines; track $index) {
@@ -69,7 +73,7 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
       }
     }
 
-    @if (q.status >= 1 && q.status !== 2) {
+    @if (q.status === 1 || q.status === 3 || q.status === 4) {
       <ol class="qc-steps" [attr.aria-label]="'Avancement' | t">
         <li [class.done]="q.status >= 1">{{ 'Accepté' | t }}</li>
         <li [class.done]="q.status >= 3">{{ 'Travaux en cours' | t }}</li>
@@ -88,6 +92,25 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
       @if (q.status === 4 && q.completedAt) { <span><app-icon name="checkCircle" [size]="14" /> {{ 'Terminé le {date}' | t: { date: (q.completedAt | date:'d MMM y') } }}</span> }
     </div>
 
+    @if (q.version > 1) {
+      <button class="qc-more" (click)="toggleHistory()" [attr.aria-expanded]="historyOpen">{{ (historyOpen ? 'Masquer les versions précédentes' : 'Voir les versions précédentes') | t }}</button>
+      @if (historyOpen) {
+        @for (r of revisions; track r.version) {
+          <section class="qc-old">
+            <strong>{{ 'Version {n} du {date}' | t: { n: r.version, date: (r.issuedAt | date:'d MMM y') } }}</strong>
+            <span dir="auto">{{ r.title }}</span>
+            @for (l of r.lines; track $index) {
+              <div class="qc-line"><span class="qc-label" dir="auto">{{ l.label }}</span><span class="qc-amt">{{ money(l.amount) }}</span></div>
+            }
+            @if (r.vatRate > 0) { <div class="qc-line"><span>{{ 'TVA {rate} %' | t: { rate: r.vatRate } }}</span><span class="qc-amt">{{ money(r.total - r.subTotal) }}</span></div> }
+            <div class="qc-line qc-old-total"><span>{{ (r.vatRate > 0 ? 'Total TTC' : 'Total') | t }}</span><span class="qc-amt">{{ money(r.total) }}</span></div>
+            @if (r.depositPercent > 0) { <span>{{ 'Acompte {pct} % : {amount}' | t: { pct: r.depositPercent, amount: money(r.total * r.depositPercent / 100) } }}</span> }
+            @if (r.notes) { <span class="qc-old-notes" dir="auto">{{ r.notes }}</span> }
+          </section>
+        }
+      }
+    }
+
     @if (error) { <p class="qc-error" role="alert">{{ error }}</p> }
 
     <div class="qc-actions">
@@ -98,6 +121,15 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
         } @else {
           <button class="btn btn-primary btn-sm" [disabled]="busy" (click)="confirmAccept = true">{{ 'Accepter' | t }}</button>
           <button class="btn btn-ghost btn-sm" [disabled]="busy" (click)="respond(false)">{{ 'Refuser' | t }}</button>
+        }
+      }
+      @if (iAmArtisan && q.status === 0) {
+        @if (confirmCancel) {
+          <button class="btn btn-danger btn-sm" [disabled]="busy" (click)="cancel()">{{ 'Confirmer l’annulation' | t }}</button>
+          <button class="btn btn-ghost btn-sm" [disabled]="busy" (click)="confirmCancel = false">{{ 'Garder le devis' | t }}</button>
+        } @else {
+          <button class="btn btn-secondary btn-sm" [disabled]="busy" (click)="edit.emit(q)"><app-icon name="edit" [size]="15" /> {{ 'Modifier' | t }}</button>
+          <button class="btn btn-ghost btn-sm" [disabled]="busy" (click)="confirmCancel = true">{{ 'Annuler le devis' | t }}</button>
         }
       }
       @if (iAmArtisan && q.status === 1) {
@@ -128,6 +160,11 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
     .qc-status.progress { background: #E7F0FF; color: #0753D1; }
     .qc-status.expired { background: #F0F2F5; color: #8A8D91; }
     .qc-title { margin: 8px 0 6px; font-size: 16px; font-weight: 700; color: var(--ink); }
+    .qc-version { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; font-size: 12.5px; color: #0753D1; }
+    .qc-old { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #F7F8FA; color: var(--muted); font-size: 13px; }
+    .qc-old .qc-line { font-size: 13px; padding: 1px 0; }
+    .qc-old-total { font-weight: 700; }
+    .qc-old-notes { white-space: pre-line; }
     .qc-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 4px 0; }
     .qc-label { display: flex; flex-direction: column; min-width: 0; }
     .qc-label small { color: var(--muted); font-size: 12px; }
@@ -157,10 +194,14 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
     .qc-pdf { margin-inline-start: auto; }
   `]
 })
-export class QuoteCardComponent {
+export class QuoteCardComponent implements OnChanges {
   @Input({ required: true }) quote!: Quote;
   /** Je suis l'artisan de la conversation (avancement) ; sinon le client (acceptation, avis). */
   @Input() iAmArtisan = false;
+  /** L'artisan veut modifier ce devis. */
+  @Output() edit = new EventEmitter<Quote>();
+  /** Le devis affiché n'est plus à jour : à recharger. */
+  @Output() stale = new EventEmitter<void>();
 
   private api = inject(ApiService);
   private pdfs = inject(QuotePdfService);
@@ -169,6 +210,9 @@ export class QuoteCardComponent {
   busy = false;
   pdfBusy = false;
   confirmAccept = false;
+  confirmCancel = false;
+  historyOpen = false;
+  revisions: QuoteRevision[] = [];
   notesOpen = false;
   error = '';
 
@@ -178,8 +222,32 @@ export class QuoteCardComponent {
   unitLabel = unitLabel;
   num(n: number) { return num(n); }
 
+  ngOnChanges(c: SimpleChanges) {
+    const before = c['quote']?.previousValue as Quote | undefined;
+    if (!before || (before.version === this.quote.version && before.status === this.quote.status)) return;
+    // Contenu ou statut changé sous les yeux de la personne : elle doit relire avant de confirmer.
+    this.confirmAccept = this.confirmCancel = this.historyOpen = false;
+    this.revisions = [];
+  }
+
+  toggleHistory() {
+    this.historyOpen = !this.historyOpen;
+    if (!this.historyOpen || this.revisions.length) return;
+    this.api.quoteRevisions(this.quote.id).subscribe({
+      next: r => { this.revisions = r; this.cdr.markForCheck(); },
+      error: () => { this.historyOpen = false; this.cdr.markForCheck(); }
+    });
+  }
+
+  cancel() {
+    this.run(this.api.cancelQuote(this.quote.id), () => {
+      this.quote.status = 5;
+      this.toast.show(t('Devis annulé. Le client est prévenu.'));
+    });
+  }
+
   respond(accept: boolean) {
-    this.run(this.api.respondQuote(this.quote.id, accept), () => {
+    this.run(this.api.respondQuote(this.quote.id, accept, this.quote.version), () => {
       this.quote.status = accept ? 1 : 2;
       this.quote.respondedAt = new Date().toISOString();
       this.toast.show(accept ? t('Devis accepté. L’artisan est prévenu.') : t('Devis refusé.'));
@@ -206,10 +274,12 @@ export class QuoteCardComponent {
     this.busy = true;
     this.error = '';
     obs.subscribe({
-      next: () => { this.busy = false; this.confirmAccept = false; done(); this.cdr.markForCheck(); },
+      next: () => { this.busy = false; this.confirmAccept = this.confirmCancel = false; done(); this.cdr.markForCheck(); },
       error: (e: HttpErrorResponse) => {
         this.busy = false;
+        this.confirmAccept = this.confirmCancel = false;
         this.error = apiError(e, t('Action impossible. Réessayez.'));
+        if (e.status === 409 || e.status === 400) this.stale.emit();
         this.cdr.markForCheck();
       }
     });

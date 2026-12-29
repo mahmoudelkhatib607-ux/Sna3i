@@ -7,5 +7,6 @@ public enum QuoteStatus
     Accepted = 1, // accepté
     Rejected = 2, // refusé
     InProgress = 3, // travaux en cours
-    Completed = 4   // travaux terminés (ouvre l'avis vérifié)
+    Completed = 4,  // travaux terminés (ouvre l'avis vérifié)
+    Cancelled = 5   // retiré par l'artisan avant la réponse du client
 }

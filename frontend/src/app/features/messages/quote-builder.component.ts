@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { Quote } from '../../core/models/models';
@@ -43,17 +43,26 @@ export function unitLabel(u: string | null | undefined): string {
   }
 }
 
-/** Formulaire de devis de l'artisan : lignes quantité × prix unitaire HT, TVA, validité, acompte, conditions. */
+/** Durée de validité choisie à l'envoi (15, 30 ou 60 jours ; 0 = sans limite). */
+function validDays(q: Quote): number {
+  if (!q.validUntil) return 0;
+  const days = (new Date(q.validUntil).getTime() - new Date(q.revisedAt ?? q.createdAt).getTime()) / 86_400_000;
+  return [15, 30, 60].reduce((best, d) => Math.abs(d - days) < Math.abs(best - days) ? d : best);
+}
+
+/** Formulaire de devis de l'artisan (création ou modification) : lignes quantité × prix unitaire HT, TVA, validité, acompte, conditions. */
 @Component({
   selector: 'app-quote-builder',
   standalone: true,
   imports: [ReactiveFormsModule, FieldErrorComponent, IconComponent, I18N],
   template: `
-  <form class="qb" [formGroup]="form" (ngSubmit)="send()" novalidate [attr.aria-label]="'Nouveau devis' | t">
+  <form class="qb" [formGroup]="form" (ngSubmit)="send()" novalidate [attr.aria-label]="heading">
     <div class="qb-head">
-      <strong><app-icon name="quote" [size]="18" /> {{ 'Nouveau devis' | t }}</strong>
+      <strong><app-icon name="quote" [size]="18" /> {{ heading }}</strong>
       <button type="button" class="icon-btn-plain qb-x" (click)="cancel.emit()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="18" /></button>
     </div>
+
+    @if (editing) { <p class="qb-hint">{{ 'Le client recevra la nouvelle version. L’ancienne restera consultable.' | t }}</p> }
 
     <label class="qb-lbl" for="qb-title">{{ 'Objet' | t }}</label>
     <input id="qb-title" formControlName="title" maxlength="120" [placeholder]="'Ex. : Peinture du salon (30 m²)' | t" dir="auto" required />
@@ -118,7 +127,7 @@ export function unitLabel(u: string | null | undefined): string {
       </div>
       <div class="qb-btns">
         <button type="button" class="btn btn-ghost btn-sm" (click)="cancel.emit()">{{ 'Annuler' | t }}</button>
-        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy">{{ (busy ? 'Envoi…' : 'Envoyer le devis') | t }}</button>
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy">{{ (busy ? 'Envoi…' : editing ? 'Envoyer la nouvelle version' : 'Envoyer le devis') | t }}</button>
       </div>
     </div>
     @if (error) { <p class="error" role="alert">{{ error }}</p> }
@@ -130,6 +139,7 @@ export function unitLabel(u: string | null | undefined): string {
     .qb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
     .qb-head strong { display: inline-flex; align-items: center; gap: 6px; }
     .qb-head app-icon { color: #E08A00; }
+    .qb-hint { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
     .qb-lbl { margin: 8px 0 4px; }
     .qb-grid { display: grid; grid-template-columns: minmax(0, 1fr) 64px 84px 92px 96px 32px; gap: 6px; align-items: center; margin-top: 6px; }
     .qb-grid-head { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 10px; }
@@ -157,9 +167,12 @@ export function unitLabel(u: string | null | undefined): string {
     }
   `]
 })
-export class QuoteBuilderComponent {
+export class QuoteBuilderComponent implements OnChanges {
   @Input({ required: true }) conversationId!: string;
-  @Output() created = new EventEmitter<Quote>();
+  /** Devis à modifier ; absent pour un nouveau devis. */
+  @Input() editing: Quote | null = null;
+  /** Devis enregistré (nouveau, ou nouvelle version). */
+  @Output() saved = new EventEmitter<Quote>();
   @Output() cancel = new EventEmitter<void>();
 
   private api = inject(ApiService);
@@ -178,9 +191,20 @@ export class QuoteBuilderComponent {
   busy = false;
   error = '';
 
-  private newLine() {
+  get heading() { return this.editing ? t('Modifier le devis {ref}', { ref: this.editing.reference ?? '' }) : t('Nouveau devis'); }
+
+  ngOnChanges() {
+    const q = this.editing;
+    this.error = '';
+    this.lines.clear();
+    for (const l of q?.lines ?? [{ label: '', quantity: 1, unit: '', unitPrice: null }]) this.lines.push(this.newLine(l));
+    this.form.patchValue({ title: q?.title ?? '', vatRate: q?.vatRate ?? 0, validDays: q ? validDays(q) : 30, depositPercent: q?.depositPercent ?? 0, notes: q?.notes ?? '' });
+    this.form.markAsUntouched();
+  }
+
+  private newLine(l: { label: string; quantity?: number | null; unit?: string | null; unitPrice?: number | null } = { label: '' }) {
     return this.fb.group({
-      label: '', quantity: this.fb.control<number | null>(1), unit: '', unitPrice: this.fb.control<number | null>(null)
+      label: l.label, quantity: this.fb.control<number | null>(l.quantity ?? 1), unit: l.unit ?? '', unitPrice: this.fb.control<number | null>(l.unitPrice ?? null)
     }, { validators: lineComplete });
   }
   get lines() { return this.form.controls.lines; }
@@ -204,13 +228,14 @@ export class QuoteBuilderComponent {
     this.busy = true;
     this.error = '';
     const v = this.form.getRawValue();
-    this.api.createQuote(this.conversationId, {
+    const quote = {
       title: v.title.trim(),
       lines: this.filled.map(l => ({ label: l.label.trim(), amount: amountOf(l), quantity: l.quantity ?? 1, unit: l.unit || null, unitPrice: l.unitPrice ?? 0 })),
       vatRate: v.vatRate, validDays: v.validDays, depositPercent: v.depositPercent,
       notes: v.notes.trim() || undefined
-    }).subscribe({
-      next: q => { this.busy = false; this.created.emit(q); },
+    };
+    (this.editing ? this.api.reviseQuote(this.editing.id, quote) : this.api.createQuote(this.conversationId, quote)).subscribe({
+      next: q => { this.busy = false; this.saved.emit(q); },
       error: e => {
         this.busy = false;
         this.error = apiError(e, t('Le devis n’a pas pu être envoyé.'));

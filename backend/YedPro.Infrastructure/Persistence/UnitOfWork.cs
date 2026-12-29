@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace YedPro.Infrastructure.Persistence;
@@ -27,7 +28,14 @@ internal sealed class UnitOfWork(AppDbContext db, IDomainEventDispatcher events,
             raised.AddRange(pending);
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrentUpdateException(ex);
+        }
 
         foreach (var domainEvent in raised)
         {

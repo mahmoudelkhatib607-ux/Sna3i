@@ -38,7 +38,7 @@ internal sealed class GetArtisanDashboardHandler(AppDbContext db, TimeProvider c
 
         var response = await ResponseStats.MeasureAsync(db, me, now, ct: ct);
 
-        var quotes = await db.Quotes.Where(q => q.ArtisanId == me && q.CreatedAt >= fromUtc)
+        var quotes = await db.Quotes.Where(q => q.ArtisanId == me && q.CreatedAt >= fromUtc && q.Status != QuoteStatus.Cancelled)
             .Select(q => new { q.Status, q.Total }).ToListAsync(ct);
         var accepted = AcceptedStatuses;
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using YedPro.Api;
 using YedPro.Api.Infrastructure;
+using YedPro.Api.Site;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,8 @@ builder.Services.AddSingleton<CallRegistry>(); // appels audio/vidéo (signalisa
 builder.Services.AddSingleton<PresenceTracker>(); // présence en ligne (connexions SignalR)
 builder.Services.AddSingleton<IOnlineUsers>(sp => sp.GetRequiredService<PresenceTracker>());
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient(nameof(FrontPage), c => c.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddSingleton<FrontPage>(); // pages publiques (aperçu des liens, moteurs de recherche)
 
 // ---------------- Sécurité ----------------
 builder.Services.AddJwtAuthentication(builder.Configuration);

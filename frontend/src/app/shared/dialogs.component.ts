@@ -1,4 +1,5 @@
 import { Component, HostListener, Injectable, ViewChild, effect, inject, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/services/api.service';
 import { AuthService } from '../core/services/auth.service';
@@ -11,6 +12,7 @@ import { plainMentions } from './rich-text.component';
 import { I18N } from '../core/i18n/i18n.pipes';
 import { t } from '../core/i18n/i18n';
 import { apiError } from '../core/http/api-error';
+import { LinkToShare, hasNativeShare, nativeShare, whatsappUrl } from './share-link';
 
 export interface ReportTarget {
   type: ReportTargetType;
@@ -34,13 +36,31 @@ export class DialogService {
   readonly share = signal<ShareRequest | null>(null);
   readonly block = signal<BlockRequest | null>(null);
 
+  readonly link = signal<LinkToShare | null>(null);
+
   openReport(target: ReportTarget) { this.report.set(target); }
   openShare(r: ShareRequest) { this.share.set(r); }
   confirmBlock(r: BlockRequest) { this.block.set(r); }
-  closeAll() { this.report.set(null); this.share.set(null); this.block.set(null); }
+  closeAll() { this.report.set(null); this.share.set(null); this.block.set(null); this.link.set(null); }
+
+  /** Partage un lien hors de YedPro : menu du téléphone, sinon fenêtre WhatsApp / copier. */
+  async shareLink(link: LinkToShare) {
+    if (!hasNativeShare() || !(await nativeShare(link))) this.link.set(link);
+  }
 
   /** Lien permanent d'une publication. */
   static postUrl(id: string) { return `${location.origin}/publications/${id}`; }
+}
+
+/** Lien d'une publication (de l'original, pour un partage) et début de son texte. */
+export function postLink(p: Post): LinkToShare {
+  const source = p.sharedPost ?? p;
+  const text = plainMentions(source.description).replace(/\s+/g, ' ').trim();
+  return {
+    title: source.authorName,
+    text: text ? `${source.authorName} : ${text.length > 120 ? text.slice(0, 119) + '…' : text}` : t('Une réalisation de {name} sur YedPro', { name: source.authorName }),
+    url: DialogService.postUrl(source.id)
+  };
 }
 
 // Motifs envoyés tels quels (en français) à l'API et affichés traduits (pipe t), ici comme dans l'administration :
@@ -54,7 +74,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
 @Component({
   selector: 'app-dialogs',
   standalone: true,
-  imports: [FormsModule, AvatarComponent, IconComponent, MentionInputComponent, I18N],
+  imports: [FormsModule, NgTemplateOutlet, AvatarComponent, IconComponent, MentionInputComponent, I18N],
   template: `
   <!-- Signaler -->
   @if (dlg.report(); as r) {
@@ -166,15 +186,46 @@ const REASONS: Record<ReportTargetType, string[]> = {
             }
           </div>
           <hr class="divider" />
-          <button class="dl-option" (click)="copyLink(s.post)">
-            <span class="dl-opt-ic"><app-icon name="link" [size]="20" /></span>
-            <!-- Lien : toujours de gauche à droite (classe globale .ltr, active en arabe seulement). -->
-            <span><strong>{{ 'Copier le lien' | t }}</strong><small class="ltr">{{ link(s.post) }}</small></span>
-          </button>
+          <ng-container [ngTemplateOutlet]="outside" [ngTemplateOutletContext]="{ $implicit: linkOf(s.post) }" />
         </div>
       </div>
     </div>
   }
+
+  <!-- Partager un lien hors de YedPro -->
+  @if (dlg.link(); as l) {
+    <div class="modal-overlay" (click)="dlg.link.set(null)">
+      <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="ln-title">
+        <header class="modal-head">
+          <h3 id="ln-title">{{ 'Partager' | t }}</h3>
+          <button class="modal-close" (click)="dlg.link.set(null)" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
+        </header>
+        <div class="dl-body">
+          <p class="dl-lead" dir="auto">{{ l.text }}</p>
+          <ng-container [ngTemplateOutlet]="outside" [ngTemplateOutletContext]="{ $implicit: l }" />
+        </div>
+      </div>
+    </div>
+  }
+
+  <ng-template #outside let-l>
+    @if (canShareNatively) {
+      <button class="dl-option" (click)="shareNatively(l)">
+        <span class="dl-opt-ic"><app-icon name="share" [size]="20" /></span>
+        <span><strong>{{ 'Partager avec une autre application' | t }}</strong><small>{{ 'WhatsApp, SMS, e-mail…' | t }}</small></span>
+      </button>
+    } @else {
+      <a class="dl-option" [href]="whatsapp(l)" target="_blank" rel="noopener">
+        <span class="dl-opt-ic"><app-icon name="send" [size]="20" /></span>
+        <span><strong>{{ 'Envoyer par WhatsApp' | t }}</strong></span>
+      </a>
+    }
+    <button class="dl-option" (click)="copyLink(l)">
+      <span class="dl-opt-ic"><app-icon name="link" [size]="20" /></span>
+      <!-- Lien : toujours de gauche à droite (classe globale .ltr, active en arabe seulement). -->
+      <span><strong>{{ 'Copier le lien' | t }}</strong><small class="ltr">{{ l.url }}</small></span>
+    </button>
+  </ng-template>
   `,
   styles: [`
     .dl-body { padding: 12px 16px; overflow-y: auto; }
@@ -186,7 +237,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
     .dl-done { text-align: center; padding: 8px 0 12px; }
     .dl-done p { margin: 4px 0; }
     .dl-done-ic { width: 56px; height: 56px; border-radius: 50%; background: #E7F3E8; color: #31A24C; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-    .dl-option { display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: none; text-align: start; padding: 8px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--ink); }
+    .dl-option { display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: none; text-align: start; padding: 8px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--ink); text-decoration: none; }
     .dl-option:hover { background: var(--hover); }
     .dl-option strong { display: block; font-size: 15px; }
     .dl-option small { display: block; color: var(--muted); font-size: 13px; word-break: break-all; }
@@ -290,7 +341,12 @@ export class DialogsComponent {
   }
 
   preview(p: Post) { return plainMentions(p.sharedPost?.description ?? p.description).slice(0, 160); }
-  link(p: Post) { return DialogService.postUrl(p.sharedPost?.id ?? p.id); }
+  canShareNatively = hasNativeShare();
+  whatsapp = whatsappUrl;
+  linkOf(p: Post): LinkToShare { return postLink(p); }
+  async shareNatively(l: LinkToShare) {
+    if (!(await nativeShare(l))) this.toast.show(t('Le partage a échoué.'));
+  }
 
   shareNow(s: ShareRequest) {
     this.shareBusy = true;
@@ -314,8 +370,7 @@ export class DialogsComponent {
     });
   }
 
-  copyLink(p: Post) {
-    const url = this.link(p);
+  copyLink({ url }: LinkToShare) {
     navigator.clipboard?.writeText(url).then(
       () => this.toast.show(t('Lien copié dans le presse-papiers.')),
       () => this.toast.show(url)

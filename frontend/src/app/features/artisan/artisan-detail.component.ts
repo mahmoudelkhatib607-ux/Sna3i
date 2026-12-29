@@ -18,6 +18,9 @@ import { switchMap } from 'rxjs';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
 import { shrinkImage } from '../../core/services/image-resize';
+import { PageMeta } from '../../core/services/page-meta.service';
+import { tradeAt } from '../../core/i18n/trade-place';
+import { artisanLink } from '../../shared/share-link';
 import { apiError } from '../../core/http/api-error';
 
 @Component({
@@ -83,6 +86,9 @@ import { apiError } from '../../core/http/api-error';
               } @else if (!auth.isLoggedIn()) {
                 <a class="btn btn-primary" routerLink="/login"><app-icon name="personAdd" [size]="16" /> {{ 'Suivre' | t }}</a>
                 <a class="btn btn-ghost" routerLink="/login"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</a>
+              }
+              @if (!a.blockedByMe) {
+                <button class="btn btn-ghost pf-share" (click)="share()"><app-icon name="share" [size]="16" /> {{ 'Partager' | t }}</button>
               }
               @if (canContact) {
                 <div class="pf-more" (click)="$event.stopPropagation()">
@@ -423,6 +429,7 @@ export class ArtisanDetailComponent implements OnInit {
   presence = inject(PresenceService);
   private dialogs = inject(DialogService);
   private toast = inject(ToastService);
+  private meta = inject(PageMeta);
 
   constructor(
     private api: ApiService,
@@ -439,6 +446,8 @@ export class ArtisanDetailComponent implements OnInit {
         this.a = a;
         this.loading = false;
         this.presence.track([a.userId]);
+        const job = tradeAt(a.trades.map(x => t(x)).join(', ') || t('Artisan'), a.cityName);
+        this.meta.set({ title: `${a.fullName} – ${job}`, description: [job, a.bio].filter(Boolean).join('. '), image: a.avatarUrl ?? this.photos[0] });
         // Lien « Laisser un avis » (fin de travaux) : ouvre directement l'onglet des avis.
         if (this.route.snapshot.queryParamMap.get('avis')) this.tab = 'reviews';
       },
@@ -454,6 +463,8 @@ export class ArtisanDetailComponent implements OnInit {
     return !!this.a && this.canContact && !this.a.blockedByMe && !this.a.canReview
       && !this.a.reviews.some(r => r.clientId === this.auth.userId);
   }
+
+  share() { if (this.a) this.dialogs.shareLink(artisanLink(this.a)); }
 
   report() {
     this.moreOpen = false;

@@ -61,7 +61,7 @@ export class QuotePdfService {
     text('YedPro', logo ? M + 18 : M, 21.5, { size: 15, bold: true, color: BLUE });
     text('DEVIS', R, 20, { size: 22, bold: true, align: 'right' });
     text(`N° ${q.reference ?? '-'}`, R, 26.5, { size: 10, color: MUTED, align: 'right' });
-    text(`Émis le ${date(q.createdAt)}`, R, 31.5, { size: 10, color: MUTED, align: 'right' });
+    text(q.version > 1 ? `Version ${q.version}, émise le ${date(q.revisedAt)}` : `Émis le ${date(q.createdAt)}`, R, 31.5, { size: 10, color: MUTED, align: 'right' });
     if (q.validUntil) text(`Valable jusqu'au ${date(q.validUntil)}`, R, 36.5, { size: 10, color: MUTED, align: 'right' });
 
     // ---- Parties ----

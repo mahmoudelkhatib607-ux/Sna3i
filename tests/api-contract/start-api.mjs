@@ -37,6 +37,7 @@ export async function startApi({ dll = DEFAULT_DLL, url = DEFAULT_URL, logFile, 
     ASPNETCORE_ENVIRONMENT: 'Development',
     ASPNETCORE_URLS: url,
     ConnectionStrings__Default: CONTRACT_CONNECTION,
+    App__FrontendIndex: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'src', 'index.html'), // pages publiques sans le front
     RateLimits__Enabled: String(limits) // le scénario enchaîne ses appels bien plus vite qu'une personne
   };
   const out = logFile ? createWriteStream(logFile) : null;

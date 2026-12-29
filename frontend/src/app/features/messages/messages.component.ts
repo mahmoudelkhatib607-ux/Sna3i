@@ -83,14 +83,14 @@ const PAGE = 50;
               <app-message-bubble class="m-row" [class.mine]="item.msg!.senderId === myId" [message]="item.msg!" [myId]="myId"
                                   (openImage)="lightboxUrl = $event" (call)="startCall($event)" />
             } @else {
-              <app-quote-card [quote]="item.quote!" [iAmArtisan]="isArtisan" />
+              <app-quote-card [quote]="item.quote!" [iAmArtisan]="isArtisan" (edit)="editQuote($event)" (stale)="loadQuotes()" />
             }
           }
          </div>
         </div>
 
         @if (isArtisan && composingQuote && activeId && !activeBlocked) {
-          <app-quote-builder [conversationId]="activeId" (created)="quoteCreated($event)" (cancel)="composingQuote = false" />
+          <app-quote-builder [conversationId]="activeId" [editing]="editingQuote" (saved)="quoteSaved($event)" (cancel)="composingQuote = false" />
         }
 
         @if (activeBlocked) {
@@ -101,7 +101,7 @@ const PAGE = 50;
           </footer>
         } @else {
           <app-message-composer [conversationId]="activeId" [canQuote]="isArtisan && !composingQuote"
-                                (sent)="onSent($event)" (refused)="refreshConversations()" (quote)="composingQuote = true" />
+                                (sent)="onSent($event)" (refused)="refreshConversations()" (quote)="editQuote(null)" />
         }
       }
     </section>
@@ -181,6 +181,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   typing = false;
   lightboxUrl: string | null = null;
   composingQuote = false;
+  /** Devis en cours de modification (null : nouveau devis). */
+  editingQuote: Quote | null = null;
   threadMenu = false;
   activeOtherId = '';
   hasMore = false;
@@ -234,7 +236,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
     for (const m of this.messages) items.push({ kind: 'msg', key: 'm'+m.id, msg: m, at: new Date(m.sentAt).getTime() });
     // Devis plus anciens que l'historique chargé : affichés quand on remonte jusqu'à eux.
     const oldest = this.hasMore && this.messages.length ? new Date(this.messages[0].sentAt).getTime() : -Infinity;
-    for (const q of this.quotes.filter(x => new Date(x.createdAt).getTime() >= oldest)) items.push({ kind: 'quote', key: 'q'+q.id, quote: q, at: new Date(q.createdAt).getTime() });
+    for (const q of this.quotes) {
+      // Un devis modifié se place à la date de sa dernière version.
+      const at = new Date(q.revisedAt ?? q.createdAt).getTime();
+      if (at >= oldest) items.push({ kind: 'quote', key: 'q'+q.id, quote: q, at });
+    }
     return items.sort((a, b) => a.at - b.at);
   }
 
@@ -256,10 +262,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
     // Nouveau devis temps réel — dédupliqué.
     this.sub.add(this.rt.quote$.subscribe(q => this.addQuote(q)));
 
-    // Changement de statut d'un devis (accepté / refusé).
+    // Changement de statut d'un devis (accepté, refusé, annulé, travaux).
     this.sub.add(this.rt.quoteUpdated$.subscribe(({ quoteId, status }) => {
-      const q = this.quotes.find(x => x.id === quoteId);
-      if (q) q.status = status;
+      this.quotes = this.quotes.map(q => q.id === quoteId ? { ...q, status } : q);
     }));
 
     this.sub.add(this.rt.typing$.subscribe(t => {
@@ -302,7 +307,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       error: () => this.loadingThread = false
     });
     this.quotes = [];
-    this.api.quotes(id).subscribe(q => { if (this.activeId === id) this.quotes = q; });
+    this.loadQuotes();
     this.router.navigate(['/messages', id], { replaceUrl: true });
   }
 
@@ -381,16 +386,28 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.refreshConversations();
   }
 
-  quoteCreated(q: Quote) {
+  loadQuotes() {
+    const id = this.activeId;
+    if (id) this.api.quotes(id).subscribe(q => { if (this.activeId === id) this.quotes = q; });
+  }
+
+  /** Ouvre le formulaire de devis : modification, ou nouveau devis. */
+  editQuote(q: Quote | null) {
+    this.editingQuote = q;
+    this.composingQuote = true;
+  }
+
+  quoteSaved(q: Quote) {
     this.addQuote(q);
     this.composingQuote = false;
     this.scrollToBottom();
   }
 
-  /** Ajoute un devis à la conversation active en évitant les doublons (par id). */
+  /** Ajoute un devis à la conversation active, ou remplace la version précédente (jamais par une plus ancienne). */
   private addQuote(q: Quote) {
-    if (q.conversationId === this.activeId && !this.quotes.some(x => x.id === q.id)) {
-      this.quotes = [...this.quotes, q];
-    }
+    if (q.conversationId !== this.activeId) return;
+    const known = this.quotes.find(x => x.id === q.id);
+    if (!known) this.quotes = [...this.quotes, q];
+    else if (q.version > known.version) this.quotes = this.quotes.map(x => x.id === q.id ? q : x);
   }
 }

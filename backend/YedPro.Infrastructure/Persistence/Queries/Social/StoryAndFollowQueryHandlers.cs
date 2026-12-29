@@ -25,20 +25,55 @@ internal sealed class GetActiveStoriesHandler(AppDbContext db, TimeProvider cloc
     }
 }
 
+/// <summary>
+/// Artisans à suivre : d'abord ceux de ma délégation, puis de mon gouvernorat, puis les plus proches.
+/// À proximité égale : vérifiés d'abord, puis les mieux notés, en tenant compte du nombre d'avis.
+/// </summary>
 internal sealed class GetArtisanSuggestionsHandler(AppDbContext db)
     : IQueryHandler<GetArtisanSuggestionsQuery, IReadOnlyList<ArtisanCardDto>>
 {
+    /// <summary>
+    /// Note pondérée : chaque artisan part avec 10 avis fictifs à 3,5. Un seul avis à 5 étoiles donne 3,6 ;
+    /// 40 avis à 4,8 donnent 4,5.
+    /// </summary>
+    private const double PriorRating = 3.5;
+    private const double PriorReviews = 10;
+
     public async Task<Result<IReadOnlyList<ArtisanCardDto>>> Handle(GetArtisanSuggestionsQuery query, CancellationToken ct)
     {
         var me = query.UserId;
         var followed = db.Follows.Where(f => f.FollowerId == me).Select(f => f.ArtisanId);
         var suspended = SocialRules.Suspended(db);
 
-        var list = await db.ArtisanProfiles.AsNoTracking()
-            .Include(p => p.User).ThenInclude(u => u.City)
-            .Include(p => p.ArtisanTrades).ThenInclude(at => at.Trade)
-            .Where(p => p.UserId != me && !followed.Contains(p.UserId) && !suspended.Contains(p.UserId))
-            .OrderByDescending(p => p.IsVerified).ThenByDescending(p => p.AverageRating)
+        var home = await db.Users.Where(u => u.Id == me && u.City != null)
+            .Select(u => new { u.City!.Id, u.City.Governorate, u.City.Latitude, u.City.Longitude }).FirstOrDefaultAsync(ct);
+
+        var candidates = db.ArtisanProfiles.AsNoTracking()
+            .Where(p => p.UserId != me && !followed.Contains(p.UserId) && !suspended.Contains(p.UserId));
+
+        IOrderedQueryable<ArtisanProfile> ordered;
+        if (home is null)
+        {
+            ordered = candidates.OrderByDescending(p => p.IsVerified);
+        }
+        else
+        {
+            var (cityId, governorate, lat, lng) = (home.Id, home.Governorate, home.Latitude, home.Longitude);
+            // Un degré de longitude est plus court qu'un degré de latitude : corrigé pour comparer les distances.
+            var shrink = Math.Pow(Math.Cos(lat * Math.PI / 180), 2);
+            ordered = candidates
+                .OrderBy(p => p.User.CityId == cityId ? 0
+                    : p.User.City == null ? 3
+                    : p.User.City.Governorate == governorate ? 1 : 2)
+                .ThenBy(p => p.User.City == null || p.User.City.Governorate == governorate ? 0
+                    : (p.User.City.Latitude - lat) * (p.User.City.Latitude - lat)
+                      + (p.User.City.Longitude - lng) * (p.User.City.Longitude - lng) * shrink)
+                .ThenByDescending(p => p.IsVerified);
+        }
+
+        var list = await ordered
+            .ThenByDescending(p => (p.AverageRating * p.ReviewsCount + PriorRating * PriorReviews) / (p.ReviewsCount + PriorReviews))
+            .ThenBy(p => p.UserId)
             .Take(10)
             .Select(p => new ArtisanCardDto(
                 p.UserId, p.User.FullName, p.User.AvatarUrl,

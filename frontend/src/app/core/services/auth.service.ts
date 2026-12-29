@@ -4,7 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse } from '../models/models';
 
-const STORAGE_KEY = 'sna3i_auth';
+const STORAGE_KEY = 'yedpro_auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

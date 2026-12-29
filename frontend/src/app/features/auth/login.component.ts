@@ -14,8 +14,9 @@ import { LangSwitchComponent } from '../../shared/lang-switch.component';
   <div class="landing">
     <div class="landing-inner">
       <section class="brand">
-        <h1 class="wordmark">sna3i</h1>
-        <p class="tagline">{{ 'Avec Sna3i, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.' | t }}</p>
+        <img src="icons/logo.png" alt="" class="brand-mark" />
+        <h1 class="wordmark">YedPro</h1>
+        <p class="tagline">{{ 'Avec YedPro, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.' | t }}</p>
       </section>
 
       <section class="auth">
@@ -83,7 +84,7 @@ export class LoginComponent {
 
   /** Pré-remplit un compte artisan de démonstration (base de démo). */
   fillDemo() {
-    this.email = 'artisan1@demo.sna3i.tn';
+    this.email = 'artisan1@demo.yedpro.tn';
     this.password = 'Test#2026';
   }
 

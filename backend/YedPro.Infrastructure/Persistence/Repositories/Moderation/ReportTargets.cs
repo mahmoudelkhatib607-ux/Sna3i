@@ -1,0 +1,44 @@
+using Microsoft.EntityFrameworkCore;
+using YedPro.Application.Moderation;
+
+namespace YedPro.Infrastructure.Persistence.Repositories.Moderation;
+
+/// <summary>
+/// Publications, commentaires et comptes visés par les signalements. Écrit des entités du contexte Social
+/// (suppression d'une publication ou d'un commentaire, compteur de commentaires).
+/// </summary>
+internal sealed class ReportTargets(AppDbContext db) : IReportTargets
+{
+    public async Task<bool> ExistsAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default) =>
+        targetType switch
+        {
+            ReportTargetType.Post => await db.Posts.AnyAsync(p => p.Id == targetId, ct),
+            ReportTargetType.Comment => await db.PostComments.AnyAsync(c => c.Id == targetId, ct),
+            ReportTargetType.User => await db.Users.AnyAsync(u => u.Id == targetId, ct),
+            _ => false
+        };
+
+    public async Task<Guid?> FindAuthorAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default) =>
+        targetType switch
+        {
+            ReportTargetType.Post => await db.Posts.Where(p => p.Id == targetId)
+                .Select(p => (Guid?)p.AuthorId).FirstOrDefaultAsync(ct),
+            ReportTargetType.Comment => await db.PostComments.Where(c => c.Id == targetId)
+                .Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(ct),
+            _ => targetId
+        };
+
+    public async Task DeletePostAsync(Guid postId, CancellationToken ct = default)
+    {
+        var post = await db.Posts.FindAsync([postId], ct);
+        if (post is not null) await PostProjection.DeleteAsync(db, post);
+    }
+
+    public async Task DeleteCommentAsync(Guid commentId, CancellationToken ct = default)
+    {
+        var comment = await db.PostComments.Include(c => c.Post).FirstOrDefaultAsync(c => c.Id == commentId, ct);
+        if (comment is null) return;
+        comment.Post.RemoveComment(comment, comment.UserId, isModerator: true);
+        db.PostComments.Remove(comment);
+    }
+}

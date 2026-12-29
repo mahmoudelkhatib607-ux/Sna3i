@@ -4,8 +4,8 @@ import type { Dict } from '../../core/i18n/i18n';
 // Coque de l'appli (barre du haut, menus), connexion / inscription, composants partagés.
 export default {
   // Connexion
-  'Avec Sna3i, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.':
-    'مع Sna3i، لقى أحسن الصنايعية في تونس، شوف خدمتهم واطلب دوفي في زوز كليكات.',
+  'Avec YedPro, trouvez les meilleurs artisans de Tunisie, découvrez leurs réalisations et demandez un devis en quelques clics.':
+    'مع YedPro، لقى أحسن الصنايعية في تونس، شوف خدمتهم واطلب دوفي في زوز كليكات.',
   'Adresse e-mail': 'الإيميل',
   'Mot de passe': 'كلمة السر',
   'Connexion…': 'قاعد يتّصل…',
@@ -18,7 +18,7 @@ export default {
   'E-mail ou mot de passe incorrect.': 'الإيميل ولا كلمة السر غالطين.',
 
   // Barre du haut, menus, application installable, notifications push
-  'Accueil Sna3i': 'الصفحة الرئيسية متاع Sna3i',
+  'Accueil YedPro': 'الصفحة الرئيسية متاع YedPro',
   'Mon profil pro': 'البروفيل المهني متاعي',
   'Menu': 'المينو',
   'Compte': 'الكونت',
@@ -48,7 +48,7 @@ export default {
   'Administration': 'الإدارة',
   'Administrateur': 'أدمين',
   'Membre': 'عضو',
-  'Sna3i · Artisans de Tunisie © 2026': 'Sna3i · صنايعية تونس © 2026',
+  'YedPro · Artisans de Tunisie © 2026': 'YedPro · صنايعية تونس © 2026',
   'Créer un compte': 'اعمل كونت',
   'Notifications sur cet appareil': 'النوتيفيكاسيونات على الجهاز هذا',
   'Activées': 'مفعّلين',
@@ -56,7 +56,7 @@ export default {
   'Bloquées dans le navigateur': 'مبلوكيين في البراوزر',
   'Installer l\'application': 'نزّل التطبيقة',
   'Appels et messages même appli fermée': 'المكالمات والميساجات حتى والتطبيقة مسكّرة',
-  'Recevez vos messages et appels même quand Sna3i est fermé.': 'توصلك الميساجات والمكالمات حتى كي يكون Sna3i مسكّر.',
+  'Recevez vos messages et appels même quand YedPro est fermé.': 'توصلك الميساجات والمكالمات حتى كي يكون YedPro مسكّر.',
   'Plus tard': 'من بعد',
   'Activer': 'فعّل',
   'Compris': 'فهمت',
@@ -64,5 +64,5 @@ export default {
   'Notifications désactivées sur cet appareil.': 'النوتيفيكاسيونات تسكّرو على الجهاز هذا.',
   'Notifications bloquées : autorisez-les dans les réglages du navigateur.': 'النوتيفيكاسيونات مبلوكيين: سمحلهم من الإعدادات متاع البراوزر.',
   'Impossible d\'activer les notifications pour le moment.': 'ما نجمناش نفعّلو النوتيفيكاسيونات توّا.',
-  'Pour recevoir vos appels et messages sur iPhone, installez Sna3i : touchez Partager, puis « Sur l’écran d’accueil ».': 'باش توصلك المكالمات والميساجات على iPhone، نزّل Sna3i: انزل على «Partager» ومن بعد «Sur l’écran d’accueil».',
+  'Pour recevoir vos appels et messages sur iPhone, installez YedPro : touchez Partager, puis « Sur l’écran d’accueil ».': 'باش توصلك المكالمات والميساجات على iPhone، نزّل YedPro: انزل على «Partager» ومن بعد «Sur l’écran d’accueil».',
 } satisfies Dict;

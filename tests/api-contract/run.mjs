@@ -1,10 +1,10 @@
-// Scénario déterministe du test de contrat : appelle les 95 endpoints HTTP de l'API Sna3i
+// Scénario déterministe du test de contrat : appelle les 95 endpoints HTTP de l'API YedPro
 // (cas nominaux et cas d'erreur) et enregistre chaque réponse normalisée.
 //
 //   node run.mjs <apiUrl> <fichier de sortie> [dossier de la DLL lancée]
 //
 // Le dossier de la DLL sert à lire les SMS (App_Data/sms) et e-mails (App_Data/mails) simulés.
-// Prévu pour tourner sur une base Sna3i_Contract restaurée à neuf (voir contract.mjs).
+// Prévu pour tourner sur une base YedPro_Contract restaurée à neuf (voir contract.mjs).
 import crypto from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -126,9 +126,9 @@ const ENDPOINT_KEYS = new Map(ENDPOINTS.map(e => {
 // Données de test (inventées) et fichiers générés en mémoire (octets identiques à chaque fois).
 // ---------------------------------------------------------------------------------------------
 const DEMO_PASSWORD = 'Test#2026';
-const ADMIN = { email: 'admin@sna3i.tn', password: 'Admin#2026' };
+const ADMIN = { email: 'admin@yedpro.tn', password: 'Admin#2026' };
 const NEW_PASSWORD = 'Contrat#2026';
-const DOMAIN = 'contrat.sna3i.test';
+const DOMAIN = 'contrat.yedpro.test';
 const ABSENT = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'; // GUID qui n'existe nulle part
 const PHONE = '29 000 101';                              // numéro inventé (format tunisien valide)
 
@@ -240,12 +240,12 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Métiers', 'GET', '/trades', { expect: 200 });
   await call('Villes', 'GET', '/cities', { expect: 200 });
   await call('Clé publique push', 'GET', '/push/public-key', { expect: 200 });
-  await call('Connexion : mauvais mot de passe', 'POST', '/auth/login', { json: { email: 'client6001@demo.sna3i.tn', password: 'Mauvais#1' }, expect: 401 });
+  await call('Connexion : mauvais mot de passe', 'POST', '/auth/login', { json: { email: 'client6001@demo.yedpro.tn', password: 'Mauvais#1' }, expect: 401 });
   await call('Connexion : e-mail inconnu', 'POST', '/auth/login', { json: { email: `inconnu@${DOMAIN}`, password: DEMO_PASSWORD }, expect: 401 });
-  await call('Connexion : mot de passe absent (validation)', 'POST', '/auth/login', { json: { email: 'client6001@demo.sna3i.tn' }, expect: 400 });
-  await login('Connexion client démo (Khaled Haddad)', 'K', 'client6001@demo.sna3i.tn', DEMO_PASSWORD);
-  await login('Connexion artisan démo (Rania Mejri)', 'R', 'artisan2@demo.sna3i.tn', DEMO_PASSWORD);
-  await login('Connexion artisan démo 5', 'H', 'artisan5@demo.sna3i.tn', DEMO_PASSWORD);
+  await call('Connexion : mot de passe absent (validation)', 'POST', '/auth/login', { json: { email: 'client6001@demo.yedpro.tn' }, expect: 400 });
+  await login('Connexion client démo (Khaled Haddad)', 'K', 'client6001@demo.yedpro.tn', DEMO_PASSWORD);
+  await login('Connexion artisan démo (Rania Mejri)', 'R', 'artisan2@demo.yedpro.tn', DEMO_PASSWORD);
+  await login('Connexion artisan démo 5', 'H', 'artisan5@demo.yedpro.tn', DEMO_PASSWORD);
   await login('Connexion admin', 'AD', ADMIN.email, ADMIN.password);
 
   // ===== 2. Inscriptions =====
@@ -469,9 +469,7 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Publication inexistante', 'GET', `/posts/${ABSENT}`, { expect: 404 });
   await call('Fil d’actualité (client)', 'GET', '/posts?page=1&size=5', { as: tok.C, expect: 200 });
   await call('Fil filtré (anonyme)', 'GET', '/posts?tradeId=5&cityId=1&size=3', { expect: 200 });
-  // Version de référence : 500 (DbUpdateConcurrencyException — PostPhoto.Id pré-rempli, ajouté via la
-  // navigation d'une publication suivie, est pris pour une mise à jour). Enregistré tel quel.
-  await call('Ajout de photo à la publication', 'POST', `/posts/${P1}/photos`, { as: tok.A, form: [file('files', 'detail.png', 'image/png', PNG_GREEN)], expect: [200, 500] });
+  await call('Ajout de photo à la publication', 'POST', `/posts/${P1}/photos`, { as: tok.A, form: [file('files', 'detail.png', 'image/png', PNG_GREEN)], expect: 200 });
   await call('Ajout de photo par un autre artisan', 'POST', `/posts/${P1}/photos`, { as: tok.R, form: [file('files', 'x.png', 'image/png', PNG_GREEN)], expect: 403 });
   await call('Ajout de photo : publication inexistante', 'POST', `/posts/${ABSENT}/photos`, { as: tok.A, form: [file('files', 'x.png', 'image/png', PNG_GREEN)], expect: 404 });
   await call('Ajout de photo sans fichier', 'POST', `/posts/${P1}/photos`, { as: tok.A, form: [{ name: 'x', value: 'y' }], expect: 400 });

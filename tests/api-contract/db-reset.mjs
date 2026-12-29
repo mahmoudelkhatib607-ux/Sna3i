@@ -1,19 +1,19 @@
-// Remet la base de test Sna3i_Contract à neuf à partir d'une sauvegarde de la base de démo Sna3i.
+// Remet la base de test YedPro_Contract à neuf à partir d'une sauvegarde de la base de démo YedPro.
 //
-//   node db-reset.mjs            → restaure Sna3i_Contract (crée la sauvegarde la première fois)
-//   node db-reset.mjs --refresh  → refait la sauvegarde COPY_ONLY de Sna3i avant de restaurer
+//   node db-reset.mjs            → restaure YedPro_Contract (crée la sauvegarde la première fois)
+//   node db-reset.mjs --refresh  → refait la sauvegarde COPY_ONLY de YedPro avant de restaurer
 //
-// La base Sna3i n'est jamais modifiée : on n'y fait qu'une sauvegarde COPY_ONLY (lecture seule,
-// sans effet sur la chaîne de sauvegardes). Toutes les écritures vont dans Sna3i_Contract.
+// La base YedPro n'est jamais modifiée : on n'y fait qu'une sauvegarde COPY_ONLY (lecture seule,
+// sans effet sur la chaîne de sauvegardes). Toutes les écritures vont dans YedPro_Contract.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const SOURCE_DB = 'Sna3i';
-// Base de test (variable SNA3I_CONTRACT_DB pour lancer plusieurs exécutions en parallèle, une base chacune).
-export const CONTRACT_DB = process.env.SNA3I_CONTRACT_DB || 'Sna3i_Contract';
-if (!/^Sna3i_Contract\w*$/.test(CONTRACT_DB)) throw new Error('SNA3I_CONTRACT_DB doit commencer par Sna3i_Contract.');
-const SERVER = process.env.SNA3I_SQL_SERVER || 'localhost';
-const BACKUP_NAME = 'Sna3i_contract_seed.bak';
+export const SOURCE_DB = 'YedPro';
+// Base de test (variable YEDPRO_CONTRACT_DB pour lancer plusieurs exécutions en parallèle, une base chacune).
+export const CONTRACT_DB = process.env.YEDPRO_CONTRACT_DB || 'YedPro_Contract';
+if (!/^YedPro_Contract\w*$/.test(CONTRACT_DB)) throw new Error('YEDPRO_CONTRACT_DB doit commencer par YedPro_Contract.');
+const SERVER = process.env.YEDPRO_SQL_SERVER || 'localhost';
+const BACKUP_NAME = 'YedPro_contract_seed.bak';
 const DEFAULT_BACKUP_DIR = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL17.MSSQLSERVER\\MSSQL\\Backup';
 const DEFAULT_DATA_DIR = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL17.MSSQLSERVER\\MSSQL\\DATA';
 
@@ -34,8 +34,8 @@ const trimSlash = p => p.replace(/[\\/]+$/, '');
 function paths() {
   const [row] = sql("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(400)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))");
   const [bp, dp] = (row || '').split('|');
-  const backupDir = trimSlash(process.env.SNA3I_SQL_BACKUP_DIR || (bp && bp !== 'NULL' ? bp : DEFAULT_BACKUP_DIR));
-  const dataDir = trimSlash(process.env.SNA3I_SQL_DATA_DIR || (dp && dp !== 'NULL' ? dp : DEFAULT_DATA_DIR));
+  const backupDir = trimSlash(process.env.YEDPRO_SQL_BACKUP_DIR || (bp && bp !== 'NULL' ? bp : DEFAULT_BACKUP_DIR));
+  const dataDir = trimSlash(process.env.YEDPRO_SQL_DATA_DIR || (dp && dp !== 'NULL' ? dp : DEFAULT_DATA_DIR));
   return { backupFile: `${backupDir}\\${BACKUP_NAME}`, dataDir };
 }
 
@@ -47,7 +47,7 @@ export function dbReset({ refresh = false, log = console.log } = {}) {
 
   if (refresh || !fileExists(backupFile)) {
     log(`[db-reset] Sauvegarde COPY_ONLY de ${SOURCE_DB} → ${backupFile}`);
-    sql(`BACKUP DATABASE [${SOURCE_DB}] TO DISK = ${lit(backupFile)} WITH COPY_ONLY, INIT, FORMAT, COMPRESSION, CHECKSUM, NAME = N'Sna3i - graine du test de contrat'`);
+    sql(`BACKUP DATABASE [${SOURCE_DB}] TO DISK = ${lit(backupFile)} WITH COPY_ONLY, INIT, FORMAT, COMPRESSION, CHECKSUM, NAME = N'YedPro - graine du test de contrat'`);
   } else {
     log(`[db-reset] Sauvegarde existante réutilisée : ${backupFile}`);
   }

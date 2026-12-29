@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 /**
- * Icônes illustrées multicolores (viewBox 36×36), dessinées pour Sna3i.
+ * Icônes illustrées multicolores (viewBox 36×36), dessinées pour YedPro.
  * « {id} » est remplacé par un identifiant unique par instance (dégradés SVG).
  */
 /** Fond des vignettes métiers : carré arrondi en dégradé (style raccourcis Facebook). */

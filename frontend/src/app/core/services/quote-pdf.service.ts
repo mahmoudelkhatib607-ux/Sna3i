@@ -22,12 +22,24 @@ export class QuotePdfService {
   private api = inject(ApiService);
 
   async download(quoteId: string) {
-    const [doc, { jsPDF }] = await Promise.all([firstValueFrom(this.api.quoteDocument(quoteId)), import('jspdf')]);
-    const pdf = this.render(doc, new jsPDF({ unit: 'mm', format: 'a4' }));
+    const [doc, { jsPDF }, logo] = await Promise.all([
+      firstValueFrom(this.api.quoteDocument(quoteId)), import('jspdf'), this.loadLogo()
+    ]);
+    const pdf = this.render(doc, new jsPDF({ unit: 'mm', format: 'a4' }), logo);
     pdf.save(`Devis-${doc.quote.reference ?? doc.quote.id.slice(0, 8)}.pdf`);
   }
 
-  private render(d: QuoteDocument, pdf: import('jspdf').jsPDF) {
+  /** Le devis reste téléchargeable sans logo si l'image est inaccessible. */
+  private async loadLogo(): Promise<Uint8Array | null> {
+    try {
+      const res = await fetch('icons/logo.png');
+      return res.ok && res.headers.get('content-type')?.startsWith('image/') ? new Uint8Array(await res.arrayBuffer()) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private render(d: QuoteDocument, pdf: import('jspdf').jsPDF, logo: Uint8Array | null) {
     const q = d.quote;
     const W = 210, M = 16, R = W - M;
     const BLUE: [number, number, number] = [8, 102, 255];
@@ -45,10 +57,8 @@ export class QuotePdfService {
     };
 
     // ---- En-tête ----
-    pdf.setFillColor(...BLUE);
-    pdf.roundedRect(M, 14, 11, 11, 2.5, 2.5, 'F');
-    text('S', M + 5.5, 21.6, { size: 13, bold: true, color: [255, 255, 255], align: 'center' });
-    text('Sna3i', M + 14, 21.5, { size: 15, bold: true, color: BLUE });
+    if (logo) pdf.addImage(logo, 'PNG', M, 12, 15, 15, undefined, 'FAST');
+    text('YedPro', logo ? M + 18 : M, 21.5, { size: 15, bold: true, color: BLUE });
     text('DEVIS', R, 20, { size: 22, bold: true, align: 'right' });
     text(`N° ${q.reference ?? '-'}`, R, 26.5, { size: 10, color: MUTED, align: 'right' });
     text(`Émis le ${date(q.createdAt)}`, R, 31.5, { size: 10, color: MUTED, align: 'right' });
@@ -155,7 +165,7 @@ export class QuotePdfService {
       pdf.setPage(i);
       pdf.setDrawColor(...LINE);
       pdf.line(M, 284, R, 284);
-      text(`Devis établi via Sna3i le ${date(new Date().toISOString())}`, M, 289, { size: 8, color: MUTED });
+      text(`Devis établi via YedPro le ${date(new Date().toISOString())}`, M, 289, { size: 8, color: MUTED });
       text(`Page ${i} / ${pages}`, R, 289, { size: 8, color: MUTED, align: 'right' });
     }
     return pdf;

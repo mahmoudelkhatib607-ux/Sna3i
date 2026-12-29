@@ -1,6 +1,6 @@
-// Lance une version compilée de l'API Sna3i sur la base de test Sna3i_Contract.
+// Lance une version compilée de l'API YedPro sur la base de test YedPro_Contract.
 //
-//   node start-api.mjs [chemin\Sna3i.Api.dll]   → démarre, attend qu'elle réponde, Ctrl+C pour l'arrêter
+//   node start-api.mjs [chemin\YedPro.Api.dll]   → démarre, attend qu'elle réponde, Ctrl+C pour l'arrêter
 //
 // En module : const api = await startApi({ dll }); … await api.stop();
 // Seul le processus lancé ici est arrêté (jamais l'API de développement sur 7100).
@@ -10,12 +10,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { httpRequest } from './http.mjs';
 
-// Version de référence : publiée dans out\baseline (dossier ignoré par git), ou variable SNA3I_BASELINE_DLL.
-export const DEFAULT_DLL = process.env.SNA3I_BASELINE_DLL
-  || resolve(dirname(fileURLToPath(import.meta.url)), "out", "baseline", "Sna3i.Api.dll");
-// Port et base de test réglables (SNA3I_CONTRACT_PORT, SNA3I_CONTRACT_DB) pour des exécutions en parallèle.
-export const DEFAULT_URL = `https://localhost:${process.env.SNA3I_CONTRACT_PORT || 7200}`;
-const CONTRACT_DB = process.env.SNA3I_CONTRACT_DB || 'Sna3i_Contract';
+// Version de référence : publiée dans out\baseline (dossier ignoré par git), ou variable YEDPRO_BASELINE_DLL.
+export const DEFAULT_DLL = process.env.YEDPRO_BASELINE_DLL
+  || resolve(dirname(fileURLToPath(import.meta.url)), "out", "baseline", "YedPro.Api.dll");
+// Port et base de test réglables (YEDPRO_CONTRACT_PORT, YEDPRO_CONTRACT_DB) pour des exécutions en parallèle.
+export const DEFAULT_URL = `https://localhost:${process.env.YEDPRO_CONTRACT_PORT || 7200}`;
+const CONTRACT_DB = process.env.YEDPRO_CONTRACT_DB || 'YedPro_Contract';
 export const CONTRACT_CONNECTION =
   `Server=localhost;Database=${CONTRACT_DB};Trusted_Connection=True;TrustServerCertificate=True;`;
 

@@ -63,7 +63,7 @@ import { t, list } from '../../core/i18n/i18n';
         <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
       </svg>
       <input [(ngModel)]="q" (ngModelChange)="onInput($event)" (focus)="open=true"
-             (keyup.enter)="submit()" [placeholder]="'Rechercher sur Sna3i' | t" dir="auto" />
+             (keyup.enter)="submit()" [placeholder]="'Rechercher sur YedPro' | t" dir="auto" />
       @if (q) { <button class="sb-clear" (click)="clear()" [attr.aria-label]="'Effacer' | t">×</button> }
     </div>
 

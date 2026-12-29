@@ -122,7 +122,7 @@ import { t, list } from '../../core/i18n/i18n';
             <div class="intro-row"><app-icon name="star" [size]="20" /><span [innerHTML]="'Note de <strong>{note}</strong> sur {n} avis' | thtml: { note: a.averageRating, n: a.reviewsCount }"></span></div>
             <div class="intro-row"><app-icon name="people" [size]="20" /><span [innerHTML]="(a.followersCount > 1 ? 'Suivi par <strong>{n}</strong> personnes' : 'Suivi par <strong>{n}</strong> personne') | thtml: { n: a.followersCount }"></span></div>
             @if (a.isVerified) {
-              <div class="intro-row"><app-icon name="shield" [size]="20" /><span>{{ 'Artisan vérifié par Sna3i' | t }}</span></div>
+              <div class="intro-row"><app-icon name="shield" [size]="20" /><span>{{ 'Artisan vérifié par YedPro' | t }}</span></div>
             }
             @if (a.responseTimeLabel) {
               <div class="intro-row"><app-icon name="timer" [size]="20" /><span>{{ a.responseTimeLabel | t }}</span></div>
@@ -251,7 +251,7 @@ import { t, list } from '../../core/i18n/i18n';
                 <span class="rf-hint-ic"><app-icon name="shield" [size]="20" /></span>
                 <div>
                   <strong>{{ 'Des avis 100 % vérifiés' | t }}</strong>
-                  <p class="muted">{{ 'Sur Sna3i, seuls les clients ayant accepté un devis de {name} peuvent laisser un avis. Demandez un devis pour travailler avec {name}.' | t: { name: firstName(a.fullName) } }}</p>
+                  <p class="muted">{{ 'Sur YedPro, seuls les clients ayant accepté un devis de {name} peuvent laisser un avis. Demandez un devis pour travailler avec {name}.' | t: { name: firstName(a.fullName) } }}</p>
                   <button class="btn btn-secondary btn-sm" (click)="contact()"><app-icon name="quote" [size]="16" /> {{ 'Demander un devis' | t }}</button>
                 </div>
               </div>

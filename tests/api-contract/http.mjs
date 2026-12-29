@@ -16,7 +16,7 @@ export function httpRequest(base, method, path, { headers = {}, body = null, tim
     const req = lib.request(url, {
       method,
       agent: agents[url.protocol],
-      headers: { 'User-Agent': 'Sna3i-contract-test/1.0', ...headers, ...(body ? { 'Content-Length': body.length } : {}) }
+      headers: { 'User-Agent': 'YedPro-contract-test/1.0', ...headers, ...(body ? { 'Content-Length': body.length } : {}) }
     }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
@@ -32,7 +32,7 @@ export function httpRequest(base, method, path, { headers = {}, body = null, tim
 
 /** Corps multipart/form-data. parts : [{ name, value }] ou [{ name, filename, type, data: Buffer }]. */
 export function multipart(parts) {
-  const boundary = '----Sna3iContractBoundary7MA4YWxkTrZu0gW';
+  const boundary = '----YedProContractBoundary7MA4YWxkTrZu0gW';
   const chunks = [];
   for (const p of parts) {
     let head = `--${boundary}\r\nContent-Disposition: form-data; name="${p.name}"`;

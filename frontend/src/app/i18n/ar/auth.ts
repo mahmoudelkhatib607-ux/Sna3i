@@ -10,8 +10,8 @@ export default {
   'Nouveau mot de passe (6 caractères min.)': 'كلمة مرور جديدة (6 أحرف على الأقل)',
   'Choisir votre ville': 'اختر مدينتك',
   'Je suis': 'أنا',
-  'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de Sna3i.':
-    'بالنقر على «تسجيل»، فإنك توافق على أن تكون معلومات ملفك الشخصي مرئية لأعضاء Sna3i الآخرين.',
+  'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de YedPro.':
+    'بالنقر على «تسجيل»، فإنك توافق على أن تكون معلومات ملفك الشخصي مرئية لأعضاء YedPro الآخرين.',
   'Création…': 'جارٍ إنشاء الحساب…',
   'S’inscrire': 'تسجيل',
   'Vous avez déjà un compte ?': 'هل لديك حساب بالفعل؟',
@@ -23,8 +23,8 @@ export default {
   'Saisissez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.':
     'أدخل البريد الإلكتروني المرتبط بحسابك، وسنرسل إليك رابطًا لاختيار كلمة مرور جديدة.',
   'Vérifiez votre boîte de réception.': 'تحقّق من بريدك الوارد.',
-  'Si un compte Sna3i est associé à <strong>{email}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.':
-    'إذا كان هناك حساب Sna3i مرتبط بـ <strong>{email}</strong>، فستصلك رسالة بريد إلكتروني تتضمّن رابطًا لإعادة تعيين كلمة المرور. هذا الرابط صالح لمدة ساعتين.',
+  'Si un compte YedPro est associé à <strong>{email}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.':
+    'إذا كان هناك حساب YedPro مرتبط بـ <strong>{email}</strong>، فستصلك رسالة بريد إلكتروني تتضمّن رابطًا لإعادة تعيين كلمة المرور. هذا الرابط صالح لمدة ساعتين.',
   'Pensez à regarder dans les courriers indésirables.': 'لا تنسَ التحقّق من مجلد الرسائل غير المرغوب فيها.',
   'Retour à la connexion': 'العودة إلى تسجيل الدخول',
   'Envoyer le lien': 'إرسال الرابط',
@@ -53,10 +53,10 @@ export default {
   'Pourquoi signalez-vous ce profil ?': 'لماذا تُبلغ عن هذا الملف الشخصي؟',
   'Pourquoi signalez-vous ce commentaire ?': 'لماذا تُبلغ عن هذا التعليق؟',
   'Pourquoi signalez-vous cette publication ?': 'لماذا تُبلغ عن هذا المنشور؟',
-  'Votre signalement est anonyme. L’équipe Sna3i l’examinera.': 'بلاغك مجهول الهوية، وسيراجعه فريق Sna3i.',
+  'Votre signalement est anonyme. L’équipe YedPro l’examinera.': 'بلاغك مجهول الهوية، وسيراجعه فريق YedPro.',
   'Précisions (facultatif)': 'تفاصيل إضافية (اختياري)',
   'Votre signalement a bien été envoyé.': 'تم إرسال بلاغك بنجاح.',
-  'Nous vous remercions de contribuer à la sécurité de Sna3i.': 'شكرًا لمساهمتك في الحفاظ على أمان Sna3i.',
+  'Nous vous remercions de contribuer à la sécurité de YedPro.': 'شكرًا لمساهمتك في الحفاظ على أمان YedPro.',
   'Vous ne verrez plus ses publications et vous ne pourrez plus vous écrire ni vous appeler.':
     'لن ترى منشورات هذا الشخص بعد الآن، ولن يعود بإمكانكما التراسل أو الاتصال ببعضكما.',
   'Impossible d’envoyer le signalement. Réessayez.': 'تعذّر إرسال البلاغ. أعد المحاولة.',

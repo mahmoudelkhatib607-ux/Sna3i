@@ -12,7 +12,7 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const PROMPT_KEY = 'sna3i_push_prompt';
+const PROMPT_KEY = 'yedpro_push_prompt';
 
 /**
  * Application installable et notifications push :
@@ -74,7 +74,7 @@ export class PushService {
     return this.supported && this.auth.isLoggedIn() && this.permission() === 'default' && !this.promptDismissed();
   }
 
-  /** Sur iPhone dans Safari : il faut d'abord ajouter Sna3i à l'écran d'accueil. */
+  /** Sur iPhone dans Safari : il faut d'abord ajouter YedPro à l'écran d'accueil. */
   get needsIosInstall(): boolean { return this.isIos && !this.installed(); }
 
   dismissPrompt() {

@@ -13,7 +13,7 @@ import { t } from '../../core/i18n/i18n';
   imports: [FormsModule, RouterLink, IconComponent, I18N],
   template: `
   <div class="pw-page">
-    <a routerLink="/login" class="pw-logo">sna3i</a>
+    <a routerLink="/login" class="pw-logo"><img src="icons/logo.png" alt="" class="brand-mark small" />YedPro</a>
     <form class="pw-card" (ngSubmit)="submit()">
       <h2>{{ (done ? 'Mot de passe modifié' : 'Choisissez un nouveau mot de passe') | t }}</h2>
       <div class="pw-body">

@@ -1,19 +1,19 @@
-# Architecture du backend Sna3i
+# Architecture du backend YedPro
 
 Clean Architecture en 4 projets, domaine modélisé en DDD, cas d'utilisation en CQRS (fait maison, sans librairie).
 Les dépendances vont toujours vers l'intérieur :
 
 ```
-Sna3i.Api ──► Sna3i.Infrastructure ──► Sna3i.Application ──► Sna3i.Domain
+YedPro.Api ──► YedPro.Infrastructure ──► YedPro.Application ──► YedPro.Domain
     └──────────────────────────────────────►┘
 ```
 
 | Projet | Contient | Ne dépend pas de |
 | --- | --- | --- |
-| **Sna3i.Domain** | Entités, agrégats, objets-valeurs, événements du domaine, erreurs métier. Un dossier par contexte métier (Quotes, Messaging, Social…). | EF Core, ASP.NET, SignalR |
-| **Sna3i.Application** | Commandes et requêtes (CQRS), leurs handlers d'écriture, validateurs, réactions aux événements, ports (interfaces) : dépôts, notifications, temps réel. DTO de l'API (`Contracts`). | EF Core, ASP.NET, SignalR |
-| **Sna3i.Infrastructure** | EF Core (`AppDbContext`, configurations, migrations), dépôts, handlers de lecture, Identity/JWT, push, e-mail, SMS, fichiers, tâches de fond. | Api |
-| **Sna3i.Api** | Contrôleurs minces, hubs SignalR, adaptateurs temps réel, `Program.cs` (composition). | — |
+| **YedPro.Domain** | Entités, agrégats, objets-valeurs, événements du domaine, erreurs métier. Un dossier par contexte métier (Quotes, Messaging, Social…). | EF Core, ASP.NET, SignalR |
+| **YedPro.Application** | Commandes et requêtes (CQRS), leurs handlers d'écriture, validateurs, réactions aux événements, ports (interfaces) : dépôts, notifications, temps réel. DTO de l'API (`Contracts`). | EF Core, ASP.NET, SignalR |
+| **YedPro.Infrastructure** | EF Core (`AppDbContext`, configurations, migrations), dépôts, handlers de lecture, Identity/JWT, push, e-mail, SMS, fichiers, tâches de fond. | Api |
+| **YedPro.Api** | Contrôleurs minces, hubs SignalR, adaptateurs temps réel, `Program.cs` (composition). | — |
 
 Seule exception assumée : `ApplicationUser` hérite d'`IdentityUser<Guid>` (paquet `Microsoft.Extensions.Identity.Stores`
 dans le domaine), pour garder les navigations et le schéma existants.
@@ -81,7 +81,7 @@ visites de profil et suppression d'une publication.
 Aucun handler ni dépôt n'est déclaré à la main :
 - `AddApplication()` et `AddInfrastructure()` analysent leur assembly et enregistrent chaque handler de commande, requête,
   événement et chaque validateur ;
-- toute classe de l'infrastructure qui implémente une interface non générique de `Sna3i.Application` (dépôt, service de lecture)
+- toute classe de l'infrastructure qui implémente une interface non générique de `YedPro.Application` (dépôt, service de lecture)
   est enregistrée pour la requête HTTP, sauf si l'interface l'est déjà. Un adaptateur qui doit être un singleton se déclare
   explicitement dans `DependencyInjection.cs`.
 
@@ -98,12 +98,12 @@ Aucun handler ni dépôt n'est déclaré à la main :
    `Quotes/EventHandlers` (`IPostCommitHandler`).
 3. **Infrastructure** : la méthode du dépôt si besoin ; pour une lecture, le handler dans `Persistence/Queries/Quotes`.
 4. **Api** : une action d'une ligne dans le contrôleur (`SendNoContent(new RespondToQuoteCommand(...))`).
-5. **Tests** : règles métier dans `tests/Sna3i.Domain.Tests` ; contrat HTTP avec `tests/api-contract`.
+5. **Tests** : règles métier dans `tests/YedPro.Domain.Tests` ; contrat HTTP avec `tests/api-contract`.
 
 ## Vérifications
 
 ```powershell
-dotnet build backend/Sna3i.sln
-dotnet test backend/tests/Sna3i.Domain.Tests
+dotnet build backend/YedPro.sln
+dotnet test backend/tests/YedPro.Domain.Tests
 node tests/api-contract/contract.mjs <dll> out/nouveau.json ; node tests/api-contract/compare.mjs out/reference.json out/nouveau.json
 ```

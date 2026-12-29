@@ -2,7 +2,7 @@
 @import 'leaflet/dist/leaflet.css';
 
 /* =====================================================================
-   Sna3i — design system (inspiré de l'UI des grands réseaux sociaux)
+   YedPro — design system (inspiré de l'UI des grands réseaux sociaux)
    ===================================================================== */
 :root {
   --blue: #1877F2;
@@ -308,3 +308,8 @@ html[dir=rtl] input[type=password], html[dir=rtl] .ltr { direction: ltr; text-al
 /* Champ en dir="auto" encore vide : le texte indicatif suit le sens de la page (sinon Chrome l'affiche de gauche à droite). */
 html[dir=rtl] input[dir=auto]:placeholder-shown,
 html[dir=rtl] textarea[dir=auto]:placeholder-shown { direction: rtl; }
+
+/* Logo des pages de connexion */
+.brand-mark { display: block; width: 132px; height: 132px; margin-bottom: 8px; }
+.brand-mark.small { width: 88px; height: 88px; margin: 0 auto 4px; }
+@media (max-width: 900px) { .brand-mark { width: 88px; height: 88px; margin: 0 auto 4px; } }

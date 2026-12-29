@@ -34,7 +34,7 @@ export const LANGS: readonly LangInfo[] = [
   { code: 'aeb', label: 'الدارجة التونسية', dir: 'rtl', htmlLang: 'ar-TN', locale: 'ar-TN' }
 ];
 
-const STORAGE_KEY = 'sna3i_lang';
+const STORAGE_KEY = 'yedpro_lang';
 
 /** Langue choisie (stockée), sinon arabe si l'appareil est réglé en arabe, sinon français. */
 function detect(): Lang {

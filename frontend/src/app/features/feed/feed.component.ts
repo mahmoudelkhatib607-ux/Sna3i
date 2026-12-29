@@ -124,7 +124,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
           @for (c of cities; track c.id) { <option [ngValue]="c.id">{{ c.name | t }}</option> }
         </select>
       </div>
-      <div class="side-foot">{{ 'Sna3i · Artisans de Tunisie © 2026' | t }}</div>
+      <div class="side-foot">{{ 'YedPro · Artisans de Tunisie © 2026' | t }}</div>
     </aside>
 
     <!-- ============ Colonne centrale : fil ============ -->
@@ -180,7 +180,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
         } @else {
           <div class="card welcome">
             <div>
-              <h3>{{ 'Bienvenue sur Sna3i' | t }}</h3>
+              <h3>{{ 'Bienvenue sur YedPro' | t }}</h3>
               <p class="muted">{{ 'Connectez-vous pour suivre des artisans, commenter leurs réalisations et demander des devis.' | t }}</p>
             </div>
             <div class="welcome-actions">
@@ -1116,7 +1116,7 @@ export class FeedComponent implements OnInit, OnDestroy {
 
   // --- Stories vues / non vues (persistées en localStorage) ---
   private seenStories = new Set<string>();
-  private readonly SEEN_KEY = 'sna3i_seen_stories';
+  private readonly SEEN_KEY = 'yedpro_seen_stories';
 
   private loadSeenStories() {
     try {

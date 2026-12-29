@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import { LANG, Lang, switchLanguage } from './i18n';
 
-const SYNC_KEY = 'sna3i_lang_synced';
+const SYNC_KEY = 'yedpro_lang_synced';
 
 /**
  * Langue de l'utilisateur côté serveur : elle sert aux textes produits par l'API quand l'appli

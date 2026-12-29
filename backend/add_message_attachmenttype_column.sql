@@ -1,6 +1,6 @@
 -- Ajoute la colonne "AttachmentType" (image / video / audio) à la table Messages.
 -- Idempotent : ne fait rien si la colonne existe déjà.
-USE [Sna3i];
+USE [YedPro];
 GO
 
 IF COL_LENGTH('dbo.Messages', 'AttachmentType') IS NULL

@@ -110,7 +110,7 @@ const PAGE = 50;
             <div class="m-start">
               <app-avatar [name]="activeName" [src]="activeAvatar" [size]="64" />
               <strong>{{ activeName }}</strong>
-              <span class="muted small">{{ 'Début de votre conversation sur Sna3i' | t }}</span>
+              <span class="muted small">{{ 'Début de votre conversation sur YedPro' | t }}</span>
             </div>
           }
           @for (item of timeline; track item.key) {

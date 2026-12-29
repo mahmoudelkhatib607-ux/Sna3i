@@ -25,7 +25,7 @@ export default {
   'Lancer un appel vidéo': 'اعمل مكالمة فيديو',
   'Signaler {name}': 'بلّغ على {name}',
   'Personnes bloquées': 'الناس اللي بلوكيتهم',
-  'Début de votre conversation sur Sna3i': 'هذي بداية الدردشة متاعكم على Sna3i',
+  'Début de votre conversation sur YedPro': 'هذي بداية الدردشة متاعكم على YedPro',
   '{title} — rappeler': '{title} — عاود اطلب',
   'Ouvrir la position sur OpenStreetMap': 'حلّ الموقع على OpenStreetMap',
   'Voir la position': 'شوف الموقع',

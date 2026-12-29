@@ -1,6 +1,6 @@
 -- Ajoute la colonne "Background" (fond coloré des posts façon Facebook) à la table Posts.
 -- Idempotent : ne fait rien si la colonne existe déjà.
-USE [Sna3i];
+USE [YedPro];
 GO
 
 IF COL_LENGTH('dbo.Posts', 'Background') IS NULL

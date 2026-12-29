@@ -1,11 +1,11 @@
 /*
- * Sna3i : service worker de l'application installable.
+ * YedPro : service worker de l'application installable.
  *  - Notifications push (messages, appels, cloche) même quand l'application est fermée.
  *  - Boutons « Répondre » / « Refuser » sur un appel entrant.
  *  - Démarrage hors connexion : la dernière version de l'application reste disponible.
  * Le contenu des notifications arrive déjà traduit dans la langue de l'utilisateur (serveur).
  */
-const VERSION = 'sna3i-v1';
+const VERSION = 'yedpro-v3';
 const SHELL = VERSION + '-shell';
 const ASSETS = VERSION + '-assets';
 const ICON = '/icons/icon-192.png';
@@ -20,12 +20,21 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('sna3i-') && !k.startsWith(VERSION)).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => OWN_CACHE.test(k) && !k.startsWith(VERSION)).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
 // ---------- Cache : pages en « réseau d'abord », fichiers à nom versionné en « cache d'abord » ----------
+
+/** Nos caches, y compris ceux d'avant le changement de nom de l'application. */
+const OWN_CACHE = /^(yedpro|sna3i)-/;
+
+/**
+ * Serveur de développement : un fichier peut y changer sans changer de nom (dépendances recalculées par Vite).
+ * Servi depuis le cache, il chargerait une seconde copie d'Angular : on demande donc toujours le réseau d'abord.
+ */
+const IS_DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 
 const HASHED = /-[A-Z0-9]{8}\.(js|css|woff2?|png|svg|jpg|webp)$/;
 
@@ -49,7 +58,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (HASHED.test(url.pathname)) {
+  if (!IS_DEV && HASHED.test(url.pathname)) {
     event.respondWith((async () => {
       const hit = await caches.match(req);
       if (hit) return hit;
@@ -81,7 +90,7 @@ const declinedHere = new Map();
 self.addEventListener('push', event => {
   let d;
   try { d = event.data ? event.data.json() : {}; }
-  catch { d = { title: 'Sna3i', body: event.data ? event.data.text() : '' }; }
+  catch { d = { title: 'YedPro', body: event.data ? event.data.text() : '' }; }
   event.waitUntil(handlePush(d || {}));
 });
 
@@ -128,7 +137,7 @@ function show(d, extra) {
     ...extra,
   };
   if (!options.tag) delete options.renotify;
-  return self.registration.showNotification(d.title || 'Sna3i', options);
+  return self.registration.showNotification(d.title || 'YedPro', options);
 }
 
 self.addEventListener('notificationclick', event => {

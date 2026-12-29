@@ -149,7 +149,7 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
             <h2>{{ 'Vos badges' | t }}</h2>
             <div class="b-row" [class.on]="d.isVerified">
               <app-icon [name]="d.isVerified ? 'checkCircle' : 'shield'" [size]="22" />
-              <span><strong>{{ 'Profil vérifié' | t }}</strong><small>{{ (d.isVerified ? 'Identité et activité contrôlées par Sna3i.' : 'Déposez votre CIN et votre patente.') | t }}</small></span>
+              <span><strong>{{ 'Profil vérifié' | t }}</strong><small>{{ (d.isVerified ? 'Identité et activité contrôlées par YedPro.' : 'Déposez votre CIN et votre patente.') | t }}</small></span>
               @if (!d.isVerified) { <a class="btn btn-secondary btn-sm" routerLink="/verification">{{ 'Faire vérifier' | t }}</a> }
             </div>
             <div class="b-row" [class.on]="d.phoneVerified">

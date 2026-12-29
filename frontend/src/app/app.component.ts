@@ -33,7 +33,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
   <header class="topbar">
     <!-- Gauche : logo + recherche -->
     <div class="top-left">
-      <a routerLink="/feed" class="logo" [attr.aria-label]="'Accueil Sna3i' | t">S</a>
+      <a routerLink="/feed" class="logo" [attr.aria-label]="'Accueil YedPro' | t"><img src="icons/logo.png" alt="" /></a>
       <app-search-bar></app-search-bar>
     </div>
 
@@ -242,7 +242,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
                 <span class="side-ic gray"><app-icon name="logout" [size]="20" /></span>
                 <span class="side-label">{{ 'Se déconnecter' | t }}</span>
               </button>
-              <div class="acct-foot">{{ 'Sna3i · Artisans de Tunisie © 2026' | t }}</div>
+              <div class="acct-foot">{{ 'YedPro · Artisans de Tunisie © 2026' | t }}</div>
             </div>
           }
         </div>
@@ -260,7 +260,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
     @if (push.shouldPrompt) {
       <div class="push-banner" role="dialog" [attr.aria-label]="'Notifications' | t">
         <span class="pb-ic"><app-icon name="bell" [size]="22" /></span>
-        <p>{{ 'Recevez vos messages et appels même quand Sna3i est fermé.' | t }}</p>
+        <p>{{ 'Recevez vos messages et appels même quand YedPro est fermé.' | t }}</p>
         <div class="pb-actions">
           <button class="btn btn-flat btn-sm" (click)="push.dismissPrompt()">{{ 'Plus tard' | t }}</button>
           <button class="btn btn-primary btn-sm" (click)="enablePush()" [disabled]="push.busy()">{{ 'Activer' | t }}</button>
@@ -287,12 +287,8 @@ type Menu = 'apps' | 'notif' | 'account' | null;
     main.with-chrome { padding-top: var(--topbar-h); }
 
     .top-left { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-      background: radial-gradient(circle at 30% 25%, #3d93ff, #1877F2 55%, #0b5fd6);
-      color: #fff; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 24px; letter-spacing: -.02em; text-decoration: none !important;
-    }
+    .logo { width: 44px; height: 44px; flex-shrink: 0; }
+    .logo img { display: block; width: 100%; height: 100%; }
     .logo:hover { filter: brightness(1.06); }
 
     .top-center { flex: 0 1 680px; display: flex; justify-content: center; align-items: stretch; height: 100%; gap: 8px; }
@@ -458,7 +454,7 @@ export class AppComponent implements OnInit {
   }
 
   get iosHelp(): string {
-    return t('Pour recevoir vos appels et messages sur iPhone, installez Sna3i : touchez Partager, puis « Sur l’écran d’accueil ».');
+    return t('Pour recevoir vos appels et messages sur iPhone, installez YedPro : touchez Partager, puis « Sur l’écran d’accueil ».');
   }
 
   async enablePush() {

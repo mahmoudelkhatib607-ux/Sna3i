@@ -36,7 +36,7 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
           <div>
             <strong>{{ st.isVerified ? ('Votre profil est vérifié' | t) : pendingDocs ? ('Dossier en cours d’examen' | t) : ('Profil non vérifié' | t) }}</strong>
             <span>{{ st.isVerified ? ('Le badge de vérification est affiché sur votre profil.' | t)
-              : pendingDocs ? ('L’équipe Sna3i examine vos pièces, généralement sous 48 h. Vous serez notifié.' | t)
+              : pendingDocs ? ('L’équipe YedPro examine vos pièces, généralement sous 48 h. Vous serez notifié.' | t)
               : ('Confirmez votre téléphone et déposez vos pièces pour demander le badge.' | t) }}</span>
           </div>
         </div>
@@ -68,7 +68,7 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
                 {{ cooldown > 0 ? ('Renvoyer ({n} s)' | t: { n: cooldown }) : ('Renvoyer le code' | t) }}
               </button>
             </div>
-            @if (devHint) { <p class="vf-dev"><app-icon name="info" [size]="14" /> {{ 'Mode développement : aucun SMS réel n’est envoyé, le code est écrit dans' | t }} <code>backend/Sna3i.Api/App_Data/sms</code> {{ 'et dans les logs de l’API.' | t }}</p> }
+            @if (devHint) { <p class="vf-dev"><app-icon name="info" [size]="14" /> {{ 'Mode développement : aucun SMS réel n’est envoyé, le code est écrit dans' | t }} <code>backend/YedPro.Api/App_Data/sms</code> {{ 'et dans les logs de l’API.' | t }}</p> }
           }
           @if (phoneError) { <p class="error" role="alert">{{ phoneError }}</p> }
         }
@@ -240,7 +240,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
       next: d => {
         this.uploading[type] = false;
         if (this.st) this.st = { ...this.st, documents: [...this.st.documents.filter(x => x.type !== type || x.status === 1), d] };
-        this.toast.show(t('Pièce déposée. Elle sera examinée par l’équipe Sna3i.'));
+        this.toast.show(t('Pièce déposée. Elle sera examinée par l’équipe YedPro.'));
       },
       error: (e: HttpErrorResponse) => { this.uploading[type] = false; this.docError = this.msg(e, t('Dépôt impossible.')); }
     });

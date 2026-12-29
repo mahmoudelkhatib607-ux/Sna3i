@@ -8,7 +8,7 @@ export default {
   'Rechercher « <strong>{q}</strong> »': 'لوّج على « <strong>{q}</strong> »',
   'Métiers': 'الصنعات',
   'Aucune suggestion. Appuyez sur Entrée pour lancer la recherche.': 'ما فمّا حتى اقتراح. اضغط على «إدخال» باش تلوّج.',
-  'Rechercher sur Sna3i': 'لوّج في Sna3i',
+  'Rechercher sur YedPro': 'لوّج في YedPro',
   'Effacer': 'امسح',
   'Rechercher un artisan, un métier…': 'لوّج على صنايعي ولّا صنعة…',
   'Tapez un nom, un mot-clé ou un métier.': 'اكتب اسم، كلمة ولّا صنعة.',
@@ -88,7 +88,7 @@ export default {
   'Note de <strong>{note}</strong> sur {n} avis': 'التقييم <strong>{note}</strong> (عدد التقييمات: {n})',
   'Suivi par <strong>{n}</strong> personne': 'عدد المتابعين: <strong>{n}</strong>',
   'Suivi par <strong>{n}</strong> personnes': 'عدد المتابعين: <strong>{n}</strong>',
-  'Artisan vérifié par Sna3i': 'صنايعي موثّق من Sna3i',
+  'Artisan vérifié par YedPro': 'صنايعي موثّق من YedPro',
   'Intervient en <strong>urgence</strong>': 'يجي في <strong>الحالات المستعجلة</strong>',
   'Toutes les photos': 'التصاور الكل',
   'Aucune publication': 'ما فمّا حتى بوست',
@@ -113,8 +113,8 @@ export default {
   'Décrivez votre expérience…': 'احكي على التجربة متاعك…',
   'Publier mon avis': 'انشر التقييم متاعي',
   'Des avis 100 % vérifiés': 'تقييمات موثّقة 100%',
-  'Sur Sna3i, seuls les clients ayant accepté un devis de {name} peuvent laisser un avis. Demandez un devis pour travailler avec {name}.':
-    'في Sna3i، كان الحرفاء اللي قبلو دوفي من عند {name} ينجمو يحطّو تقييم. اطلب دوفي باش تخدم مع {name}.',
+  'Sur YedPro, seuls les clients ayant accepté un devis de {name} peuvent laisser un avis. Demandez un devis pour travailler avec {name}.':
+    'في YedPro، كان الحرفاء اللي قبلو دوفي من عند {name} ينجمو يحطّو تقييم. اطلب دوفي باش تخدم مع {name}.',
   '{note} sur 5': '{note} على 5',
   'Avis laissé après un devis accepté': 'تقييم تحطّ بعد ما تقبل الدوفي',
   'Avis vérifié': 'تقييم موثّق',

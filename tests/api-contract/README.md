@@ -1,4 +1,4 @@
-# Test de contrat de l'API Sna3i
+# Test de contrat de l'API YedPro
 
 Filet de non-régression pour la refactorisation du backend (DDD / Clean Architecture) : on rejoue
 **le même scénario** sur l'ancienne et sur la nouvelle version de l'API, chacune sur une base
@@ -16,21 +16,21 @@ refus d'appel, mot de passe oublié. Les hubs SignalR ne sont pas couverts.
 
 - Node 22 ou plus (aucune dépendance npm), runtime .NET 8, certificat de développement HTTPS (`dotnet dev-certs https`).
 - SQL Server local avec authentification Windows et `sqlcmd` dans le PATH.
-- Port **7200** libre. L'API de développement (7100, base `Sna3i`) n'est ni utilisée ni arrêtée.
+- Port **7200** libre. L'API de développement (7100, base `YedPro`) n'est ni utilisée ni arrêtée.
 
 ## Lancer
 
 ```powershell
 cd tests\api-contract
 
-# Version de référence, publiée une fois depuis le commit de référence (avant la refactorisation) :
-#   git worktree add ..\..\..\sna3i-ref a0aad3c
-#   dotnet publish ..\..\..\sna3i-ref\backend\Sna3i.Api -c Release -o out\baseline
-# (DLL par défaut : out\baseline\Sna3i.Api.dll, ou variable SNA3I_BASELINE_DLL)
+# Version de référence, publiée une fois depuis le commit de départ, avant vos changements :
+#   git worktree add ..\..\..\yedpro-ref HEAD      (depuis le renommage en YedPro)
+#   dotnet publish ..\..\..\yedpro-ref\backend\YedPro.Api -c Release -o out\baseline
+# (DLL par défaut : out\baseline\YedPro.Api.dll, ou variable YEDPRO_BASELINE_DLL)
 node contract.mjs                                   # → out\contract-<horodatage>.json
 
 # Nouvelle version (DLL compilée, ex. après dotnet build)
-node contract.mjs ..\..\backend\Sna3i.Api\bin\Debug\net8.0\Sna3i.Api.dll out\nouveau.json
+node contract.mjs ..\..\backend\YedPro.Api\bin\Debug\net8.0\YedPro.Api.dll out\nouveau.json
 
 # Comparaison
 node compare.mjs out\reference.json out\nouveau.json
@@ -49,8 +49,8 @@ Scripts utilisables seuls :
 
 | Script | Rôle |
 | --- | --- |
-| `db-reset.mjs [--refresh]` | Sauvegarde COPY_ONLY de `Sna3i` (une seule fois, `Sna3i_contract_seed.bak` dans le dossier Backup de SQL Server ; `--refresh` pour la refaire), puis restauration dans `Sna3i_Contract`. La base `Sna3i` n'est jamais écrite. |
-| `start-api.mjs [dll] [journal]` | Lance la DLL (dossier courant = dossier de la DLL, `Development`, `https://localhost:7200`, base `Sna3i_Contract`), attend qu'elle réponde ; Ctrl+C l'arrête. |
+| `db-reset.mjs [--refresh]` | Sauvegarde COPY_ONLY de `YedPro` (une seule fois, `YedPro_contract_seed.bak` dans le dossier Backup de SQL Server ; `--refresh` pour la refaire), puis restauration dans `YedPro_Contract`. La base `YedPro` n'est jamais écrite. |
+| `start-api.mjs [dll] [journal]` | Lance la DLL (dossier courant = dossier de la DLL, `Development`, `https://localhost:7200`, base `YedPro_Contract`), attend qu'elle réponde ; Ctrl+C l'arrête. |
 | `run.mjs <apiUrl> <sortie> [dossier de la DLL]` | Joue le scénario contre une API déjà lancée (le dossier sert à lire les SMS et e-mails simulés dans `App_Data`). |
 | `compare.mjs <a> <b> [--max 30] [--strict-tokens]` | Différences étape par étape : statut, chemin, type, puis corps (`chemin JSON : ancien ⇒ nouveau`). Un GUID en plus ou en moins décale les numéros `#n` suivants : la comparaison accepte une renumérotation si elle reste cohérente (un-pour-un) sur toute l'exécution, sinon elle signale l'endroit ; `--strict-tokens` compare les numéros tels quels. |
 
@@ -64,11 +64,11 @@ Chaque exécution utilise un port et une base de test. Pour en lancer plusieurs 
 les siens, et une **copie** du dossier de la DLL (les SMS et e-mails simulés sont lus dans son `App_Data`) :
 
 ```powershell
-$env:SNA3I_CONTRACT_PORT = "7201"; $env:SNA3I_CONTRACT_DB = "Sna3i_Contract_2"
-node contract.mjs C:\copie\Sna3i.Api.dll out\nouveau.json
+$env:YEDPRO_CONTRACT_PORT = "7201"; $env:YEDPRO_CONTRACT_DB = "YedPro_Contract_2"
+node contract.mjs C:\copie\YedPro.Api.dll out\nouveau.json
 ```
 
-Le nom de la base doit commencer par `Sna3i_Contract` : la base de démo `Sna3i` n'est jamais écrite.
+Le nom de la base doit commencer par `YedPro_Contract` : la base de démo `YedPro` n'est jamais écrite.
 
 ## Comparer correctement
 
@@ -93,6 +93,3 @@ Rien n'est trié : l'ordre renvoyé par l'API fait partie du contrat. Si une dif
 l'ordre d'éléments à égalité de critère de tri (ex. artisans de même note), il s'agit d'un ordre que
 l'API ne spécifie pas : à juger au cas par cas.
 
-À savoir : dans la version de référence, `POST /posts/{id}/photos` répond **500**
-(`DbUpdateConcurrencyException`) ; le contrat l'enregistre tel quel. Le bug est corrigé depuis (**200**) : la comparaison
-avec cette référence montre donc 5 étapes différentes, toutes dues à la photo ajoutée.

@@ -1,6 +1,6 @@
 // Test de contrat en une commande : base restaurée à neuf → API lancée → scénario → arrêt.
 //
-//   node contract.mjs [chemin\Sna3i.Api.dll] [fichier de sortie]
+//   node contract.mjs [chemin\YedPro.Api.dll] [fichier de sortie]
 //
 // Par défaut : la version de référence (baseline) et out\contract-<horodatage>.json.
 // Le journal de l'API est écrit à côté du fichier de sortie (<sortie>.api.log).

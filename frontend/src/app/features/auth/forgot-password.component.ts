@@ -12,7 +12,7 @@ import { t } from '../../core/i18n/i18n';
   imports: [FormsModule, RouterLink, I18N],
   template: `
   <div class="pw-page">
-    <a routerLink="/login" class="pw-logo">sna3i</a>
+    <a routerLink="/login" class="pw-logo"><img src="icons/logo.png" alt="" class="brand-mark small" />YedPro</a>
     <form class="pw-card" (ngSubmit)="submit()">
       <h2>{{ 'Mot de passe oublié' | t }}</h2>
       <div class="pw-body">
@@ -22,7 +22,7 @@ import { t } from '../../core/i18n/i18n';
           @if (error) { <div class="error">{{ error }}</div> }
         } @else {
           <p><strong>{{ 'Vérifiez votre boîte de réception.' | t }}</strong></p>
-          <p [innerHTML]="'Si un compte Sna3i est associé à <strong>{email}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.' | thtml: { email }"></p>
+          <p [innerHTML]="'Si un compte YedPro est associé à <strong>{email}</strong>, vous allez recevoir un e-mail avec un lien de réinitialisation. Ce lien est valable 2 heures.' | thtml: { email }"></p>
           <p class="muted small">{{ 'Pensez à regarder dans les courriers indésirables.' | t }}</p>
         }
       </div>

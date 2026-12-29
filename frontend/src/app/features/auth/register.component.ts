@@ -13,7 +13,7 @@ import { t } from '../../core/i18n/i18n';
   imports: [FormsModule, RouterLink, I18N],
   template: `
   <div class="reg-page">
-    <a routerLink="/login" class="wordmark">sna3i</a>
+    <a routerLink="/login" class="wordmark"><img src="icons/logo.png" alt="" class="brand-mark small" />YedPro</a>
 
     <form class="reg-card" (ngSubmit)="submit()">
       <header class="reg-head">
@@ -55,7 +55,7 @@ import { t } from '../../core/i18n/i18n';
           </div>
         }
 
-        <p class="legal">{{ 'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de Sna3i.' | t }}</p>
+        <p class="legal">{{ 'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de YedPro.' | t }}</p>
 
         @if (error) { <div class="error">{{ error }}</div> }
         <button type="submit" class="btn btn-green signup" [disabled]="loading">

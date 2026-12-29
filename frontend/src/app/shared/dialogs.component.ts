@@ -66,7 +66,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
         <div class="dl-body">
           @if (!reportDone) {
             <p class="dl-lead">{{ reportQuestion(r.type) }}</p>
-            <p class="muted small">{{ 'Votre signalement est anonyme. L’équipe Sna3i l’examinera.' | t }}</p>
+            <p class="muted small">{{ 'Votre signalement est anonyme. L’équipe YedPro l’examinera.' | t }}</p>
             @for (reason of reasons(r.type); track reason) {
               <label class="dl-radio">
                 <input type="radio" name="reason" [value]="reason" [(ngModel)]="reportReason" />
@@ -79,7 +79,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
             <div class="dl-done">
               <span class="dl-done-ic"><app-icon name="check" [size]="28" /></span>
               <p><strong>{{ 'Votre signalement a bien été envoyé.' | t }}</strong></p>
-              <p class="muted">{{ 'Nous vous remercions de contribuer à la sécurité de Sna3i.' | t }}</p>
+              <p class="muted">{{ 'Nous vous remercions de contribuer à la sécurité de YedPro.' | t }}</p>
             </div>
             @if (r.user && r.user.id !== auth.userId) {
               <button class="dl-option" (click)="askBlockFromReport(r)">

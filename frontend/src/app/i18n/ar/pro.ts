@@ -108,7 +108,7 @@ export default {
   '{n} j': { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' },
   'Graphique': 'رسم بياني',
   'Tableau': 'جدول',
-  'Identité et activité contrôlées par Sna3i.': 'تحقّقت Sna3i من الهوية والنشاط.',
+  'Identité et activité contrôlées par YedPro.': 'تحقّقت YedPro من الهوية والنشاط.',
   'Déposez votre CIN et votre patente.': 'ارفع بطاقة التعريف الوطنية والباتيندة.',
   'Votre numéro est confirmé par SMS.': 'تم تأكيد رقمك عبر SMS.',
   'Confirmez votre numéro en 1 minute.': 'أكّد رقمك في دقيقة واحدة.',
@@ -190,8 +190,8 @@ export default {
   'Dossier en cours d’examen': 'الملف قيد المراجعة',
   'Profil non vérifié': 'ملف شخصي غير موثّق',
   'Le badge de vérification est affiché sur votre profil.': 'شارة التوثيق ظاهرة على ملفك الشخصي.',
-  'L’équipe Sna3i examine vos pièces, généralement sous 48 h. Vous serez notifié.':
-    'يراجع فريق Sna3i وثائقك، عادةً خلال 48 ساعة. ستتلقّى إشعارًا.',
+  'L’équipe YedPro examine vos pièces, généralement sous 48 h. Vous serez notifié.':
+    'يراجع فريق YedPro وثائقك، عادةً خلال 48 ساعة. ستتلقّى إشعارًا.',
   'Confirmez votre téléphone et déposez vos pièces pour demander le badge.': 'أكّد رقم هاتفك وارفع وثائقك لطلب الشارة.',
   'Téléphone': 'الهاتف',
   '{phone} est confirmé.': 'تم تأكيد الرقم {phone}.',
@@ -225,7 +225,7 @@ export default {
   'Numéro confirmé.': 'تم تأكيد الرقم.',
   'Code incorrect.': 'الرمز غير صحيح.',
   'Fichier trop volumineux (8 Mo maximum).': 'الملف كبير جدًا (8 م.ب كحد أقصى).',
-  'Pièce déposée. Elle sera examinée par l’équipe Sna3i.': 'تم رفع الوثيقة. سيراجعها فريق Sna3i.',
+  'Pièce déposée. Elle sera examinée par l’équipe YedPro.': 'تم رفع الوثيقة. سيراجعها فريق YedPro.',
   'Dépôt impossible.': 'تعذّر الرفع.',
   'Fichier introuvable.': 'الملف غير موجود.',
 

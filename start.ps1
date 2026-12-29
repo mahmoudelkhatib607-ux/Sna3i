@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Démarre Sna3i en local (API ASP.NET Core + front Angular) à partir d'un clone du dépôt.
+  Démarre YedPro en local (API ASP.NET Core + front Angular) à partir d'un clone du dépôt.
 
 .DESCRIPTION
   1. Vérifie les prérequis (.NET 8, Node.js).
@@ -23,7 +23,7 @@
   LocalDB de Visual Studio, avec moins de comptes de démo.
 
 .EXAMPLE
-  .\start.ps1 -ConnectionString "Server=localhost,1433;Database=Sna3i;User Id=sa;Password=...;TrustServerCertificate=True"
+  .\start.ps1 -ConnectionString "Server=localhost,1433;Database=YedPro;User Id=sa;Password=...;TrustServerCertificate=True"
   SQL Server avec authentification SQL (Docker, serveur distant…).
 #>
 [CmdletBinding()]
@@ -32,7 +32,7 @@ param(
     [string]$ConnectionString,
     # Instance SQL Server à utiliser en authentification Windows (ex. ".\SQLEXPRESS").
     [string]$Server,
-    [string]$Database = 'Sna3i',
+    [string]$Database = 'YedPro',
     # Nombre de comptes de démo créés au premier lancement (60 % d'artisans, 40 % de clients).
     [ValidateRange(10, 50000)][int]$DemoCount = 10000,
     # Ne pas créer de comptes de démo (seuls l'admin, les métiers et les villes sont créés).
@@ -46,7 +46,7 @@ $ErrorActionPreference = 'Continue'   # les erreurs des outils sont lues dans $L
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root = $PSScriptRoot
-$apiProject = Join-Path $root 'backend\Sna3i.Api\Sna3i.Api.csproj'
+$apiProject = Join-Path $root 'backend\YedPro.Api\YedPro.Api.csproj'
 $frontDir = Join-Path $root 'frontend'
 $apiUrl = 'https://localhost:7100'
 $frontUrl = 'http://localhost:4200'
@@ -129,7 +129,7 @@ if ($ConnectionString) {
         Stop-WithHelp ("Aucun SQL Server joignable (essayé : $($candidates -join ', ')).`n" +
             "Installez SQL Server Express ou LocalDB (https://aka.ms/sqlexpress), ou indiquez votre serveur :`n" +
             "  .\start.ps1 -Server 'MONPC\SQLEXPRESS'`n" +
-            "  .\start.ps1 -ConnectionString 'Server=...;Database=Sna3i;User Id=...;Password=...;TrustServerCertificate=True'")
+            "  .\start.ps1 -ConnectionString 'Server=...;Database=YedPro;User Id=...;Password=...;TrustServerCertificate=True'")
     }
 }
 $env:ConnectionStrings__Default = $ConnectionString
@@ -166,7 +166,7 @@ Write-Ok 'API compilée'
 
 Write-Step 'Base de données'
 $demoAccounts = 0
-try { $demoAccounts = [int](Invoke-SqlScalar $ConnectionString "SELECT COUNT(*) FROM AspNetUsers WHERE Email LIKE '%@demo.sna3i.tn'") } catch { $demoAccounts = 0 }
+try { $demoAccounts = [int](Invoke-SqlScalar $ConnectionString "SELECT COUNT(*) FROM AspNetUsers WHERE Email LIKE '%@demo.yedpro.tn'") } catch { $demoAccounts = 0 }
 $env:Logging__LogLevel__Default = 'Warning'   # pas de journal SQL détaillé pendant la préparation
 if ($NoDemo -or $demoAccounts -gt 0) {
     # Les migrations et les données de référence sont appliquées au démarrage de l'API.
@@ -190,15 +190,15 @@ if ($SetupOnly) {
 Write-Step "Lancement"
 foreach ($port in 7100, 4200) {
     if (Test-PortInUse $port) {
-        Stop-WithHelp "Le port $port est déjà utilisé (Sna3i tourne peut-être déjà dans une autre fenêtre). Fermez-la, puis relancez."
+        Stop-WithHelp "Le port $port est déjà utilisé (YedPro tourne peut-être déjà dans une autre fenêtre). Fermez-la, puis relancez."
     }
 }
 
 $shell = (Get-Process -Id $PID).Path
 $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
-$apiCommand = "`$host.UI.RawUI.WindowTitle = 'Sna3i - API (https://localhost:7100)'; " +
+$apiCommand = "`$host.UI.RawUI.WindowTitle = 'YedPro - API (https://localhost:7100)'; " +
     "dotnet run --project $(& $q $apiProject) --no-build --launch-profile https"
-$frontCommand = "`$host.UI.RawUI.WindowTitle = 'Sna3i - front (http://localhost:4200)'; " +
+$frontCommand = "`$host.UI.RawUI.WindowTitle = 'YedPro - front (http://localhost:4200)'; " +
     "Set-Location $(& $q $frontDir); npm start"
 
 Start-Process -FilePath $shell -ArgumentList @('-NoExit', '-NoProfile', '-Command', $apiCommand) | Out-Null
@@ -216,13 +216,13 @@ if (-not $NoBrowser) { Start-Process $frontUrl }
 # ---------------------------------------------------------------- Comptes
 $client = $null; $artisan = $null
 try {
-    $client = Invoke-SqlScalar $ConnectionString "SELECT TOP 1 Email FROM AspNetUsers WHERE Email LIKE 'client%@demo.sna3i.tn' ORDER BY Email"
-    $artisan = Invoke-SqlScalar $ConnectionString "SELECT TOP 1 Email FROM AspNetUsers WHERE Email LIKE 'artisan%@demo.sna3i.tn' ORDER BY Email"
+    $client = Invoke-SqlScalar $ConnectionString "SELECT TOP 1 Email FROM AspNetUsers WHERE Email LIKE 'client%@demo.yedpro.tn' ORDER BY Email"
+    $artisan = Invoke-SqlScalar $ConnectionString "SELECT TOP 1 Email FROM AspNetUsers WHERE Email LIKE 'artisan%@demo.yedpro.tn' ORDER BY Email"
 } catch { }
 
 Write-Host ''
-Write-Host 'Sna3i est lancé. Fermez les deux fenêtres « Sna3i » pour l''arrêter.' -ForegroundColor Green
+Write-Host 'YedPro est lancé. Fermez les deux fenêtres « YedPro » pour l''arrêter.' -ForegroundColor Green
 Write-Host "  Application : $frontUrl"
-Write-Host '  Admin       : admin@sna3i.tn / Admin#2026'
+Write-Host '  Admin       : admin@yedpro.tn / Admin#2026'
 if ($client -and $client -isnot [DBNull]) { Write-Host "  Client démo : $client / Test#2026" }
 if ($artisan -and $artisan -isnot [DBNull]) { Write-Host "  Artisan démo: $artisan / Test#2026" }

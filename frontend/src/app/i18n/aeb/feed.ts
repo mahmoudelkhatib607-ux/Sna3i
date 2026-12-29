@@ -17,7 +17,7 @@ export default {
   'Voir moins': 'شوف أقل',
   'Ville': 'المدينة',
   'Filtrer par ville': 'فرز حسب المدينة',
-  'Sna3i · Artisans de Tunisie © 2026': 'Sna3i · صنايعية تونس © 2026',
+  'YedPro · Artisans de Tunisie © 2026': 'YedPro · صنايعية تونس © 2026',
 
   // Fil
   'Filtré par': 'مفروز حسب',
@@ -32,7 +32,7 @@ export default {
   'De quels travaux avez-vous besoin ?': 'شنوّة الخدمة اللي تستحقها؟',
   'Demande de travaux': 'طلب خدمة',
   'Publier une demande de travaux': 'انشر طلب خدمة',
-  'Bienvenue sur Sna3i': 'مرحبا بيك في Sna3i',
+  'Bienvenue sur YedPro': 'مرحبا بيك في YedPro',
   'Connectez-vous pour suivre des artisans, commenter leurs réalisations et demander des devis.':
     'ادخل باش تتابع الصنايعية، تعلّق على خدمتهم وتطلب دوفيات.',
   'Créer une story': 'اعمل ستوري',

@@ -61,6 +61,11 @@ import { t } from '../../core/i18n/i18n';
     .ht-center { text-align: center; }
     .ht-retry { display: flex; align-items: center; gap: 12px; padding: 16px; margin-bottom: 16px; }
     .ht-retry span { flex: 1; }
+    @media (max-width: 768px) {
+      .ht { margin: 0; padding: 0; }
+      .ht-head, .ht-retry, .empty-state { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .ht-center { padding: 20px 0; }
+    }
   `]
 })
 export class HashtagPageComponent implements OnInit, OnDestroy {

@@ -18,7 +18,7 @@ internal sealed class ConversationRepository(AppDbContext db) : IConversationRep
     /// </summary>
     public void AddMessage(Message message) => db.Messages.Add(message);
 
-    public Task MarkReceivedAsReadAsync(Guid conversationId, Guid readerId, DateTime readAtUtc, CancellationToken ct = default) =>
+    public Task<int> MarkReceivedAsReadAsync(Guid conversationId, Guid readerId, DateTime readAtUtc, CancellationToken ct = default) =>
         db.Messages
             .Where(Message.ReceivedUnreadBy(conversationId, readerId))
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.ReadAt, readAtUtc), ct);

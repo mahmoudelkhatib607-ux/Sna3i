@@ -236,7 +236,11 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
       this.scrollDown();
     });
     this.sub = this.rt.message$.subscribe(m => {
-      if (m.conversationId === this.chat.convId) { this.addMessage(m); this.scrollDown(); }
+      if (m.conversationId === this.chat.convId) {
+        this.addMessage(m);
+        this.scrollDown();
+        if (m.senderId !== this.myId && !this.minimized && !document.hidden) this.api.markConversationRead(m.conversationId).subscribe({ error: () => {} });
+      }
     });
   }
   ngOnDestroy() {

@@ -35,24 +35,24 @@ import { I18N } from '../../core/i18n/i18n.pipes';
   styles: [`
     .vm {
       display: inline-flex; align-items: center; gap: 10px;
-      background: #e4e6eb; border-radius: 20px; padding: 8px 12px; min-width: 200px; max-width: 280px;
+      background: var(--bubble, #e4e6eb); border-radius: 20px; padding: 8px 12px; min-width: 200px; max-width: 280px;
     }
     .vm.mine { background: var(--blue); }
     .vm-btn {
       flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: none; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(0,0,0,.08); color: var(--ink);
+      background: rgba(128,128,128,.25); color: var(--ink);
     }
     .vm.mine .vm-btn { background: rgba(255,255,255,.25); color: #fff; }
     .vm-wave {
       flex: 1; display: flex; align-items: center; gap: 2px; height: 28px; cursor: pointer;
     }
     .vm-bar {
-      flex: 1; min-width: 2px; border-radius: 2px; background: rgba(0,0,0,.25);
+      flex: 1; min-width: 2px; border-radius: 2px; background: rgba(128,128,128,.5);
       transition: background .1s;
     }
     .vm.mine .vm-bar { background: rgba(255,255,255,.4); }
-    .vm-bar.on { background: #65676b; }
+    .vm-bar.on { background: var(--ink); }
     .vm.mine .vm-bar.on { background: #fff; }
     .vm-time { flex-shrink: 0; font-size: 12px; color: var(--muted); min-width: 34px; text-align: end; }
     .vm.mine .vm-time { color: rgba(255,255,255,.9); }

@@ -40,6 +40,10 @@ public class ConversationsController : ApiControllerBase
         return await Send(new GetConversationMessagesQuery(CurrentUserId, id, before, take));
     }
 
+    /// <summary>POST /conversations/{id}/read — message arrivé alors que la conversation est ouverte : marqué lu.</summary>
+    [HttpPost("{id:guid}/read")]
+    public Task<IActionResult> Read(Guid id) => SendNoContent(new MarkConversationReadCommand(CurrentUserId, id));
+
     /// <summary>POST /conversations/{id}/messages — envoyer un message (persisté + diffusé).</summary>
     [HttpPost("{id:guid}/messages")]
     [EnableRateLimiting(RateLimits.Messages)]

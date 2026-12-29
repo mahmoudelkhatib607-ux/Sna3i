@@ -26,7 +26,7 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
   template: `
   <div class="vf">
     <header class="vf-head">
-      <h1><span class="vf-ic"><app-icon name="shield" [size]="22" /></span> {{ 'Vérification du compte' | t }}</h1>
+      <h1 class="m-hide"><span class="vf-ic"><app-icon name="shield" [size]="22" /></span> {{ 'Vérification du compte' | t }}</h1>
       <p class="muted">{{ 'Un compte vérifié inspire confiance : le badge apparaît sur votre profil et vos publications.' | t }}</p>
     </header>
 
@@ -156,6 +156,11 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
     .vf-upload { margin: 0; }
     .vf-upload.disabled { opacity: .5; pointer-events: none; }
     @media (max-width: 560px) { .vf-doc { flex-wrap: wrap; } .vf-doc-acts { width: 100%; justify-content: flex-end; } }
+    @media (max-width: 768px) {
+      .vf { margin: 0; padding: 0; }
+      .vf-head p { margin: 12px; }
+      .vf-banner, .vf-step { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); padding: 14px 12px; }
+    }
   `]
 })
 export class VerificationComponent implements OnInit, OnDestroy {

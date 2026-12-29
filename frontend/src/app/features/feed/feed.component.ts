@@ -1,5 +1,5 @@
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { ReferenceService } from '../../core/services/reference.service';
@@ -18,6 +18,7 @@ import { ToastService } from '../../shared/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ColorIconComponent } from '../../shared/color-icon.component';
+import { ViewportService } from '../../core/services/viewport.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 
@@ -52,11 +53,11 @@ import { t } from '../../core/i18n/i18n';
         <!-- Composer sur une ligne (artisans) / raccourci recherche (clients) -->
         @if (auth.isArtisan) {
           <div class="card composer">
-            <a [routerLink]="['/artisans', auth.userId]"><app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" /></a>
+            <a [routerLink]="['/artisans', auth.userId]" class="composer-me"><app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" /></a>
             <button class="composer-input" (click)="composer.open()">
               {{ (auth.fullName() ? 'Quoi de neuf, {name} ?' : 'Quoi de neuf ?') | t: { name: firstName(auth.fullName()) } }}
             </button>
-            <button class="composer-ic" (click)="composer.open()" [attr.data-tip]="'Photo/vidéo' | t" [attr.aria-label]="'Photo ou vidéo' | t">
+            <button class="composer-ic first" (click)="composer.open()" [attr.data-tip]="'Photo/vidéo' | t" [attr.aria-label]="'Photo ou vidéo' | t">
               <app-color-icon name="gallery" [size]="28" />
             </button>
             <button class="composer-ic" (click)="composer.open()" [attr.data-tip]="'Réalisation' | t" [attr.aria-label]="'Réalisation' | t">
@@ -70,9 +71,9 @@ import { t } from '../../core/i18n/i18n';
           <div class="card composer">
             <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="40" />
             <a class="composer-input" routerLink="/demandes" [queryParams]="{ nouvelle: 1 }">
-              {{ (auth.fullName() ? 'De quels travaux avez-vous besoin, {name} ?' : 'De quels travaux avez-vous besoin ?') | t: { name: firstName(auth.fullName()) } }}
+              {{ (auth.fullName() && !view.mobile() ? 'De quels travaux avez-vous besoin, {name} ?' : 'De quels travaux avez-vous besoin ?') | t: { name: firstName(auth.fullName()) } }}
             </a>
-            <a class="composer-ic" routerLink="/search" [attr.data-tip]="'Rechercher' | t" [attr.aria-label]="'Rechercher' | t">
+            <a class="composer-ic first" routerLink="/search" [attr.data-tip]="'Rechercher' | t" [attr.aria-label]="'Rechercher' | t">
               <app-color-icon name="search" [size]="28" />
             </a>
             <a class="composer-ic" routerLink="/demandes" [queryParams]="{ nouvelle: 1 }" [attr.data-tip]="'Demande de travaux' | t" [attr.aria-label]="'Publier une demande de travaux' | t">
@@ -97,7 +98,7 @@ import { t } from '../../core/i18n/i18n';
 
         <app-stories />
 
-        @if (auth.isLoggedIn()) { <app-artisan-suggestions #sugg /> }
+        @if (auth.isLoggedIn() && !view.mobile()) { <app-artisan-suggestions #sugg /> }
 
         <!-- Publications -->
         @if (loading) {
@@ -114,6 +115,8 @@ import { t } from '../../core/i18n/i18n';
 
         @for (p of visiblePosts; track p.id) {
           <app-post-card [post]="p" [hideable]="true" [showQuote]="true" (hidden)="hidePost($event)" (removed)="removePost($event)" />
+          <!-- Téléphone : suggestions glissées entre les publications, comme sur Facebook -->
+          @if ($index === 1 && view.mobile() && auth.isLoggedIn()) { <app-artisan-suggestions #sugg /> }
         }
         @if (hiddenCount) {
           <div class="card hidden-note">
@@ -228,10 +231,24 @@ import { t } from '../../core/i18n/i18n';
       .composer-ic { width: 36px; height: 36px; }
       .welcome { flex-direction: column; align-items: stretch; }
     }
+    /* ---------- Téléphone : tout sur la largeur, blocs séparés par une bande grise ---------- */
+    @media (max-width: 768px) {
+      .home { min-height: 0; }
+      .home-center { padding: 0; }
+      .feed { max-width: none; }
+      .filter-bar { background: #fff; margin: 0; padding: 10px 12px; }
+      .composer { margin: 0; padding: 8px 12px 12px; border-radius: 0; box-shadow: none; }
+      .composer-input { height: 42px; background: #fff; border: 1px solid var(--line); border-radius: 21px; color: var(--ink); font-size: 16px; padding: 0 16px; }
+      .composer > .composer-ic:not(.first) { display: none; }
+      .welcome, .hidden-note, .feed-retry { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .feed-more { padding: 20px 0; }
+      .feed-end { padding: 20px 0; }
+    }
   `]
 })
-export class FeedComponent implements OnInit {
+export class FeedComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
+  view = inject(ViewportService);
   private api = inject(ApiService);
   private ref = inject(ReferenceService);
   private dock = inject(ChatDockService);
@@ -254,6 +271,19 @@ export class FeedComponent implements OnInit {
 
   @ViewChild(StoriesComponent) private stories?: StoriesComponent;
   @ViewChild('sugg') private suggestions?: ArtisanSuggestionsComponent;
+
+  /** « + » de la barre du haut du téléphone : /feed?creer=1 ouvre la création de publication. */
+  @ViewChild(PostComposerComponent) set composerRef(c: PostComposerComponent) {
+    if (!c || this.createSub) return;
+    this.createSub = this.route.queryParamMap.subscribe(p => {
+      if (!p.has('creer')) return;
+      this.router.navigate(['/feed'], { replaceUrl: true }).then(() => { if (this.auth.isArtisan) c.open(); });
+    });
+  }
+  private createSub?: Subscription;
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  ngOnDestroy() { this.createSub?.unsubscribe(); this.request?.unsubscribe(); }
 
   ngOnInit() {
     this.ref.trades$.subscribe(t => this.trades = t);

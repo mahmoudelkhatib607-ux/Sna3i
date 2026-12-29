@@ -17,7 +17,7 @@ public interface IConversationRepository
 
     /// <summary>
     /// Accusés de lecture : les messages reçus non lus de la conversation passent « lus » (mise à jour groupée,
-    /// exécutée immédiatement).
+    /// exécutée immédiatement). Renvoie leur nombre.
     /// </summary>
-    Task MarkReceivedAsReadAsync(Guid conversationId, Guid readerId, DateTime readAtUtc, CancellationToken ct = default);
+    Task<int> MarkReceivedAsReadAsync(Guid conversationId, Guid readerId, DateTime readAtUtc, CancellationToken ct = default);
 }

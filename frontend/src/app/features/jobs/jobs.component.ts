@@ -30,7 +30,7 @@ type Tab = 'forYou' | 'mine';
   template: `
   <div class="jb">
     <header class="jb-head">
-      <h1><span class="jb-ic"><app-icon name="jobs" [size]="22" /></span> {{ 'Demandes de travaux' | t }}</h1>
+      <h1 class="m-hide"><span class="jb-ic"><app-icon name="jobs" [size]="22" /></span> {{ 'Demandes de travaux' | t }}</h1>
       <p class="muted">{{ 'Décrivez vos travaux : les artisans du métier près de chez vous sont prévenus et vous répondent en message.' | t }}</p>
     </header>
 
@@ -215,6 +215,20 @@ type Tab = 'forYou' | 'mine';
     .jb-reply { margin-top: 12px; }
     .jb-loading { text-align: center; }
     @media (max-width: 560px) { .jb-gallery img { height: 110px; } }
+    @media (max-width: 768px) {
+      .jb { margin: 0; padding: 0; }
+      .jb-head p { display: none; }
+      .jb-back { padding: 12px; margin: 0; }
+      .jb-compose-cta { padding: 10px 12px; margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .jb-cta-input { background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .jb-compose-cta .btn { padding: 0 10px; }
+      .jb-tabs { background: #fff; margin: 0; padding: 10px 12px; }
+      .jb-filters { background: #fff; margin: 0; padding: 0 12px 12px; flex-wrap: wrap; border-bottom: 6px solid var(--gap); }
+      .jb-card { padding: 12px; margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .jb-card.urgent { box-shadow: inset 4px 0 0 #E41E3F; }
+      .jb-gallery { margin-inline: -12px; }
+      .empty-state { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+    }
   `]
 })
 export class JobsComponent implements OnInit {

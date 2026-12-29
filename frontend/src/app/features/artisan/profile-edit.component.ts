@@ -155,7 +155,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     .pf-cam:hover { filter: brightness(.95); }
     .pf-id { flex: 1; padding-bottom: 12px; min-width: 200px; }
     .pf-id h1 { margin: 0; font-size: 28px; }
-    .pf-view { padding-bottom: 12px; align-self: center; }
+    .pf-view { margin-bottom: 12px; align-self: center; }
 
     .pf-body { padding: 20px; }
     .pf-card h3 { margin: 0 0 14px; font-size: 18px; }
@@ -187,6 +187,21 @@ import { I18N } from '../../core/i18n/i18n.pipes';
       .pf-avatar { width: 120px; height: 120px; }
       .pf-cover { height: 160px; }
       .pf-view { width: 100%; }
+    }
+    @media (max-width: 768px) {
+      .pf-cover { height: 170px; border-radius: 0; }
+      .pf-head { flex-direction: column; align-items: center; background: #fff; border-radius: 20px 20px 0 0; margin-top: -22px; padding: 0 12px 14px; gap: 6px; text-align: center; border-bottom: 6px solid var(--gap); }
+      .pf-avatar-wrap { margin-top: -78px; }
+      .pf-avatar { width: 132px; height: 132px; box-shadow: none; }
+      .pf-avatar-fallback app-avatar { transform: scale(.82); }
+      .pf-id { flex: none; padding: 0; }
+      .pf-id h1 { font-size: 24px; }
+      .pf-view { width: 100%; }
+      .pf-body { padding: 0; }
+      .pf-card, .pf-links { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .pf-card { padding: 14px 12px; }
+      .pf-actions { position: sticky; bottom: calc(var(--botnav-h) + env(safe-area-inset-bottom)); background: #fff; margin: 12px -12px -14px; padding: 10px 12px; border-top: 1px solid var(--line-soft); }
+      .pf-actions .btn { flex: 1; }
     }
   `]
 })

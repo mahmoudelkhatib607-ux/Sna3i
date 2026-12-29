@@ -7,17 +7,18 @@ import { MentionInputComponent } from '../../shared/mention-input.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { AvatarComponent } from '../../shared/avatar.component';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Fenêtre « Créer une publication » de l'artisan : texte, fond coloré, photos et vidéos. S'ouvre avec open(). */
 @Component({
   selector: 'app-post-composer',
   standalone: true,
-  imports: [FormsModule, PlacePickerComponent, MentionInputComponent, IconComponent, AvatarComponent, I18N],
+  imports: [BackCloseDirective, FormsModule, PlacePickerComponent, MentionInputComponent, IconComponent, AvatarComponent, I18N],
   template: `
   @if (composing) {
-    <div class="modal-overlay" (click)="closeComposer()">
-      <div class="modal pc-modal" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" (click)="closeComposer()" (appBackClose)="closeComposer()">
+      <div class="modal modal-full pc-modal" (click)="$event.stopPropagation()">
         <header class="modal-head">
           <h3>{{ 'Créer une publication' | t }}</h3>
           <button class="modal-close" (click)="closeComposer()" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
@@ -158,6 +159,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     }
     .pc-addmedia:hover { background: var(--hover); }
     .pc-foot { padding: 0 16px 16px; }
+    @media (max-width: 768px) { .pc-body { flex: 1; } .pc-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); } }
   `]
 })
 export class PostComposerComponent {

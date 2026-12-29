@@ -21,7 +21,7 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
   template: `
   <div class="db">
     <header class="db-head">
-      <h1><span class="db-ic"><app-icon name="chart" [size]="22" /></span> {{ 'Tableau de bord' | t }}</h1>
+      <h1 class="m-hide"><span class="db-ic"><app-icon name="chart" [size]="22" /></span> {{ 'Tableau de bord' | t }}</h1>
       <!-- Filtre unique : il s'applique à tout ce qui suit -->
       <div class="db-period" role="radiogroup" [attr.aria-label]="'Période' | t">
         @for (p of periods; track p) {
@@ -242,6 +242,12 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
     .todo-n { min-width: 36px; height: 36px; border-radius: 18px; background: var(--blue-soft); color: var(--blue-text); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
     .db-center { text-align: center; }
     @media (max-width: 860px) { .db-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-cols { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .db { margin: 0; padding: 12px; }
+      .db-tiles { gap: 8px; }
+      .tile { padding: 12px; }
+      .t-value { font-size: 23px; }
+    }
   `]
 })
 export class DashboardComponent implements OnInit, OnDestroy {

@@ -166,6 +166,7 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
     .qc-old-total { font-weight: 700; }
     .qc-old-notes { white-space: pre-line; }
     .qc-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 4px 0; }
+    :host-context([dir=rtl]) .qc-label small { direction: rtl; }
     .qc-label { display: flex; flex-direction: column; min-width: 0; }
     .qc-label small { color: var(--muted); font-size: 12px; }
     .qc-amt { white-space: nowrap; font-variant-numeric: tabular-nums; }

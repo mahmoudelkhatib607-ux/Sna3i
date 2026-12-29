@@ -14,7 +14,7 @@ const PALETTE = ['#1877F2', '#E4405F', '#45BD62', '#F5A623', '#9360F7', '#FF66BF
       <span class="fallback" [style.width.px]="size" [style.height.px]="size"
             [style.font-size.px]="size * 0.4" [style.background]="color">{{ initials }}</span>
     }
-    @if (online) { <span class="online" [style.width.px]="dot" [style.height.px]="dot"></span> }
+    @if (online) { <span class="online" [style.width.px]="dot" [style.height.px]="dot" [style.margin.px]="size > 80 ? size * .05 : 0"></span> }
     @else if (recent) { <span class="recent">{{ recent }}</span> }
   `,
   styles: [`
@@ -52,5 +52,5 @@ export class AvatarComponent {
     for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
     return PALETTE[h % PALETTE.length];
   }
-  get dot() { return Math.max(8, Math.round(this.size * 0.28)); }
+  get dot() { return Math.max(8, Math.round(this.size * (this.size > 80 ? 0.14 : 0.28))); }
 }

@@ -10,6 +10,7 @@ import { MentionInputComponent } from '../../shared/mention-input.component';
 import { RichTextComponent } from '../../shared/rich-text.component';
 import { DialogService } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
+import { ViewportService } from '../../core/services/viewport.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { apiError } from '../../core/http/api-error';
@@ -97,7 +98,7 @@ const OPEN_REPLIES = 2;
         <app-avatar [name]="auth.fullName()" [src]="auth.avatarUrl()" [size]="32" />
         <div class="pc-input">
           <app-mention-input #input [dropUp]="dropUp" [disabled]="sending"
-                             [placeholder]="'Écrivez un commentaire… (@ pour mentionner)' | t" (submitted)="send($event)" (changed)="draft = $event" />
+                             [placeholder]="(view.mobile() ? 'Écrivez un commentaire…' : 'Écrivez un commentaire… (@ pour mentionner)') | t" (submitted)="send($event)" (changed)="draft = $event" />
           <button class="pc-send" (click)="send(input.serialize())" [attr.aria-label]="'Publier' | t"
                   [disabled]="!draft.trim() || sending">
             <app-icon name="send" [size]="18" class="rtl-flip" />
@@ -132,6 +133,11 @@ const OPEN_REPLIES = 2;
     }
     .pc-send:hover:not(:disabled) { background: var(--btn-gray-hover, #E4E6EB); }
     .pc-send:disabled { color: #BCC0C4; cursor: default; }
+    @media (max-width: 768px) {
+      .pc-list { flex: 1; }
+      .pc-link { font-size: 13px; padding: 4px 0; }
+      :host > .pc-compose { position: sticky; bottom: 0; z-index: 2; background: #fff; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-soft); }
+    }
   `]
 })
 export class PostCommentsComponent implements OnInit {
@@ -144,6 +150,7 @@ export class PostCommentsComponent implements OnInit {
   @ViewChild('replyInput') replyInput?: MentionInputComponent;
 
   auth = inject(AuthService);
+  view = inject(ViewportService);
   private api = inject(ApiService);
   private dialogs = inject(DialogService);
   private toast = inject(ToastService);

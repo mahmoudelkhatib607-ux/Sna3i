@@ -86,6 +86,12 @@ import { list, t } from '../../core/i18n/i18n';
     .sg-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 17px; }
     .sg-info .btn { margin-top: 6px; }
     .sg-info .btn + .btn { margin-top: 6px; }
+    @media (max-width: 768px) {
+      .sg { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .sg-head { padding: 0 12px 10px; }
+      .sg-row { --row-pad: 12px; }
+      .sg-card { flex-basis: 58vw; max-width: 240px; border-radius: 12px; }
+    }
   `]
 })
 export class ArtisanSuggestionsComponent implements OnInit {

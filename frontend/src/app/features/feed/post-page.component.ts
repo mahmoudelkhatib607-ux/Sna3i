@@ -34,6 +34,9 @@ import { plainMentions } from '../../shared/rich-text.component';
   styles: [`
     .pp { max-width: 680px; margin: 20px auto; padding: 0 12px; }
     .pp-sk { min-height: 320px; }
+    @media (max-width: 768px) {
+      .pp { margin: 0; padding: 0; }
+    }
   `]
 })
 export class PostPageComponent implements OnInit {

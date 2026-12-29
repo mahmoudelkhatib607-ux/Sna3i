@@ -65,4 +65,5 @@ export default {
   'Notifications bloquées : autorisez-les dans les réglages du navigateur.': 'الإشعارات محظورة: اسمح بها من إعدادات المتصفح.',
   'Impossible d\'activer les notifications pour le moment.': 'تعذّر تفعيل الإشعارات حاليًا.',
   'Pour recevoir vos appels et messages sur iPhone, installez YedPro : touchez Partager, puis « Sur l’écran d’accueil ».': 'لتستقبل مكالماتك ورسائلك على iPhone، ثبّت YedPro: اضغط على «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».',
+  'Navigation': 'التنقل',
 } satisfies Dict;

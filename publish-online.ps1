@@ -28,6 +28,7 @@ if (-not (Test-Path $settingsFile)) {
         Admin = [ordered]@{ Email = 'admin@yedpro.tn'; Password = 'Yp1!' + (New-Secret 12) }
         Demo  = @{ Password = 'Yp1!' + (New-Secret 9) }
         App   = [ordered]@{ SingleHost = $true; FrontendUrl = $SiteUrl.TrimEnd('/'); FrontendIndex = 'wwwroot/index.html' }
+        Calls = @{ Turn = [ordered]@{ Urls = @(); Username = ''; Credential = '' } } # relais des appels (4G, réseaux d'entreprise)
         Ftp   = [ordered]@{ Host = ''; User = ''; Password = '' } # envoi des fichiers ; ne part pas avec le site
     }
     [IO.File]::WriteAllText($settingsFile, ($new | ConvertTo-Json -Depth 5), $utf8)

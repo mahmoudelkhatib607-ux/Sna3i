@@ -263,5 +263,6 @@ export default {
   'Compte suspendu.': 'الحساب توقّف.',
   'Compte réactivé.': 'الحساب رجع يخدم.',
   'Vous ne pouvez pas suspendre votre propre compte.': 'ما تنجمش توقّف الحساب متاعك.',
-  'Indiquez le motif de la suspension.': 'قول علاش باش توقّف الحساب.'
+  'Indiquez le motif de la suspension.': 'قول علاش باش توقّف الحساب.',
+  'Modifier ma photo': 'بدّل تصويرتي',
 } satisfies Dict;

@@ -18,6 +18,13 @@ internal sealed class NotifyMessageSent(IRealtimeNotifier realtime, INotificatio
     }
 }
 
+/// <summary>Messages lus : « Vu » affiché en direct chez l'autre participant.</summary>
+internal sealed class NotifyConversationRead(IRealtimeNotifier realtime) : IPostCommitHandler<ConversationRead>
+{
+    public Task Handle(ConversationRead e, CancellationToken ct) =>
+        realtime.SendToConversationAsync(e.ConversationId, "MessagesRead", [e.ConversationId, e.ReaderId, e.OccurredAt], ct);
+}
+
 /// <summary>Appel tracé : bulle diffusée dans la conversation ; appel manqué notifié à l'appelé.</summary>
 internal sealed class NotifyCallLogged(IRealtimeNotifier realtime, INotificationService notifications, IUserDirectory users)
     : IPostCommitHandler<CallLogged>

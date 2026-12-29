@@ -37,6 +37,7 @@ GET /conversations
 GET /quotes/{quoteId}
 GET /conversations/{id}/messages
 GET /conversations/{id}/quotes
+GET /calls/ice-servers
 GET /hashtags
 GET /hashtags/{tag}
 GET /job-requests/mine
@@ -93,6 +94,7 @@ GET /site/metiers/plombier
 GET /site/metiers/plombier/tunis
 GET /site/robots.txt
 POST /conversations/{id}/messages
+POST /conversations/{id}/read
 POST /conversations/{id}/quotes
 POST /job-requests
 POST /job-requests/{id}/close
@@ -387,6 +389,8 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Historique : message de référence inconnu', 'GET', `/conversations/${CV}/messages?before=${ABSENT}`, { as: tok.C, expect: 400 });
   await call('Historique par un tiers', 'GET', `/conversations/${CV}/messages`, { as: tok.S1, expect: 403 });
   await call('Historique : conversation inexistante', 'GET', `/conversations/${ABSENT}/messages`, { as: tok.C, expect: 404 });
+  await call('Conversation lue', 'POST', `/conversations/${CV}/read`, { as: tok.C, expect: 204 });
+  await call('Conversation lue par un tiers', 'POST', `/conversations/${CV}/read`, { as: tok.S1, expect: 403 });
   await call('Mes conversations (client)', 'GET', '/conversations', { as: tok.C, expect: 200 });
   await call('Mes conversations (artisan)', 'GET', '/conversations', { as: tok.A, expect: 200 });
 
@@ -807,6 +811,9 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
     .then(c => call('Réponse à garder', 'POST', `/posts/${P9}/comments`, { as: tok.A, json: { body: 'Bonjour', replyToId: idOf(c) }, expect: 200 }));
   await call('Suppression d’une publication avec réponses et hashtags', 'DELETE', `/posts/${P9}`, { as: tok.A, expect: 204 });
   await call('Hashtag après suppression', 'GET', '/hashtags/zelligecontrat', { expect: 200 });
+
+  await call('Relais d’appel sans jeton', 'GET', '/calls/ice-servers', { expect: 401 });
+  await call('Relais d’appel (non réglé)', 'GET', '/calls/ice-servers', { as: tok.A, expect: 200 });
 
   // ===== Normalisation et écriture =====
   const windowEnd = Date.now();

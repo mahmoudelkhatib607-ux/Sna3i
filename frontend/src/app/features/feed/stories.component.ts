@@ -6,6 +6,7 @@ import { Story } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ScrollRowComponent } from '../../shared/scroll-row.component';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { IS_RTL } from '../../core/i18n/i18n';
 
@@ -16,7 +17,7 @@ interface StoryGroup { authorId: string; authorName: string; stories: Story[]; }
 @Component({
   selector: 'app-stories',
   standalone: true,
-  imports: [DatePipe, IconComponent, AvatarComponent, ScrollRowComponent, I18N],
+  imports: [DatePipe, BackCloseDirective, IconComponent, AvatarComponent, ScrollRowComponent, I18N],
   template: `
   <app-scroll-row>
     @if (auth.isLoggedIn()) {
@@ -53,7 +54,7 @@ interface StoryGroup { authorId: string; authorName: string; stories: Story[]; }
 
   <!-- Visionneuse de stories -->
   @if (viewing; as g) {
-    <div class="sv-overlay" (click)="closeStory()">
+    <div class="sv-overlay" (click)="closeStory()" (appBackClose)="closeStory()">
       <button class="sv-arrow sv-arrow-left" (click)="prevStory(); $event.stopPropagation()" [attr.aria-label]="'Précédent' | t">
         <app-icon name="chevronLeft" [size]="28" class="rtl-flip" />
       </button>
@@ -187,6 +188,25 @@ interface StoryGroup { authorId: string; authorName: string; stories: Story[]; }
     @media (max-width: 640px) {
       .sv-arrow { display: none; }
       .sv-overlay { gap: 0; }
+    }
+    @media (max-width: 768px) {
+      :host { margin: 0; padding: 0 0 12px; background: #fff; border-bottom: 6px solid var(--gap); }
+      app-scroll-row { --row-pad: 12px; }
+      .story { flex: 0 0 min(29vw, 130px); min-width: 0; aspect-ratio: 112 / 192; border-radius: 14px; box-shadow: none; }
+      .story-create { border: 1px solid var(--line); }
+      .story-create-btn { width: 36px; height: 36px; box-shadow: 0 0 0 3px #fff; }
+      .story-create-label { line-height: 1.2; }
+      .story-avatar { top: 8px; inset-inline-start: 8px; padding: 3px; }
+      .story-name { left: 8px; right: 8px; bottom: 9px; }
+      .story-empty { flex: 1 1 auto; aspect-ratio: auto; }
+      .sv-arrow { display: none; }
+      .sv-overlay { gap: 0; background: #000; }
+      .sv-stage { width: 100vw; height: var(--vvh, 100dvh); border-radius: 0; box-shadow: none; -webkit-touch-callout: none; user-select: none; }
+      .sv-progress { top: calc(10px + env(safe-area-inset-top)); }
+      .sv-top { top: calc(22px + env(safe-area-inset-top)); }
+      .sv-zone { top: calc(80px + env(safe-area-inset-top)); }
+      .sv-caption { bottom: calc(32px + env(safe-area-inset-bottom)); }
+      .sv-close { width: 44px; height: 44px; align-items: center; justify-content: center; }
     }
   `]
 })

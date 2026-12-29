@@ -1,6 +1,6 @@
-import { Component, OnInit, effect, HostListener, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, effect, HostListener, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd, NavigationSkipped } from '@angular/router';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 import { RealtimeService } from './core/services/realtime.service';
@@ -10,6 +10,13 @@ import { AppNotification } from './core/models/models';
 import { SearchBarComponent } from './features/search/search-bar.component';
 import { ChatDockComponent } from './features/messages/chat-dock.component';
 import { CallOverlayComponent } from './features/messages/call-overlay.component';
+import { MobileBarComponent } from './features/shell/mobile-bar.component';
+import { MobileNavComponent } from './features/shell/mobile-nav.component';
+import { MobileMenuComponent } from './features/shell/mobile-menu.component';
+import { ViewportService } from './core/services/viewport.service';
+import { ChatThemeService } from './core/services/chat-theme.service';
+import { PageMeta } from './core/services/page-meta.service';
+import { ScrollKeeper } from './core/navigation/scroll-keeper.service';
 import { IconComponent } from './shared/icon.component';
 import { AvatarComponent } from './shared/avatar.component';
 import { ColorIconComponent } from './shared/color-icon.component';
@@ -27,9 +34,18 @@ type Menu = 'apps' | 'notif' | 'account' | null;
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, SearchBarComponent, ChatDockComponent, CallOverlayComponent, IconComponent, AvatarComponent, ColorIconComponent, ToastsComponent, DialogsComponent, LangSwitchComponent, ...I18N],
+  imports: [MobileBarComponent, MobileNavComponent, MobileMenuComponent, RouterOutlet, RouterLink, RouterLinkActive, DatePipe, NgTemplateOutlet, SearchBarComponent, ChatDockComponent, CallOverlayComponent, IconComponent, AvatarComponent, ColorIconComponent, ToastsComponent, DialogsComponent, LangSwitchComponent, ...I18N],
   template: `
-  @if (chrome()) {
+  @if (chrome() && view.mobile()) {
+    <!-- Téléphone : la messagerie occupe tout l'écran, sans les barres du site -->
+    @if (!inMessages()) {
+      <app-mobile-bar [path]="path()" [title]="path().startsWith('/publications/') ? ('Publication' | t) : page.current()" (menu)="mobileMenu.set(true)" />
+      <app-mobile-nav [path]="path()" (menu)="mobileMenu.set(true)" />
+    }
+    @if (mobileMenu()) {
+      <app-mobile-menu (closed)="mobileMenu.set(false)" (togglePush)="togglePush()" (install)="install()" (logout)="logout()" />
+    }
+  } @else if (chrome()) {
   <header class="topbar">
     <!-- Gauche : logo + recherche -->
     <div class="top-left">
@@ -253,11 +269,17 @@ type Menu = 'apps' | 'notif' | 'account' | null;
     </div>
   </header>
   }
-  <main [class.with-chrome]="chrome()"><router-outlet /></main>
-  @if (chrome()) { <app-chat-dock /> }
+  <main [class.with-chrome]="chrome() && !(view.mobile() && inMessages())" [class.with-nav]="chrome() && view.mobile() && !inMessages()"
+        [class.under-bar]="view.mobile() && path().startsWith('/artisans/')">
+    @if (view.mobile() && path() === '/feed') { <ng-container [ngTemplateOutlet]="pushPrompt" /> }
+    <router-outlet />
+  </main>
+  @if (chrome() && !view.mobile()) { <app-chat-dock /> }
   @if (auth.isLoggedIn()) { <app-call-overlay /> }
   <app-dialogs />
-  @if (chrome() && auth.isLoggedIn()) {
+  @if (chrome() && !view.mobile()) { <ng-container [ngTemplateOutlet]="pushPrompt" /> }
+  <ng-template #pushPrompt>
+  @if (auth.isLoggedIn()) {
     @if (push.shouldPrompt) {
       <div class="push-banner" role="dialog" [attr.aria-label]="'Notifications' | t">
         <span class="pb-ic"><app-icon name="bell" [size]="22" /></span>
@@ -277,6 +299,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
       </div>
     }
   }
+  </ng-template>
   <app-toasts />
   `,
   styles: [`
@@ -285,7 +308,9 @@ type Menu = 'apps' | 'notif' | 'account' | null;
       background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 2px 4px rgba(0,0,0,.06);
       display: flex; align-items: center; padding: 0 16px; gap: 8px;
     }
-    main.with-chrome { padding-top: var(--topbar-h); }
+    main.with-chrome { padding-top: calc(var(--topbar-h) + env(safe-area-inset-top)); }
+    main.with-nav { padding-bottom: calc(var(--botnav-h) + env(safe-area-inset-bottom)); }
+    main.under-bar { padding-top: 0; }
 
     .top-left { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
     .logo { width: 44px; height: 44px; flex-shrink: 0; }
@@ -394,7 +419,10 @@ type Menu = 'apps' | 'notif' | 'account' | null;
       .top-center { display: none; }
       .topbar { padding: 0 8px; }
       .notif-pop, .acct-pop, .apps-pop { position: fixed; inset-inline: 8px; width: auto; top: 60px; }
-      .push-banner { top: auto; bottom: 80px; inset-inline: 8px; width: auto; }
+    }
+    /* Téléphone : carte en haut du fil, qui ne cache rien */
+    @media (max-width: 768px) {
+      .push-banner { position: static; width: auto; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
     }
   `]
 })
@@ -405,6 +433,12 @@ export class AppComponent implements OnInit {
   /** Barre du haut masquée sur les écrans de connexion / inscription. */
   chrome = signal(true);
   langOpen = false;
+  readonly view = inject(ViewportService);
+  readonly page = inject(PageMeta);
+  /** Adresse affichée, sans paramètres. */
+  readonly path = signal('');
+  readonly inMessages = computed(() => /^\/messages(\/|$)/.test(this.path()));
+  readonly mobileMenu = signal(false);
   readonly langLabel = LANG_INFO.label;
   readonly push = inject(PushService);
   private toast = inject(ToastService);
@@ -427,8 +461,18 @@ export class AppComponent implements OnInit {
         this.presence.reset();
       }
     }, { allowSignalWrites: true });
-    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(e => {
-      const url = (e as NavigationEnd).urlAfterRedirects;
+    inject(ScrollKeeper);
+    // Couleur de la barre d'état du téléphone : celle du haut de la page.
+    const theme = inject(ChatThemeService);
+    effect(() => {
+      const color = !this.view.mobile() ? '#1877F2' : this.inMessages() && theme.dark() ? '#000000' : '#FFFFFF';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+    });
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd || e instanceof NavigationSkipped)).subscribe(e => {
+      this.mobileMenu.set(false);
+      if (!(e instanceof NavigationEnd)) return;
+      const url = e.urlAfterRedirects;
+      this.path.set(url.split(/[?#]/)[0]);
       this.chrome.set(!/^\/(login|register|mot-de-passe-oublie|reinitialiser-mot-de-passe)(\?|$|\/)/.test(url));
       this.menu = null;
     });
@@ -472,6 +516,7 @@ export class AppComponent implements OnInit {
 
   install() {
     this.menu = null;
+    this.mobileMenu.set(false);
     if (this.push.canInstall()) this.push.install();
     else this.toast.show(this.iosHelp, undefined, 10000);
   }

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -15,7 +16,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
   <div class="np-page">
     <div class="card np-card">
       <div class="np-head">
-        <h1>{{ 'Notifications' | t }}</h1>
+        <h1 class="m-hide">{{ 'Notifications' | t }}</h1>
         <button class="btn btn-flat btn-sm" (click)="markAll()" [disabled]="!unreadCount">{{ 'Tout marquer comme lu' | t }}</button>
       </div>
       <div class="np-tabs">
@@ -69,11 +70,23 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     .np-time { font-size: 13px; font-weight: 600; color: var(--blue); }
     .np-time.read { color: var(--muted); font-weight: 400; }
     .np-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+    @media (max-width: 768px) {
+      .np-page { max-width: none; padding: 0; }
+      .np-card { border-radius: 0; box-shadow: none; padding: 4px 4px 12px; min-height: calc(100dvh - var(--topbar-h) - var(--botnav-h)); }
+      .np-head { justify-content: flex-end; }
+      .np-tabs { padding: 0 8px 10px; }
+      .np-item { align-items: flex-start; border-radius: 10px; }
+      .np-item:hover { background: none; }
+      .np-item:active { background: var(--hover); }
+      .np-dot { align-self: center; }
+      .np-title { font-size: 16px; }
+    }
   `]
 })
-export class NotificationsComponent implements OnInit {
+export class NotificationsComponent implements OnInit, OnDestroy {
   items: AppNotification[] = [];
   tab: 'all' | 'unread' = 'all';
+  private sub?: Subscription;
   constructor(private api: ApiService, private rt: RealtimeService, private router: Router) {}
 
   get visible() { return this.tab === 'unread' ? this.items.filter(n => !n.isRead) : this.items; }
@@ -81,8 +94,9 @@ export class NotificationsComponent implements OnInit {
 
   ngOnInit() {
     this.reload();
-    this.rt.notification$.subscribe(() => this.reload());
+    this.sub = this.rt.notification$.subscribe(() => this.reload());
   }
+  ngOnDestroy() { this.sub?.unsubscribe(); }
   reload() {
     this.api.notifications().subscribe(n => this.items = n);
     this.api.unreadCount().subscribe(c => this.rt.unread.set(c));

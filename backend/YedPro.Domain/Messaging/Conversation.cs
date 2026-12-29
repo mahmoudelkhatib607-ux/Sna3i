@@ -74,6 +74,17 @@ public sealed class Conversation : AggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Un participant a ouvert la conversation. Les messages, non chargés, sont passés « lus » par le dépôt ;
+    /// l'autre participant n'est prévenu que si <paramref name="messagesRead"/> n'est pas nul.
+    /// </summary>
+    public Result MarkRead(Guid readerId, int messagesRead, DateTime nowUtc)
+    {
+        if (!HasParticipant(readerId)) return ConversationErrors.NotParticipant;
+        if (messagesRead > 0) Raise(new ConversationRead(Id, readerId, nowUtc));
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Trace un appel terminé (bulle envoyée au nom de l'appelant). Appel manqué : l'appelé sera notifié
     /// si <paramref name="notifyMissed"/>. Le message créé doit être enregistré par le dépôt.
     /// </summary>

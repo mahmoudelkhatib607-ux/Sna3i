@@ -34,6 +34,7 @@ import { IS_RTL } from '../core/i18n/i18n';
     .row-nav:hover { background: var(--hover); }
     .row-nav.left { inset-inline-start: 8px; }
     .row-nav.right { inset-inline-end: 8px; }
+    @media (hover: none), (max-width: 768px) { .row-nav { display: none; } }
   `]
 })
 export class ScrollRowComponent implements AfterViewInit, OnDestroy {

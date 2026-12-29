@@ -41,7 +41,7 @@ internal sealed class PublicArtisanHandler(AppDbContext db) : IQueryHandler<Publ
         var media = await db.Posts.Where(p => p.AuthorId == id).OrderByDescending(p => p.CreatedAt).Take(10)
             .Select(p => p.Photos.OrderBy(ph => ph.SortOrder).Select(ph => ph.Url).ToArray()).ToListAsync(ct);
         var reviews = await db.Reviews.AsNoTracking()
-            .Where(r => r.ArtisanId == id && !r.IsHidden && r.Comment != null && r.Comment != "")
+            .Where(r => r.ArtisanId == id && !r.IsHidden && EF.Functions.DataLength(r.Comment) > 0)
             .OrderByDescending(r => r.CreatedAt).Take(5)
             .Select(r => new PublicReview(r.Rating, r.Comment!, r.CreatedAt)).ToListAsync(ct);
 

@@ -12,7 +12,9 @@ internal sealed class MarkConversationReadHandler(IConversationRepository conver
         if (conversation is null) return Error.NotFound();
         if (!conversation.HasParticipant(cmd.ReaderId)) return ConversationErrors.NotParticipant;
 
-        await conversations.MarkReceivedAsReadAsync(conversation.Id, cmd.ReaderId, clock.GetUtcNow().UtcDateTime, ct);
-        return Unit.Value;
+        var now = clock.GetUtcNow().UtcDateTime;
+        var count = await conversations.MarkReceivedAsReadAsync(conversation.Id, cmd.ReaderId, now, ct);
+        var marked = conversation.MarkRead(cmd.ReaderId, count, now);
+        return marked.IsFailure ? marked.Error : Unit.Value;
     }
 }

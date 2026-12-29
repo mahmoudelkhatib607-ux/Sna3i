@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -14,7 +14,8 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { BeforeAfterComponent } from '../../shared/before-after.component';
 import { BookingComponent } from '../agenda/booking.component';
 import { PortfolioItem } from '../../core/models/models';
-import { switchMap } from 'rxjs';
+import { Subscription, switchMap } from 'rxjs';
+import { ViewportService } from '../../core/services/viewport.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
 import { shrinkImage } from '../../core/services/image-resize';
@@ -39,7 +40,8 @@ import { apiError } from '../../core/http/api-error';
           </div>
           <div class="head">
             <div class="avatar-ring">
-              <app-avatar [name]="a.fullName" [src]="a.avatarUrl" [size]="168" [online]="!a.blockedByMe && presence.isOnline(a.userId)" />
+              <app-avatar [name]="a.fullName" [src]="a.avatarUrl" [size]="view.mobile() ? 150 : 168" [online]="!a.blockedByMe && presence.isOnline(a.userId)" />
+              @if (isMe) { <a class="pf-cam" routerLink="/profile" [attr.aria-label]="'Modifier ma photo' | t"><app-icon name="camera" [size]="22" /></a> }
             </div>
             <div class="id">
               <h1>
@@ -64,8 +66,9 @@ import { apiError } from '../../core/http/api-error';
                   @if (a.phoneVerified) { <span><app-icon name="phoneCheck" [size]="15" /> {{ 'Téléphone confirmé' | t }}</span> }
                 </div>
               }
+              @if (a.bio) { <p class="pf-bio" dir="auto">{{ a.bio }}</p> }
             </div>
-            <div class="actions">
+            <div class="actions" [class.has-more]="canContact">
               @if (isMe) {
                 <a class="btn btn-primary" routerLink="/profile"><app-icon name="edit" [size]="16" /> {{ 'Modifier le profil' | t }}</a>
               } @else if (canContact && a.blockedByMe) {
@@ -81,8 +84,8 @@ import { apiError } from '../../core/http/api-error';
                   </button>
                 }
                 <button class="btn btn-ghost" (click)="contact()"><app-icon name="chat" [size]="16" /> {{ 'Message' | t }}</button>
-                <button class="btn btn-ghost" (click)="booking = true"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</button>
-                <button class="btn btn-secondary" (click)="contact()"><app-icon name="quote" [size]="16" /> {{ 'Demander un devis' | t }}</button>
+                <button class="btn btn-ghost pf-row2" (click)="booking = true"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</button>
+                <button class="btn btn-secondary pf-row2" (click)="contact()"><app-icon name="quote" [size]="16" /> {{ 'Demander un devis' | t }}</button>
               } @else if (!auth.isLoggedIn()) {
                 <a class="btn btn-primary" routerLink="/login"><app-icon name="personAdd" [size]="16" /> {{ 'Suivre' | t }}</a>
                 <a class="btn btn-ghost" routerLink="/login"><app-icon name="calendar" [size]="16" /> {{ 'Rendez-vous' | t }}</a>
@@ -95,6 +98,7 @@ import { apiError } from '../../core/http/api-error';
                   <button class="btn btn-ghost pf-more-btn" (click)="moreOpen = !moreOpen" [attr.aria-label]="'Plus d’options' | t"><app-icon name="more" [size]="18" /></button>
                   @if (moreOpen) {
                     <div class="menu-pop pf-more-menu">
+                      @if (view.mobile() && !a.blockedByMe) { <button class="menu-item" (click)="moreOpen = false; share()"><app-icon name="share" [size]="20" /> {{ 'Partager' | t }}</button> }
                       <button class="menu-item" (click)="report()"><app-icon name="flag" [size]="20" /> {{ 'Signaler le profil' | t }}</button>
                       @if (!a.blockedByMe) {
                         <button class="menu-item" (click)="block()"><app-icon name="block" [size]="20" /> {{ 'Bloquer' | t }}</button>
@@ -120,10 +124,10 @@ import { apiError } from '../../core/http/api-error';
       </div>
 
       <div class="pf-body">
-        <aside class="pf-side">
+        <aside class="pf-side" [class.m-hide]="tab !== 'posts'">
           <div class="card">
             <h2 class="card-title">{{ 'Intro' | t }}</h2>
-            @if (a.bio) { <p class="bio" dir="auto">{{ a.bio }}</p> <div class="divider"></div> }
+            @if (a.bio && !view.mobile()) { <p class="bio" dir="auto">{{ a.bio }}</p> <div class="divider"></div> }
             <div class="intro-row"><app-icon name="work" [size]="20" /><span>{{ tradesLabel }}</span></div>
             <div class="intro-row"><app-icon name="place" [size]="20" /><span [innerHTML]="'Habite à <strong>{city}</strong>' | thtml: { city: (a.cityName | t) || '—' }"></span></div>
             <div class="intro-row"><app-icon name="clock" [size]="20" /><span [innerHTML]="(a.yearsExperience > 1 ? '<strong>{n}</strong> ans d’expérience' : '<strong>{n}</strong> an d’expérience') | thtml: { n: a.yearsExperience }"></span></div>
@@ -157,7 +161,7 @@ import { apiError } from '../../core/http/api-error';
 
         <section class="pf-main">
           @if (tab==='posts') {
-            @if (!a.portfolio.length) {
+            @if (!a.portfolio.length && !a.blockedByMe) {
               <div class="card empty-state">
                 <div class="empty-ic"><app-icon name="photo" [size]="36" /></div>
                 <h3>{{ 'Aucune publication' | t }}</h3>
@@ -406,9 +410,45 @@ import { apiError } from '../../core/http/api-error';
       .trade-chips, .actions { justify-content: center; }
       .tabs { padding: 0 8px; overflow-x: auto; }
     }
+    .pf-bio, .pf-cam { display: none; }
+    /* Ordinateur : le nom commence sous la couverture, jamais dessus. */
+    @media (min-width: 901px) { .id { align-self: flex-start; padding-top: 92px; } }
+    @media (max-width: 768px) {
+      .pf-top { box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .cover { height: 270px; }
+      .head { background: #fff; border-radius: 20px 20px 0 0; margin-top: -22px; padding: 0 12px 12px; gap: 0; z-index: auto; align-items: stretch; flex-wrap: nowrap; }
+      .avatar-ring { position: relative; align-self: center; margin-top: -104px; }
+      .pf-cam { display: flex; align-items: center; justify-content: center; position: absolute; bottom: 6px; inset-inline-end: 2px; width: 40px; height: 40px; border-radius: 50%; background: var(--btn-gray); color: var(--ink); box-shadow: 0 0 0 3px #fff; }
+      .id { min-width: 0; padding: 6px 0 14px; }
+      .id h1 { font-size: 27px; flex-wrap: wrap; }
+      .followers { font-weight: 400; color: var(--ink); }
+      .followers strong { color: var(--ink); }
+      .pf-trust { justify-content: center; }
+      .pf-bio { display: block; margin: 12px 8px 0; font-size: 16px; line-height: 1.35; white-space: pre-wrap; }
+      .actions { gap: 8px; padding: 0; }
+      .actions > .btn { flex: 1 1 34%; padding: 0 8px; white-space: nowrap; }
+      .actions .pf-more { order: 1; }
+      .actions .pf-row2 { order: 2; flex-basis: 40%; }
+      .actions.has-more .pf-share { display: none; }
+      .pf-top-inner > .divider { margin: 0 !important; }
+      .tabs { padding: 8px 12px; gap: 4px; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tabs button { height: 38px; margin: 0 !important; padding: 0 14px; border-radius: 19px !important; font-size: 16px; color: var(--ink); white-space: nowrap; flex-shrink: 0; }
+      .tabs button.active, .tabs button.active:hover { background: var(--blue-soft); color: var(--blue); }
+      .tabs button.active::after { display: none; }
+      .pf-body { padding: 0; gap: 0; }
+      .pf-side { gap: 0; }
+      .pf-side .card, .pf-main > .card { margin: 0; padding: 14px 12px; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .pf-main > .ba-card { padding: 0; }
+      .intro-row { font-size: 16px; padding: 9px 0; }
+      .intro-row app-icon { color: var(--ink); }
+      .photo-grid.big { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+      .photo-grid.big img { border-radius: 0; }
+      .container { padding-top: calc(var(--topbar-h) + 12px); }
+    }
   `]
 })
-export class ArtisanDetailComponent implements OnInit {
+export class ArtisanDetailComponent implements OnInit, OnDestroy {
   a: ArtisanDetail | null = null;
   loading = true;
   id = '';
@@ -427,6 +467,7 @@ export class ArtisanDetailComponent implements OnInit {
   blockBusy = false;
   moreOpen = false;
   presence = inject(PresenceService);
+  view = inject(ViewportService);
   private dialogs = inject(DialogService);
   private toast = inject(ToastService);
   private meta = inject(PageMeta);
@@ -438,13 +479,31 @@ export class ArtisanDetailComponent implements OnInit {
     public auth: AuthService
   ) {}
 
+  private sub?: Subscription;
+  private request?: Subscription;
+
   ngOnInit() {
-    this.id = this.route.snapshot.paramMap.get('id')!;
+    // D'un profil à un autre (mention, suggestion), Angular garde la même page : on la remplit à nouveau.
+    this.sub = this.route.paramMap.subscribe(p => {
+      this.id = p.get('id')!;
+      this.a = null;
+      this.tab = 'posts';
+      this.booking = this.moreOpen = false;
+      this.myRating = 0;
+      this.myComment = this.reviewError = '';
+      this.load();
+    });
+  }
+  ngOnDestroy() { this.sub?.unsubscribe(); this.request?.unsubscribe(); }
+
+  private load() {
     this.loading = true;
-    this.api.getArtisan(this.id).subscribe({
+    this.request?.unsubscribe();
+    this.request = this.api.getArtisan(this.id).subscribe({
       next: a => {
         this.a = a;
         this.loading = false;
+        this.meta.cover.set(true);
         this.presence.track([a.userId]);
         const job = tradeAt(a.trades.map(x => t(x)).join(', ') || t('Artisan'), a.cityName);
         this.meta.set({ title: `${a.fullName} – ${job}`, description: [job, a.bio].filter(Boolean).join('. '), image: a.avatarUrl ?? this.photos[0] });
@@ -473,14 +532,14 @@ export class ArtisanDetailComponent implements OnInit {
   block() {
     this.moreOpen = false;
     if (!this.a) return;
-    this.dialogs.confirmBlock({ id: this.a.userId, name: this.a.fullName, onDone: () => this.ngOnInit() });
+    this.dialogs.confirmBlock({ id: this.a.userId, name: this.a.fullName, onDone: () => this.load() });
   }
   unblock() {
     this.moreOpen = false;
     if (!this.a) return;
     this.blockBusy = true;
     this.api.unblockUser(this.a.userId).subscribe({
-      next: () => { this.blockBusy = false; this.toast.show(t('{name} est débloqué(e).', { name: this.a!.fullName })); this.ngOnInit(); },
+      next: () => { this.blockBusy = false; this.toast.show(t('{name} est débloqué(e).', { name: this.a!.fullName })); this.load(); },
       error: () => this.blockBusy = false
     });
   }
@@ -510,7 +569,7 @@ export class ArtisanDetailComponent implements OnInit {
   submitReview() {
     this.reviewError = '';
     this.api.addReview(this.id, this.myRating, this.myComment).subscribe({
-      next: () => this.ngOnInit(),
+      next: () => this.load(),
       // Message de l'API traduit s'il figure dans le dictionnaire (i18n/*/api.ts).
       error: e => this.reviewError = apiError(e, t('Échec de l’envoi.'))
     });

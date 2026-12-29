@@ -26,7 +26,7 @@ public static class PostProjection
     {
         var id = post.Id;
         await using var tx = await db.Database.BeginTransactionAsync();
-        await db.Posts.Where(p => p.SharedPostId == id && p.Description == "").ExecuteDeleteAsync();
+        await db.Posts.Where(p => p.SharedPostId == id && EF.Functions.DataLength(p.Description) == 0).ExecuteDeleteAsync();
         await db.Posts.Where(p => p.SharedPostId == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.SharedPostId, (Guid?)null));
         if (post.SharedPostId is { } oid)

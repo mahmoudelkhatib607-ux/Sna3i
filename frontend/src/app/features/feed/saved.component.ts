@@ -13,7 +13,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
   imports: [RouterLink, PostCardComponent, IconComponent, I18N],
   template: `
   <div class="sv">
-    <h1 class="sv-title"><span class="sv-ic"><app-icon name="bookmark" [size]="22" /></span> {{ 'Enregistrements' | t }}</h1>
+    <h1 class="sv-title m-hide"><span class="sv-ic"><app-icon name="bookmark" [size]="22" /></span> {{ 'Enregistrements' | t }}</h1>
     @if (loading && !posts.length) {
       <p class="muted">{{ 'Chargement…' | t }}</p>
     }
@@ -44,6 +44,12 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     .sv-title { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 16px; }
     .sv-ic { width: 40px; height: 40px; border-radius: 50%; background: #9360F7; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
     .sv-removed { padding: 16px; color: var(--muted); margin-bottom: 16px; }
+    @media (max-width: 768px) {
+      .sv { margin: 0; padding: 0; }
+      .empty-state, .sv-removed { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .sv > .muted { padding: 12px; }
+      .btn-block { width: calc(100% - 24px); margin: 12px; }
+    }
   `]
 })
 export class SavedComponent implements OnInit {

@@ -28,6 +28,27 @@ public class ConversationTests
     }
 
     [Fact]
+    public void Lire_des_messages_previent_l_autre_participant()
+    {
+        var c = NewConversation();
+
+        Assert.True(c.MarkRead(c.ClientId, 2, Now).IsSuccess);
+
+        Assert.Equal(new ConversationRead(c.Id, c.ClientId, Now), Assert.Single(c.GetDomainEvents()));
+    }
+
+    [Fact]
+    public void Rouvrir_une_conversation_deja_lue_ne_previent_personne()
+    {
+        var c = NewConversation();
+
+        Assert.True(c.MarkRead(c.ArtisanId, 0, Now).IsSuccess);
+        Assert.Equal(ConversationErrors.NotParticipant, c.MarkRead(Guid.NewGuid(), 1, Now).Error);
+
+        Assert.Empty(c.GetDomainEvents());
+    }
+
+    [Fact]
     public void On_ne_peut_pas_se_contacter_soi_meme()
     {
         var me = Guid.NewGuid();

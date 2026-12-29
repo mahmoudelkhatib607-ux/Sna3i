@@ -264,5 +264,6 @@ export default {
   'Compte suspendu.': 'تم إيقاف الحساب.',
   'Compte réactivé.': 'تمت إعادة تفعيل الحساب.',
   'Vous ne pouvez pas suspendre votre propre compte.': 'لا يمكنك إيقاف حسابك.',
-  'Indiquez le motif de la suspension.': 'اذكر سبب الإيقاف.'
+  'Indiquez le motif de la suspension.': 'اذكر سبب الإيقاف.',
+  'Modifier ma photo': 'تغيير صورتي',
 } satisfies Dict;

@@ -17,7 +17,8 @@ import { describeCall } from './call-log';
   standalone: true,
   imports: [DatePipe, VoiceMessageComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, StaticMapComponent, I18N],
   template: `
-    <div class="m-bubble" [class.img-only]="message.attachmentUrl && !message.body" [class.call]="kind === 'call'">
+    <div class="m-bubble" [class.img-only]="message.attachmentUrl && !message.body" [class.call]="kind === 'call'" [class.emoji]="emojiOnly"
+         [title]="message.sentAt | date:'EEEE d MMMM, HH:mm'">
       @if (message.attachmentUrl) {
         @switch (kind) {
           @case ('call') {
@@ -58,42 +59,42 @@ import { describeCall } from './call-log';
         }
       }
       @if (message.body && kind !== 'call') { <span class="m-text" dir="auto">{{ message.body }}</span> }
-      <span class="m-bubble-time">{{ message.sentAt | date:'HH:mm' }}</span>
     </div>
   `,
   styles: [`
     /* Journal d'appel */
-    :host .m-bubble.call, :host(.mine) .m-bubble.call { background: #E4E6EB; color: var(--ink); padding: 0; }
+    :host .m-bubble.call, :host(.mine) .m-bubble.call { background: var(--bubble, #E4E6EB); color: var(--ink); padding: 0; }
     .m-call {
-      display: flex; align-items: center; gap: 10px; padding-block: 10px 4px; padding-inline: 10px 14px; border: none; background: none;
+      display: flex; align-items: center; gap: 10px; padding-block: 10px; padding-inline: 10px 16px; border: none; background: none;
       cursor: pointer; text-align: start; color: inherit; font: inherit; min-width: 190px;
     }
     .m-call:disabled { cursor: default; }
     .m-call-ic {
-      width: 36px; height: 36px; border-radius: 50%; background: #CED0D4; color: var(--ink); flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: 50%; background: rgba(128,128,128,.35); color: var(--ink); flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center;
     }
     .m-call.missed .m-call-ic { background: #E41E3F; color: #fff; }
     .m-call-txt { display: flex; flex-direction: column; line-height: 1.25; }
     .m-call-txt strong { font-size: 15px; font-weight: 600; }
     .m-call-txt small { font-size: 13px; color: var(--muted); }
-    .m-bubble.call .m-bubble-time { padding: 0 12px 6px; color: var(--muted); opacity: 1; }
     .m-bubble {
       max-width: 65%; padding: 8px 12px; border-radius: 18px;
-      background: #E4E6EB; color: var(--ink); font-size: 15px; position: relative; word-break: break-word;
+      background: var(--bubble, #E4E6EB); color: var(--ink); font-size: 15px; line-height: 1.3; position: relative; word-break: break-word;
     }
     :host(.mine) .m-bubble { background: #0A7CFF; color: #fff; }
-    .m-bubble-time {
-      display: block; font-size: 11px; opacity: .65; margin-top: 2px; text-align: end;
-    }
-    .m-text { display: block; }
+    /* Suite de messages de la même personne : coins resserrés du côté de l'expéditeur */
+    :host(:not(.mine):not(.first)) .m-bubble { border-start-start-radius: 5px; }
+    :host(:not(.mine):not(.last)) .m-bubble { border-end-start-radius: 5px; }
+    :host(.mine:not(.first)) .m-bubble { border-start-end-radius: 5px; }
+    :host(.mine:not(.last)) .m-bubble { border-end-end-radius: 5px; }
+    .m-text { display: block; white-space: pre-wrap; }
+    .m-bubble.emoji { background: none !important; padding: 2px 0; font-size: 38px; line-height: 1.15; }
     .m-img {
       display: block; max-width: 100%; width: 240px; border-radius: 14px;
       cursor: pointer; object-fit: cover;
     }
     /* Bulle ne contenant qu'une image : pas de fond ni padding */
     .m-bubble.img-only { background: none !important; box-shadow: none; padding: 0; }
-    .m-bubble.img-only .m-bubble-time { color: var(--muted); opacity: .9; }
     .m-bubble:not(.img-only) .m-img { margin-bottom: 6px; }
 
     .m-loc { width: 260px; max-width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
@@ -103,6 +104,10 @@ import { describeCall } from './call-log';
       background: #fff;
     }
     .m-loc-link:hover { background: var(--hover); text-decoration: none; }
+    @media (max-width: 768px) {
+      .m-bubble { max-width: 82%; font-size: 16px; padding: 9px 13px; border-radius: 20px; }
+      .m-img { max-height: 340px; }
+    }
   `]
 })
 export class MessageBubbleComponent {
@@ -113,6 +118,10 @@ export class MessageBubbleComponent {
 
   calls = inject(CallService);
   mapLink = mapLink;
+  /** Un à trois émojis sans texte : affichés en grand, sans bulle. */
+  get emojiOnly() {
+    return !this.message.attachmentUrl && /^(?:\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*(?:\u200D\p{Extended_Pictographic}\uFE0F?)*|\p{Regional_Indicator}{2}){1,3}$/u.test(this.message.body ?? '');
+  }
   get kind() { return attachmentKind(this.message); }
   /** Lecture d'un message « appel » : AttachmentUrl = "{audio|video}|{secondes|missed}". */
   callInfo() { return describeCall(this.message, this.myId); }

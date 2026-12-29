@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -6,6 +7,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { RealtimeService } from '../../core/services/realtime.service';
 import { CallKind, CallService } from '../../core/services/call.service';
 import { Conversation, Message, Quote } from '../../core/models/models';
+import { InboxService } from '../../core/services/inbox.service';
+import { ViewportService } from '../../core/services/viewport.service';
+import { ChatThemeService } from '../../core/services/chat-theme.service';
+import { TimelineItem, buildTimeline } from './timeline';
 import { ConversationListComponent } from './conversation-list.component';
 import { MessageBubbleComponent } from './message-bubble.component';
 import { MessageComposerComponent } from './message-composer.component';
@@ -16,6 +21,7 @@ import { DialogService } from '../../shared/dialogs.component';
 import { RouterLink } from '@angular/router';
 import { QuoteCardComponent } from './quote-card.component';
 import { QuoteBuilderComponent } from './quote-builder.component';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Taille d'une page d'historique. */
@@ -24,11 +30,11 @@ const PAGE = 50;
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [RouterLink, ConversationListComponent, MessageBubbleComponent, MessageComposerComponent, IconComponent, AvatarComponent,
+  imports: [RouterLink, BackCloseDirective, ConversationListComponent, MessageBubbleComponent, MessageComposerComponent, IconComponent, AvatarComponent,
     QuoteCardComponent, QuoteBuilderComponent, I18N],
   template: `
-  <div class="messenger">
-    <app-conversation-list class="m-list" [conversations]="conversations" [activeId]="activeId" (open)="open($event)" />
+  <div class="messenger" [class.phone]="view.mobile()" [class.dark]="view.mobile() && theme.dark()" [class.reading]="activeId">
+    <app-conversation-list class="m-list" [activeId]="activeId" (open)="open($event)" />
 
     <section class="m-thread">
       @if (!activeId) {
@@ -39,10 +45,13 @@ const PAGE = 50;
         </div>
       } @else {
         <header class="m-thread-head">
+          @if (view.mobile()) {
+            <button class="m-head-btn m-back" (click)="backToList()" [attr.aria-label]="'Retour' | t"><app-icon name="arrowLeft" [size]="26" class="rtl-flip" /></button>
+          }
           <app-avatar [name]="activeName" [src]="activeAvatar" [size]="40" [online]="!activeBlocked && presence.isOnline(activeOtherId)" />
           <div class="m-thread-id">
-            <strong>{{ activeName }}</strong>
-            <span class="small" [style.color]="typing ? 'var(--blue)' : 'var(--muted)'">{{ typing ? ('écrit…' | t) : (activeBlocked ? '' : presence.label(activeOtherId)) }}</span>
+            @if (!isArtisan && activeOtherId) { <a [routerLink]="['/artisans', activeOtherId]"><strong>{{ activeName }}</strong></a> } @else { <strong>{{ activeName }}</strong> }
+            <span class="small" [style.color]="typing ? 'var(--accent, var(--blue))' : 'var(--muted)'">{{ typing ? ('écrit…' | t) : (activeBlocked ? '' : presence.label(activeOtherId)) }}</span>
           </div>
           <div class="m-head-actions" (click)="$event.stopPropagation()">
             <button class="m-head-btn" (click)="startCall('audio')" [disabled]="calls.active() || activeBlocked" [attr.data-tip]="'Appel vocal' | t" [attr.aria-label]="'Lancer un appel vocal' | t">
@@ -52,10 +61,11 @@ const PAGE = 50;
               <app-icon name="video" [size]="24" />
             </button>
             <button class="m-head-btn" (click)="threadMenu = !threadMenu" [attr.data-tip]="'Plus d’options' | t" [attr.aria-label]="'Plus d’options' | t">
-              <app-icon name="more" [size]="22" />
+              <app-icon [name]="view.mobile() ? 'info' : 'more'" [size]="view.mobile() ? 26 : 22" />
             </button>
             @if (threadMenu) {
               <div class="menu-pop m-thread-menu">
+                @if (!isArtisan) { <a class="menu-item" [routerLink]="['/artisans', activeOtherId]"><app-icon name="person" [size]="20" /> {{ 'Voir le profil de {name}' | t: { name: activeName } }}</a> }
                 <button class="menu-item" (click)="reportUser()"><app-icon name="flag" [size]="20" /> {{ 'Signaler {name}' | t: { name: activeName } }}</button>
                 @if (!activeBlocked) {
                   <button class="menu-item" (click)="blockUser()"><app-icon name="block" [size]="20" /> {{ 'Bloquer {name}' | t: { name: activeName } }}</button>
@@ -79,12 +89,29 @@ const PAGE = 50;
             </div>
           }
           @for (item of timeline; track item.key) {
-            @if (item.kind === 'msg') {
-              <app-message-bubble class="m-row" [class.mine]="item.msg!.senderId === myId" [message]="item.msg!" [myId]="myId"
-                                  (openImage)="lightboxUrl = $event" (call)="startCall($event)" />
+            @if (item.kind === 'time') {
+              <div class="m-date">{{ item.label }}</div>
+            } @else if (item.kind === 'msg') {
+              @let mine = item.msg!.senderId === myId;
+              <div class="m-line" [class.mine]="mine" [class.last]="item.last">
+                @if (!mine) {
+                  <span class="m-line-av">@if (item.last) { <app-avatar [name]="activeName" [src]="activeAvatar" [size]="28" /> }</span>
+                }
+                <app-message-bubble class="m-row" [class.mine]="mine" [class.first]="item.first" [class.last]="item.last" [message]="item.msg!" [myId]="myId"
+                                    (openImage)="lightboxUrl = $event" (call)="startCall($event)" />
+              </div>
+              @if (item.msg!.id === lastReadId) {
+                <div class="m-receipt"><app-avatar [name]="activeName" [src]="activeAvatar" [size]="16" [attr.title]="'Vu' | t" /></div>
+              } @else if (item.msg!.id === lastSentId) {
+                <div class="m-receipt">{{ 'Envoyé' | t }}</div>
+              }
             } @else {
               <app-quote-card [quote]="item.quote!" [iAmArtisan]="isArtisan" (edit)="editQuote($event)" (stale)="loadQuotes()" />
             }
+          }
+          @if (typing) {
+            <div class="m-line last"><span class="m-line-av"><app-avatar [name]="activeName" [src]="activeAvatar" [size]="28" /></span>
+              <span class="m-dots" [attr.aria-label]="'écrit…' | t"><i></i><i></i><i></i></span></div>
           }
          </div>
         </div>
@@ -101,14 +128,14 @@ const PAGE = 50;
           </footer>
         } @else {
           <app-message-composer [conversationId]="activeId" [canQuote]="isArtisan && !composingQuote"
-                                (sent)="onSent($event)" (refused)="refreshConversations()" (quote)="editQuote(null)" />
+                                (sent)="onSent($event)" (refused)="inbox.refresh()" (quote)="editQuote(null)" />
         }
       }
     </section>
   </div>
 
   @if (lightboxUrl) {
-    <div class="m-lightbox" (click)="lightboxUrl=null">
+    <div class="m-lightbox" (click)="lightboxUrl=null" (appBackClose)="lightboxUrl=null">
       <button class="m-lb-close" (click)="lightboxUrl=null" [attr.aria-label]="'Fermer' | t">×</button>
       <img [src]="lightboxUrl" alt="" (click)="$event.stopPropagation()" />
     </div>
@@ -117,10 +144,10 @@ const PAGE = 50;
   styles: [`
     .messenger {
       display: grid; grid-template-columns: 360px 1fr;
-      height: calc(100vh - var(--topbar-h)); background: #fff;
+      height: calc(100vh - var(--topbar-h)); background: var(--card); color: var(--ink);
     }
-    .m-list { border-inline-end: 1px solid var(--line-soft); background: #fff; display: flex; flex-direction: column; min-height: 0; }
-    .m-thread { display: flex; flex-direction: column; min-height: 0; background: #fff; }
+    .m-list { border-inline-end: 1px solid var(--line-soft); background: var(--card); display: flex; flex-direction: column; min-height: 0; }
+    .m-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--card); }
     .m-thread-head {
       display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 60px;
       box-shadow: 0 1px 2px rgba(0,0,0,.1); z-index: 1;
@@ -129,8 +156,10 @@ const PAGE = 50;
     .m-head-actions { display: flex; align-items: center; gap: 4px; }
     .m-head-btn {
       width: 40px; height: 40px; border-radius: 50%; border: none; background: none; cursor: pointer;
-      color: var(--blue); display: inline-flex; align-items: center; justify-content: center;
+      color: var(--accent, var(--blue)); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
+    .m-thread-id a { color: inherit; }
+    .m-thread-id strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .m-head-btn:hover:not(:disabled) { background: var(--hover); }
     .m-head-btn:disabled { color: #BCC0C4; cursor: default; }
     .m-thread-id strong { font-size: 15px; }
@@ -142,7 +171,7 @@ const PAGE = 50;
       width: 96px; height: 96px; border-radius: 50%; background: var(--btn-gray); color: var(--muted);
       display: flex; align-items: center; justify-content: center;
     }
-    .m-scroll { flex: 1; overflow-y: auto; padding: 16px; background: #fff; }
+    .m-scroll { flex: 1; overflow-y: auto; padding: 16px; background: var(--card); overscroll-behavior: contain; }
     .m-inner { display: flex; flex-direction: column; gap: 2px; }
     .m-older { display: flex; justify-content: center; padding: 8px 0 12px; }
     .m-spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line-soft); border-top-color: var(--blue); animation: m-spin .8s linear infinite; }
@@ -153,8 +182,19 @@ const PAGE = 50;
     .m-head-actions { position: relative; }
     .m-thread-menu { inset-inline-end: 0; top: 44px; min-width: 260px; z-index: 30; }
     .m-thread-menu .menu-item app-icon { color: var(--ink); }
-    .m-row { display: flex; }
+    .m-date { text-align: center; font-size: 12px; font-weight: 500; color: var(--muted); padding: 18px 0 10px; }
+    .m-date::first-letter { text-transform: uppercase; }
+    .m-line { display: flex; align-items: flex-end; gap: 8px; }
+    .m-line.last { margin-bottom: 8px; }
+    .m-line-av { width: 28px; flex-shrink: 0; display: flex; }
+    .m-row { display: flex; flex: 1; min-width: 0; }
     .m-row.mine { justify-content: flex-end; }
+    .m-receipt { display: flex; justify-content: flex-end; font-size: 12px; color: var(--muted); margin: -4px 2px 6px; }
+    .m-dots { display: inline-flex; gap: 4px; background: var(--bubble, #E4E6EB); border-radius: 18px; padding: 13px 14px; }
+    .m-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: m-dot 1.2s infinite; }
+    .m-dots i:nth-child(2) { animation-delay: .2s; }
+    .m-dots i:nth-child(3) { animation-delay: .4s; }
+    @keyframes m-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
     .m-lightbox {
       position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.9);
       display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -164,27 +204,36 @@ const PAGE = 50;
       position: absolute; top: 16px; inset-inline-end: 20px; background: rgba(255,255,255,.15); border: none;
       color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; cursor: pointer;
     }
-    @media (max-width: 768px) {
-      .messenger { grid-template-columns: minmax(0, 1fr); }
-      .m-list { display: none; }
-      .m-list:has(+ .m-thread .m-empty), .messenger:not(:has(.m-thread-head)) .m-list { display: flex; }
-    }
+    /* ---------- Téléphone : plein écran, la liste ou la discussion ---------- */
+    .phone { position: fixed; inset-inline: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); z-index: 90; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .phone .m-list { border: none; }
+    .phone.reading .m-list, .phone:not(.reading) .m-thread { display: none; }
+    .phone .m-thread-head { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 4px 6px; box-shadow: 0 1px 0 var(--line-soft); }
+    .phone .m-thread-id strong { font-size: 17px; }
+    .phone .m-head-btn { width: 42px; height: 42px; }
+    .phone .m-head-actions { gap: 0; }
+    .phone .m-scroll { padding: 8px 10px; }
+    .phone .m-lb-close { top: calc(16px + env(safe-area-inset-top)); }
   `]
 })
 export class MessagesComponent implements OnInit, OnDestroy {
-  conversations: Conversation[] = [];
+  view = inject(ViewportService);
+  theme = inject(ChatThemeService);
+  inbox = inject(InboxService);
+  get conversations(): Conversation[] { return this.inbox.conversations(); }
   messages: Message[] = [];
   quotes: Quote[] = [];
   activeId: string | null = null;
-  activeName = '';
-  activeAvatar: string | null = null;
+  private get active() { return this.conversations.find(c => c.id === this.activeId); }
+  get activeName() { return this.active?.otherUserName ?? ''; }
+  get activeAvatar() { return this.active?.otherUserAvatarUrl ?? null; }
+  get activeOtherId() { return this.active?.otherUserId ?? ''; }
   typing = false;
   lightboxUrl: string | null = null;
   composingQuote = false;
   /** Devis en cours de modification (null : nouveau devis). */
   editingQuote: Quote | null = null;
   threadMenu = false;
-  activeOtherId = '';
   hasMore = false;
   loadingOlder = false;
   loadingThread = false;
@@ -215,6 +264,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private rt = inject(RealtimeService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private location = inject(Location);
   calls = inject(CallService);
 
   /** Appeler l'interlocuteur de la discussion ouverte. */
@@ -224,39 +274,50 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   /** Je suis l'artisan de la discussion ouverte (crée les devis, fait avancer les travaux). */
-  get isArtisan() {
-    const c = this.conversations.find(x => x.id === this.activeId);
-    return c ? !!c.iAmArtisan : false;
+  get isArtisan() { return !!this.active?.iAmArtisan; }
+
+  get activeBlocked() { return !!this.active?.isBlocked; }
+
+  private built?: { messages: Message[]; quotes: Quote[]; more: boolean; items: TimelineItem[] };
+  /** Recalculé seulement quand les messages ou les devis changent. */
+  get timeline(): TimelineItem[] {
+    const b = this.built;
+    if (b && b.messages === this.messages && b.quotes === this.quotes && b.more === this.hasMore) return b.items;
+    const from = this.hasMore && this.messages.length ? Date.parse(this.messages[0].sentAt) : -Infinity;
+    const items = buildTimeline(this.messages, this.quotes, from);
+    this.built = { messages: this.messages, quotes: this.quotes, more: this.hasMore, items };
+    return items;
   }
 
-  get activeBlocked() { return !!this.conversations.find(c => c.id === this.activeId)?.isBlocked; }
-
-  get timeline(): { kind: 'msg' | 'quote'; key: string; msg?: Message; quote?: Quote }[] {
-    const items: { kind: 'msg' | 'quote'; key: string; msg?: Message; quote?: Quote; at: number }[] = [];
-    for (const m of this.messages) items.push({ kind: 'msg', key: 'm'+m.id, msg: m, at: new Date(m.sentAt).getTime() });
-    // Devis plus anciens que l'historique chargé : affichés quand on remonte jusqu'à eux.
-    const oldest = this.hasMore && this.messages.length ? new Date(this.messages[0].sentAt).getTime() : -Infinity;
-    for (const q of this.quotes) {
-      // Un devis modifié se place à la date de sa dernière version.
-      const at = new Date(q.revisedAt ?? q.createdAt).getTime();
-      if (at >= oldest) items.push({ kind: 'quote', key: 'q'+q.id, quote: q, at });
+  /** Mon dernier message lu : petite photo de l'autre dessous. */
+  get lastReadId() {
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      const m = this.messages[i];
+      if (m.senderId === this.myId && m.readAt) return m.id;
     }
-    return items.sort((a, b) => a.at - b.at);
+    return null;
+  }
+  /** « Envoyé » sous mon message s'il est le dernier et pas encore lu. */
+  get lastSentId() {
+    const m = this.messages[this.messages.length - 1];
+    return m && m.senderId === this.myId && !m.readAt ? m.id : null;
   }
 
   ngOnInit() {
     this.myId = this.auth.userId || '';
-    this.api.conversations().subscribe(c => {
-      this.setConversations(c);
-      const id = this.route.snapshot.paramMap.get('id');
-      if (id) this.open(id);
-    });
     this.sub = new Subscription();
+    // L'adresse décide de la discussion ouverte : le bouton « retour » du téléphone ramène à la liste.
+    this.sub.add(this.route.paramMap.subscribe(p => this.load(p.get('id'))));
+    this.inbox.refresh();
 
     // Message temps réel — dédupliqué : l'expéditeur reçoit aussi sa propre diffusion.
     this.sub.add(this.rt.message$.subscribe(m => {
       this.addMessage(m);
-      this.refreshConversations();
+      if (m.conversationId === this.activeId && m.senderId !== this.myId) { this.typing = false; this.markRead(); }
+    }));
+    this.sub.add(this.rt.messagesRead$.subscribe(({ conversationId, readerId, readAt }) => {
+      if (conversationId !== this.activeId || readerId === this.myId) return;
+      this.messages = this.messages.map(m => m.senderId === this.myId && !m.readAt ? { ...m, readAt } : m);
     }));
 
     // Nouveau devis temps réel — dédupliqué.
@@ -282,19 +343,31 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   open(id: string) {
-    if (this.activeId && this.activeId !== id) {
-      this.rt.leaveConversation(this.activeId)?.catch(() => {});
-    }
+    // Téléphone : « retour » ramène à la liste. Ordinateur : la liste reste visible, inutile d'empiler les discussions.
+    this.router.navigate(['/messages', id], { replaceUrl: !this.view.mobile() || !!this.activeId });
+  }
+
+  backToList() {
+    // Venu de la liste : on revient dessus ; venu d'un profil ou d'une notification : on ouvre la liste.
+    if (this.fromList) this.location.back();
+    else this.router.navigate(['/messages'], { replaceUrl: true });
+  }
+  private fromList = false;
+
+  private load(id: string | null) {
+    if (this.activeId && this.activeId !== id) this.rt.leaveConversation(this.activeId)?.catch(() => {});
+    this.fromList = !!id && !this.activeId && this.started;
+    this.started = true;
     this.activeId = id;
-    this.rt.joinConversation(id)?.catch(() => {});
+    this.typing = false;
     this.composingQuote = false;
-    const conv = this.conversations.find(c => c.id === id);
-    this.activeName = conv?.otherUserName || '';
-    this.activeAvatar = conv?.otherUserAvatarUrl || null;
-    this.activeOtherId = conv?.otherUserId || '';
     this.threadMenu = false;
+    this.lightboxUrl = null;
     this.messages = [];
+    this.quotes = [];
     this.hasMore = false;
+    if (!id) return;
+    this.rt.joinConversation(id)?.catch(() => {});
     this.loadingThread = true;
     this.api.messages(id, undefined, PAGE).subscribe({
       next: m => {
@@ -302,20 +375,33 @@ export class MessagesComponent implements OnInit, OnDestroy {
         this.messages = m;
         this.hasMore = m.length === PAGE;
         this.loadingThread = false;
+        this.inbox.markSeen(id);
         this.scrollToBottom();
       },
-      error: () => this.loadingThread = false
+      error: e => {
+        if (this.activeId !== id) return;
+        this.loadingThread = false;
+        // Discussion supprimée ou lien qui n'est pas à moi : retour à la liste.
+        if (e?.status === 403 || e?.status === 404) this.router.navigate(['/messages'], { replaceUrl: true });
+      }
     });
-    this.quotes = [];
     this.loadQuotes();
-    this.router.navigate(['/messages', id], { replaceUrl: true });
   }
+  private started = false;
 
-  refreshConversations() { this.api.conversations().subscribe(c => this.setConversations(c)); }
-
-  private setConversations(c: Conversation[]) {
-    this.conversations = c;
-    this.presence.track(c.map(x => x.otherUserId));
+  /** Message reçu sous les yeux : lu. Page en arrière-plan : il le sera au retour. */
+  @HostListener('document:visibilitychange')
+  markRead() {
+    const id = this.activeId;
+    if (!id || document.hidden || !this.messages.some(m => m.senderId !== this.myId && !m.readAt)) return;
+    this.api.markConversationRead(id).subscribe({
+      next: () => {
+        this.inbox.markSeen(id);
+        const now = new Date().toISOString();
+        this.messages = this.messages.map(m => m.senderId !== this.myId && !m.readAt ? { ...m, readAt: now } : m);
+      },
+      error: () => {}
+    });
   }
 
   /** Remonter en haut de la discussion charge les messages plus anciens. */
@@ -367,7 +453,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
     if (!this.activeOtherId) return;
     this.dialogs.confirmBlock({
       id: this.activeOtherId, name: this.activeName,
-      onDone: () => this.refreshConversations()
+      onDone: () => this.inbox.refresh()
     });
   }
 
@@ -383,7 +469,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   /** Message envoyé depuis la zone de saisie. */
   onSent(m: Message) {
     this.addMessage(m);
-    this.refreshConversations();
+    this.inbox.refreshSoon();
   }
 
   loadQuotes() {

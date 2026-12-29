@@ -93,6 +93,7 @@ et le compte administrateur public ci-dessus n'est pas créé. Réglages, en var
 | `ConnectionStrings__Default` | Base SQL Server. |
 | `App__FrontendUrl` | Adresse du site (liens des e-mails, aperçus, plan du site), par exemple `https://yedpro.tn`. |
 | `App__FrontendIndex` | Facultatif : chemin du fichier `index.html` du front, sinon il est lu sur `App__FrontendUrl`. |
+| `Calls__Turn__Urls__0`, `Calls__Turn__Username`, `Calls__Turn__Credential` | Relais des appels (serveur TURN), par exemple `turn:…:443?transport=tcp` (adresses suivantes : `__1`, `__2`…). Sans lui, les appels échouent en 4G et sur beaucoup de réseaux d'entreprise. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` derrière un proxy : sinon tous les visiteurs partagent la même adresse, donc les mêmes limites. |
 | `RateLimits__Enabled` | `true` par défaut : limites sur la connexion, l'inscription, les messages, les envois de fichiers et les publications. |
 
@@ -144,7 +145,7 @@ backend/
   YedPro.Api/             contrôleurs, hubs SignalR, Program.cs
   tests/YedPro.Domain.Tests/  tests unitaires du domaine
 frontend/                Angular 18 (fr, ar, derja ; PWA)
-tests/api-contract/      test de non-régression du contrat HTTP (456 étapes) et contrôle de sécurité
+tests/api-contract/      test de non-régression du contrat HTTP (460 étapes) et contrôle de sécurité
 start.ps1, start.cmd     démarrage local en une commande
 ```
 

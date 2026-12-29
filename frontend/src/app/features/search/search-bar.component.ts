@@ -1,13 +1,14 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Params, Router } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { ReferenceService } from '../../core/services/reference.service';
 import { ArtisanCard, Trade } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
 
@@ -18,7 +19,7 @@ import { t, list } from '../../core/i18n/i18n';
 @Component({
   selector: 'app-search-bar',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent, I18N],
+  imports: [BackCloseDirective, FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent, I18N],
   template: `
   <!-- Liste de suggestions, réutilisée en desktop et en mobile -->
   <ng-template #sugg>
@@ -83,7 +84,7 @@ import { t, list } from '../../core/i18n/i18n';
 
   <!-- Overlay plein écran (mobile) -->
   @if (mobileOpen) {
-    <div class="sb-overlay">
+    <div class="sb-overlay" (appBackClose)="closeMobile()">
       <div class="sb-overlay-head">
         <button class="sb-back" (click)="closeMobile()" [attr.aria-label]="'Retour' | t">
           <svg class="rtl-flip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -95,7 +96,7 @@ import { t, list } from '../../core/i18n/i18n';
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
           </svg>
           <input #mobileInput [(ngModel)]="q" (ngModelChange)="onInput($event)"
-                 (keyup.enter)="submit()" [placeholder]="'Rechercher un artisan, un métier…' | t" dir="auto" />
+                 type="text" enterkeyhint="search" (keyup.enter)="submit()" [placeholder]="'Rechercher un artisan, un métier…' | t" dir="auto" />
           @if (q) { <button class="sb-clear" (click)="clear()" [attr.aria-label]="'Effacer' | t">×</button> }
         </div>
       </div>
@@ -155,8 +156,8 @@ import { t, list } from '../../core/i18n/i18n';
       display: flex; flex-direction: column;
     }
     .sb-overlay-head {
-      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-      border-bottom: 1px solid var(--line); height: 56px;
+      display: flex; align-items: center; gap: 8px; padding: env(safe-area-inset-top) 12px 0 4px;
+      border-bottom: 1px solid var(--line); height: calc(56px + env(safe-area-inset-top)); flex-shrink: 0;
     }
     .sb-back {
       border: none; background: none; cursor: pointer; color: var(--ink);
@@ -164,12 +165,12 @@ import { t, list } from '../../core/i18n/i18n';
       display: flex; align-items: center; justify-content: center;
     }
     .sb-back:hover { background: var(--hover, #f0f2f5); }
-    .sb-box-mobile { flex: 1; min-width: 0; }
+    .sb-box-mobile { flex: 1; min-width: 0; width: auto; max-width: none; }
     .sb-overlay-body { flex: 1; overflow-y: auto; padding: 6px; }
 
     /* Bascule desktop ↔ mobile */
     @media (max-width: 640px) {
-      .sb-box { display: none; }
+      .sb-box:not(.sb-box-mobile) { display: none; }
       .sb-mobile-trigger { display: flex; }
       .sb-drop { display: none; }   /* on utilise l'overlay plein écran à la place */
     }
@@ -201,7 +202,8 @@ export class SearchBarComponent implements OnInit {
       distinctUntilChanged(),
       switchMap(q => {
         this.loading = true;
-        return this.api.searchArtisans({ q });
+        // Une erreur passagère ne doit pas couper les suggestions suivantes.
+        return this.api.searchArtisans({ q }).pipe(catchError(() => of<ArtisanCard[]>([])));
       })
     ).subscribe({
       next: r => { this.artisanMatches = r.slice(0, 5); this.loading = false; },
@@ -231,24 +233,27 @@ export class SearchBarComponent implements OnInit {
   submit() {
     const q = this.q.trim();
     if (!q) return;
-    this.close();
-    this.router.navigate(['/search'], { queryParams: { q } });
+    this.leave(['/search'], { q });
   }
 
   goArtisan(a: ArtisanCard) {
-    this.close();
-    this.router.navigate(['/artisans', a.userId]);
+    this.leave(['/artisans', a.userId]);
   }
 
   goTrade(t: Trade) {
-    this.close();
-    this.router.navigate(['/search'], { queryParams: { tradeId: t.id } });
+    this.leave(['/search'], { tradeId: t.id });
   }
 
   clear() {
     this.q = '';
     this.artisanMatches = [];
     this.tradeMatches = [];
+  }
+
+  /** La recherche plein écran laisse sa place à la page ouverte : « retour » revient à la page d'avant. */
+  private leave(to: string[], queryParams?: Params) {
+    this.router.navigate(to, { queryParams, replaceUrl: this.mobileOpen });
+    this.close();
   }
 
   private close() {

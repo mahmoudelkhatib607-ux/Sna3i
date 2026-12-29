@@ -145,5 +145,7 @@ export default {
   'Après': 'بعد',
   'Avant — {label}': 'قبل — {label}',
   'Après — {label}': 'بعد — {label}',
-  'Comparer avant et après — {label}': 'قارن قبل وبعد — {label}'
+  'Comparer avant et après — {label}': 'قارن قبل وبعد — {label}',
+  'Commentaires': 'التعليقات',
+  'Écrivez un commentaire…': 'اكتب تعليق…',
 } satisfies Dict;

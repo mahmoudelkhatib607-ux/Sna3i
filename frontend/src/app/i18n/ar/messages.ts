@@ -206,5 +206,17 @@ export default {
   'Travaux démarrés. Le client est prévenu.': 'بدأت الأشغال. تم إعلام العميل.',
   'Travaux terminés. Le client est invité à laisser un avis.': 'انتهت الأشغال. تمت دعوة العميل إلى ترك تقييم.',
   'Le PDF n’a pas pu être généré. Réessayez.': 'تعذّر إنشاء ملف PDF. أعد المحاولة.',
-  'Action impossible. Réessayez.': 'تعذّر تنفيذ العملية. أعد المحاولة.'
+  'Action impossible. Réessayez.': 'تعذّر تنفيذ العملية. أعد المحاولة.',
+  'Messages en mode sombre': 'الرسائل في الوضع الداكن',
+  'Non lu': 'غير مقروء',
+  'Vu': 'تمت المشاهدة',
+  'Autres artisans': 'حرفيون آخرون',
+  'Contacts': 'جهات الاتصال',
+  'Votre story est en ligne.': 'تم نشر قصتك.',
+  'Vous :': 'أنت:',
+  'messages': 'الرسائل',
+  'contacts': 'جهات الاتصال',
+  'Prendre une photo': 'التقاط صورة',
+  'Émojis': 'رموز تعبيرية',
+  'Envoyer un pouce': 'إرسال إعجاب',
 } satisfies Dict;

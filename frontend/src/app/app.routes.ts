@@ -1,6 +1,10 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlMatcher, UrlSegment } from '@angular/router';
 import { authGuard, roleGuard } from './core/guards/auth.guard';
 import { t } from './core/i18n/i18n';
+
+/** /messages et /messages/:id : une seule page, rien n'est recréé quand on passe de la liste à une discussion. */
+const messagesUrl: UrlMatcher = s => s[0]?.path === 'messages' && s.length <= 2
+  ? { consumed: s, posParams: (s[1] ? { id: s[1] } : {}) as Record<string, UrlSegment> } : null;
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'feed' },
@@ -23,8 +27,7 @@ export const routes: Routes = [
   { path: 'search', title: () => t('Rechercher un artisan'), loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent) },
   { path: 'artisans/:id', title: () => t('Artisan'), loadComponent: () => import('./features/artisan/artisan-detail.component').then(m => m.ArtisanDetailComponent) },
   { path: 'profile', title: () => t('Profil professionnel'), canActivate: [authGuard], loadComponent: () => import('./features/artisan/profile-edit.component').then(m => m.ProfileEditComponent) },
-  { path: 'messages', title: () => t('Messages'), canActivate: [authGuard], loadComponent: () => import('./features/messages/messages.component').then(m => m.MessagesComponent) },
-  { path: 'messages/:id', title: () => t('Messages'), canActivate: [authGuard], loadComponent: () => import('./features/messages/messages.component').then(m => m.MessagesComponent) },
+  { matcher: messagesUrl, title: () => t('Messages'), canActivate: [authGuard], loadComponent: () => import('./features/messages/messages.component').then(m => m.MessagesComponent) },
   { path: 'notifications', title: () => t('Notifications'), canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
   { path: 'admin', title: () => t('Administration'), canActivate: [roleGuard], data: { role: 'Admin' }, loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent) },
   { path: '**', redirectTo: 'feed' }

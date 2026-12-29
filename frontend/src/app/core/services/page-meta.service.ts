@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { t } from '../i18n/i18n';
@@ -15,8 +15,13 @@ export class PageMeta {
   private title = inject(Title);
   private meta = inject(Meta);
   private doc = inject(DOCUMENT);
+  /** Titre court de la page (barre du haut du téléphone). */
+  readonly current = signal('');
+  /** Page avec une grande couverture : la barre du téléphone est posée dessus. */
+  readonly cover = signal(false);
 
   set(page: PageInfo) {
+    this.current.set(page.title);
     const title = page.title ? `${page.title} | YedPro` : 'YedPro';
     const description = (page.description || t('YedPro : trouvez un artisan près de chez vous en Tunisie.')).replace(/\s+/g, ' ').trim().slice(0, 160);
     const url = location.origin + location.pathname;
@@ -36,5 +41,6 @@ export class PageMeta {
 @Injectable({ providedIn: 'root' })
 export class YedProTitleStrategy extends TitleStrategy {
   private page = inject(PageMeta);
-  override updateTitle(state: RouterStateSnapshot) { this.page.set({ title: this.buildTitle(state) ?? '' }); }
+  override updateTitle(state: RouterStateSnapshot) {
+    this.page.cover.set(false); this.page.set({ title: this.buildTitle(state) ?? '' }); }
 }

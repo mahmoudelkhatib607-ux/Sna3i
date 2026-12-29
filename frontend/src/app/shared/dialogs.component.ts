@@ -9,6 +9,7 @@ import { IconComponent } from './icon.component';
 import { MentionInputComponent } from './mention-input.component';
 import { ToastService } from './toast.service';
 import { plainMentions } from './rich-text.component';
+import { BackCloseDirective } from '../core/navigation/back-close.directive';
 import { I18N } from '../core/i18n/i18n.pipes';
 import { t } from '../core/i18n/i18n';
 import { apiError } from '../core/http/api-error';
@@ -74,11 +75,11 @@ const REASONS: Record<ReportTargetType, string[]> = {
 @Component({
   selector: 'app-dialogs',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, AvatarComponent, IconComponent, MentionInputComponent, I18N],
+  imports: [BackCloseDirective, FormsModule, NgTemplateOutlet, AvatarComponent, IconComponent, MentionInputComponent, I18N],
   template: `
   <!-- Signaler -->
   @if (dlg.report(); as r) {
-    <div class="modal-overlay" (click)="dlg.report.set(null)">
+    <div class="modal-overlay" (click)="dlg.report.set(null)" (appBackClose)="dlg.report.set(null)">
       <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="rp-title">
         <header class="modal-head">
           <h3 id="rp-title">{{ (reportDone ? 'Merci' : 'Signaler') | t }}</h3>
@@ -124,7 +125,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
 
   <!-- Bloquer -->
   @if (dlg.block(); as b) {
-    <div class="modal-overlay" (click)="dlg.block.set(null)">
+    <div class="modal-overlay" (click)="dlg.block.set(null)" (appBackClose)="dlg.block.set(null)">
       <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="bl-title">
         <header class="modal-head">
           <h3 id="bl-title">{{ 'Bloquer {name} ?' | t: { name: b.name } }}</h3>
@@ -149,7 +150,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
 
   <!-- Partager -->
   @if (dlg.share(); as s) {
-    <div class="modal-overlay" (click)="dlg.share.set(null)">
+    <div class="modal-overlay" (click)="dlg.share.set(null)" (appBackClose)="dlg.share.set(null)">
       <div class="modal sh" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="sh-title">
         <header class="modal-head">
           <h3 id="sh-title">{{ 'Partager' | t }}</h3>
@@ -194,7 +195,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
 
   <!-- Partager un lien hors de YedPro -->
   @if (dlg.link(); as l) {
-    <div class="modal-overlay" (click)="dlg.link.set(null)">
+    <div class="modal-overlay" (click)="dlg.link.set(null)" (appBackClose)="dlg.link.set(null)">
       <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="ln-title">
         <header class="modal-head">
           <h3 id="ln-title">{{ 'Partager' | t }}</h3>

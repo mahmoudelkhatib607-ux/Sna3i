@@ -1,5 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { catchError, firstValueFrom, of, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ApiService } from './api.service';
 import { IncomingCall } from '../models/models';
 import { CallEvent, RealtimeService } from './realtime.service';
 import { t } from '../i18n/i18n';
@@ -20,15 +22,18 @@ export interface CallPeer {
 const RING_TIMEOUT_MS = 35_000;   // sonnerie sans réponse
 const CONNECT_TIMEOUT_MS = 20_000; // négociation WebRTC
 const DROP_TIMEOUT_MS = 10_000;   // coupure réseau en cours d'appel
+const RELAY_TIMEOUT_MS = 4_000;   // réponse du serveur sur le relais d'appel
 
 /**
  * Appels audio / vidéo 1-à-1 en WebRTC (pair-à-pair, chiffré DTLS-SRTP).
  * Le backend (ChatHub) ne relaie que la signalisation ; les flux passent
- * directement entre les navigateurs.
+ * directement entre les navigateurs, ou par le relais TURN s'ils ne peuvent
+ * pas se joindre (4G, réseau d'entreprise).
  */
 @Injectable({ providedIn: 'root' })
 export class CallService {
   private rt = inject(RealtimeService);
+  private api = inject(ApiService);
 
   readonly phase = signal<CallPhase>('idle');
   readonly kind = signal<CallKind>('audio');
@@ -61,6 +66,7 @@ export class CallService {
   private incoming?: IncomingCall;
   private pc?: RTCPeerConnection;
   private pendingIce: RTCIceCandidateInit[] = [];
+  private iceServers: RTCIceServer[] = environment.iceServers;
   private ringTimer?: ReturnType<typeof setTimeout>;
   private connectTimer?: ReturnType<typeof setTimeout>;
   private dropTimer?: ReturnType<typeof setTimeout>;
@@ -77,7 +83,7 @@ export class CallService {
   constructor() {
     this.rt.call$.subscribe(e => this.onEvent(e).catch(err => {
       console.warn('Appel : erreur de signalisation', err);
-      this.fail(t('La connexion a échoué.'));
+      this.failConnection(t('La connexion a échoué.'));
     }));
   }
 
@@ -93,7 +99,7 @@ export class CallService {
     this.phase.set('outgoing');
 
     try {
-      await this.openMedia(kind);
+      await Promise.all([this.openMedia(kind), this.loadRelay()]);
     } catch (e) {
       this.fail((e as Error).message);
       return;
@@ -147,7 +153,7 @@ export class CallService {
     this.tone.stop();
     this.phase.set('connecting');
     try {
-      await this.openMedia(call.kind);
+      await Promise.all([this.openMedia(call.kind), this.loadRelay()]);
     } catch (e) {
       this.rt.invokeChat('AnswerCall', call.callerConnectionId, false).catch(() => {});
       this.fail((e as Error).message);
@@ -159,7 +165,7 @@ export class CallService {
     try { ok = await this.rt.invokeChat<boolean>('AnswerCall', call.callerConnectionId, true); } catch { /* ok = false */ }
     if (!ok) { this.fail(t("L'appel a été annulé.")); return; }
     // L'appelant envoie maintenant son offre SDP (cf. onSignal).
-    this.connectTimer = setTimeout(() => this.fail(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
+    this.connectTimer = setTimeout(() => this.failConnection(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
   }
 
   /** Refuser un appel entrant. */
@@ -305,7 +311,7 @@ export class CallService {
         this.tone.stop();
         this.ringing.set(false);
         this.phase.set('connecting');
-        this.connectTimer = setTimeout(() => this.fail(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
+        this.connectTimer = setTimeout(() => this.failConnection(t("Impossible d'établir la connexion.")), CONNECT_TIMEOUT_MS);
         await this.sendOffer();
         return;
       case 'rejected':
@@ -380,7 +386,7 @@ export class CallService {
 
   private createPeer(): RTCPeerConnection {
     this.pc?.close();
-    const pc = new RTCPeerConnection({ iceServers: environment.iceServers });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     this.pc = pc;
     pc.onicecandidate = ev => { if (ev.candidate) this.signal('ice', ev.candidate.toJSON()); };
     pc.ontrack = ev => {
@@ -401,7 +407,7 @@ export class CallService {
       const s = pc.connectionState ?? pc.iceConnectionState;
       if (s === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') this.onConnected();
       else if (s === 'disconnected') this.onDropped();
-      else if (s === 'failed') this.fail(t('La connexion a échoué.'));
+      else if (s === 'failed') this.failConnection(t('La connexion a échoué.'));
     };
     pc.onconnectionstatechange = onState;
     pc.oniceconnectionstatechange = onState;
@@ -460,8 +466,7 @@ export class CallService {
     this.dropTimer = setTimeout(() => {
       this.dropTimer = undefined;
       if (this.pc?.connectionState !== 'connected') {
-        this.rt.invokeChat('EndCall').catch(() => {});
-        this.fail(t('Connexion perdue.'));
+        this.failConnection(t('Connexion perdue.'));
       }
     }, DROP_TIMEOUT_MS);
   }
@@ -481,6 +486,12 @@ export class CallService {
   }
 
   // ---------------------------------------------------------------- médias
+
+  /** Relais d'appel donné par le serveur ; sans réponse, on tente l'appel direct. */
+  private async loadRelay() {
+    const relay = await firstValueFrom(this.api.iceServers().pipe(timeout(RELAY_TIMEOUT_MS), catchError(() => of([]))));
+    this.iceServers = [...environment.iceServers, ...relay];
+  }
 
   private async openMedia(kind: CallKind) {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -507,6 +518,13 @@ export class CallService {
   }
 
   // ---------------------------------------------------------------- fin d'appel
+
+  /** Échec après avoir décroché : le serveur termine aussi l'appel, sinon les deux personnes resteraient « occupées ». */
+  private failConnection(message: string) {
+    if (this.phase() === 'idle' || this.phase() === 'ended') return;
+    this.rt.invokeChat('EndCall').catch(() => {});
+    this.fail(message);
+  }
 
   /** Coupe les médias et affiche la raison de fin quelques secondes. */
   private fail(message: string, redial = false) {

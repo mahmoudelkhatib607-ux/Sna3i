@@ -15,6 +15,10 @@ public record ConversationDto(
     public bool IsBlocked { get; init; }
     /// <summary>L'utilisateur connecté est l'artisan de cette conversation (crée les devis).</summary>
     public bool IAmArtisan { get; init; }
+    /// <summary>Le dernier message est de moi (« Vous : … »).</summary>
+    public bool LastMessageMine { get; init; }
+    /// <summary>Mon dernier message a été lu.</summary>
+    public bool LastMessageRead { get; init; }
 }
 
 public record MessageDto(

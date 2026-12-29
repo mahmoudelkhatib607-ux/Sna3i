@@ -19,8 +19,9 @@ internal sealed class GetMyConversationsHandler(AppDbContext db)
                 c.ClientId == me ? c.Artisan.FullName : c.Client.FullName,
                 c.ClientId == me ? c.Artisan.AvatarUrl : c.Client.AvatarUrl,
                 // Aperçu du dernier message : son texte, sinon le type de sa pièce jointe.
+                // DataLength et non « != "" » : pour SQL Server, un texte fait seulement d'émojis est égal au texte vide.
                 c.Messages.OrderByDescending(m => m.SentAt)
-                    .Select(m => m.Body != "" ? m.Body
+                    .Select(m => EF.Functions.DataLength(m.Body) > 0 ? m.Body
                         : m.AttachmentType == "audio" ? "🎤 Message vocal"
                         : m.AttachmentType == "video" ? "🎬 Vidéo"
                         : m.AttachmentType == "location" ? "📍 Position"
@@ -31,7 +32,10 @@ internal sealed class GetMyConversationsHandler(AppDbContext db)
                 c.Messages.Count(m => m.SenderId != me && m.ReadAt == null))
             {
                 IsBlocked = blocked.Contains(c.ClientId == me ? c.ArtisanId : c.ClientId),
-                IAmArtisan = c.ArtisanId == me
+                IAmArtisan = c.ArtisanId == me,
+                LastMessageMine = c.Messages.OrderByDescending(m => m.SentAt).Select(m => m.SenderId == me).FirstOrDefault(),
+                LastMessageRead = c.Messages.OrderByDescending(m => m.SentAt)
+                    .Select(m => m.SenderId == me && m.ReadAt != null).FirstOrDefault()
             })
             .ToListAsync(ct);
         return Result.Success<IReadOnlyList<ConversationDto>>(conversations);

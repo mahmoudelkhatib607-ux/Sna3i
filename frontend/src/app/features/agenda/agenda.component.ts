@@ -27,7 +27,7 @@ const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeu
   template: `
   <div class="ag">
     <header class="ag-head">
-      <h1><span class="ag-ic"><app-icon name="calendar" [size]="22" /></span> {{ 'Agenda' | t }}</h1>
+      <h1 class="m-hide"><span class="ag-ic"><app-icon name="calendar" [size]="22" /></span> {{ 'Agenda' | t }}</h1>
       <p class="muted">{{ 'Vos rendez-vous avec les artisans et les clients. Un rappel est envoyé la veille et une heure avant.' | t }}</p>
     </header>
 
@@ -178,6 +178,7 @@ const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeu
     .ag-time span { color: var(--muted); font-size: 13px; }
     .ag-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .ag-body a { color: var(--ink); }
+    .ag-role { margin-inline-start: 4px; }
     .ag-body .small { display: inline-flex; align-items: center; gap: 3px; }
     .ag-status { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
     .ag-status.s0 { background: #FFF4DF; color: #A35F00; }
@@ -198,6 +199,20 @@ const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeu
       .ag-item { flex-wrap: wrap; }
       .ag-acts { width: 100%; }
       .ag-rule { flex-direction: column; gap: 4px; }
+    }
+    @media (max-width: 768px) {
+      .ag { margin: 0; padding: 12px 0 0; }
+      .ag-head p { margin: 0 12px 12px; font-size: 14px; }
+      .ag-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 4px; padding: 0 12px 8px; scrollbar-width: none; }
+      .ag-tabs .chip { flex-shrink: 0; white-space: nowrap; }
+      .ag-day { margin: 14px 12px 8px; }
+      .card { border-radius: 0; box-shadow: none; }
+      .ag-confirm { margin: 0; }
+      .ag-list { padding: 2px 12px; }
+      .ag-item { align-items: flex-start; gap: 10px; padding: 12px 0; }
+      .ag-time { width: 50px; }
+      .ag-confirm .ag-time { width: 100%; flex-direction: row; gap: 8px; align-items: baseline; }
+      .ag-body .small { align-items: flex-start; }
     }
   `]
 })

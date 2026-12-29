@@ -206,5 +206,17 @@ export default {
   'Travaux démarrés. Le client est prévenu.': 'الخدمة بدات. الحريف وصلو خبر.',
   'Travaux terminés. Le client est invité à laisser un avis.': 'الخدمة كملت. طلبنا من الحريف يعطي تقييم.',
   'Le PDF n’a pas pu être généré. Réessayez.': 'ما نجمناش نعملو الـ PDF. عاود جرّب.',
-  'Action impossible. Réessayez.': 'ما نجمناش نكمّلو. عاود جرّب.'
+  'Action impossible. Réessayez.': 'ما نجمناش نكمّلو. عاود جرّب.',
+  'Messages en mode sombre': 'الميساجات بالوضع الغامق',
+  'Non lu': 'ما تقراتش',
+  'Vu': 'تشافت',
+  'Autres artisans': 'صنايعية أخرين',
+  'Contacts': 'الكونتاكتات',
+  'Votre story est en ligne.': 'الستوري متاعك تنشرت.',
+  'Vous :': 'إنت:',
+  'messages': 'الميساجات',
+  'contacts': 'الكونتاكتات',
+  'Prendre une photo': 'خوذ تصويرة',
+  'Émojis': 'إيموجي',
+  'Envoyer un pouce': 'ابعث جام',
 } satisfies Dict;

@@ -12,6 +12,8 @@ import { RichTextComponent } from '../../shared/rich-text.component';
 import { REACTIONS, ReactionIconComponent, reactionMeta } from '../../shared/reactions';
 import { DialogService, postLink } from '../../shared/dialogs.component';
 import { ToastService } from '../../shared/toast.service';
+import { ViewportService } from '../../core/services/viewport.service';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, tn } from '../../core/i18n/i18n';
 import { apiError } from '../../core/http/api-error';
@@ -32,7 +34,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
 @Component({
   selector: 'app-post-card',
   standalone: true,
-  imports: [RouterLink, DatePipe, PostMediaComponent, PostCommentsComponent, IconComponent, AvatarComponent,
+  imports: [RouterLink, DatePipe, BackCloseDirective, PostMediaComponent, PostCommentsComponent, IconComponent, AvatarComponent,
     RichTextComponent, ReactionIconComponent, I18N],
   template: `
   <article class="post">
@@ -104,7 +106,10 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     @if (post.background && !post.photos.length && !post.sharedPost) {
       <div class="post-bg" dir="auto" [style.background]="bgCss(post.background)"><app-rich-text [text]="post.description" /></div>
     } @else {
-      @if (post.description) { <p class="post-body" dir="auto"><app-rich-text [text]="post.description" /></p> }
+      @if (post.description) {
+        <div class="post-body" dir="auto" [class.pk-clip]="clipped"><app-rich-text [text]="post.description" /></div>
+        @if (clipped) { <button class="pk-more" (click)="expanded = true">{{ 'Voir plus' | t }}</button> }
+      }
       @if (post.sharedPost; as sp) {
         <div class="pk-shared">
           @if (sp.background && !sp.photos.length) {
@@ -134,7 +139,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     }
 
     <!-- Compteurs -->
-    @if (post.likesCount || post.commentsCount || post.sharesCount) {
+    @if (!view.mobile() && (post.likesCount || post.commentsCount || post.sharesCount)) {
       <div class="post-stats">
         <span class="like-count">
           @if (post.likesCount) {
@@ -167,6 +172,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
         }
         <button class="action-btn" [style.color]="post.myReaction != null ? myMeta.color : null"
                 (click)="quickLike()" (contextmenu)="$event.preventDefault(); pickerOpen = true"
+                [attr.aria-label]="view.mobile() ? ('J’aime' | t) : null"
                 (touchstart)="touchStart()" (touchend)="touchEnd($event)" [disabled]="busy"
                 [attr.aria-pressed]="post.myReaction != null">
           @if (post.myReaction != null && post.myReaction !== 0) {
@@ -174,13 +180,21 @@ export const POST_BACKGROUNDS: Record<string, string> = {
           } @else {
             <app-icon [name]="post.myReaction === 0 ? 'like' : 'likeOutline'" [size]="20" />
           }
-          {{ post.myReaction != null ? myMeta.label : ('J’aime' | t) }}
+          @if (view.mobile()) { <span class="pk-n">{{ post.likesCount || '' }}</span> } @else { {{ post.myReaction != null ? myMeta.label : ('J’aime' | t) }} }
         </button>
       </div>
-      <button class="action-btn" (click)="openComments(true)"><app-icon name="comment" [size]="20" /> {{ 'Commenter' | t }}</button>
-      <button class="action-btn" (click)="share()"><app-icon name="share" [size]="20" /> {{ 'Partager' | t }}</button>
+      @if (view.mobile()) {
+        <button class="action-btn" (click)="openComments()" [attr.aria-label]="'Commenter' | t"><app-icon name="comment" [size]="22" /><span class="pk-n">{{ post.commentsCount || '' }}</span></button>
+        <button class="action-btn" (click)="share()" [attr.aria-label]="'Partager' | t"><app-icon name="share" [size]="22" /><span class="pk-n">{{ post.sharesCount || '' }}</span></button>
+      } @else {
+        <button class="action-btn" (click)="openComments(true)"><app-icon name="comment" [size]="20" /> {{ 'Commenter' | t }}</button>
+        <button class="action-btn" (click)="share()"><app-icon name="share" [size]="20" /> {{ 'Partager' | t }}</button>
+      }
       @if (showQuote && !mine) {
         <a [routerLink]="['/artisans', post.authorId]" class="action-btn"><app-icon name="quote" [size]="20" /> {{ 'Devis' | t }}</a>
+      }
+      @if (view.mobile() && post.likesCount) {
+        <span class="pk-top pk-end" [title]="reactionSummary">@for (t of topReactions; track t) { <app-reaction-icon [type]="t" [size]="20" /> }</span>
       }
     </div>
 
@@ -193,10 +207,10 @@ export const POST_BACKGROUNDS: Record<string, string> = {
 
   <!-- Fenêtre des commentaires -->
   @if (modalOpen) {
-    <div class="modal-overlay" (click)="modalOpen = false">
-      <div class="modal pk-modal" (click)="$event.stopPropagation()" role="dialog">
+    <div class="modal-overlay" (click)="modalOpen = false" (appBackClose)="modalOpen = false">
+      <div class="modal modal-full pk-modal" (click)="$event.stopPropagation()" role="dialog">
         <header class="modal-head">
-          <h3>{{ 'Publication de {name}' | t: { name: firstName(post.authorName) } }}</h3>
+          <h3>{{ view.mobile() ? ('Commentaires' | t) : ('Publication de {name}' | t: { name: firstName(post.authorName) }) }}</h3>
           <button class="modal-close" (click)="modalOpen = false" [attr.aria-label]="'Fermer' | t"><app-icon name="close" [size]="20" /></button>
         </header>
         <div class="pk-modal-scroll">
@@ -255,6 +269,20 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     .pk-modal-post app-post-media { display: block; margin: 0 -16px; }
     .pk-modal-text { padding: 0 0 8px; }
     .pk-modal-bg { margin: 0 -16px; min-height: 220px; font-size: 26px; }
+    .pk-more { display: none; }
+    @media (max-width: 768px) {
+      .pk-tools { margin: -4px 0 0; }
+      .pk-react { flex: none; }
+      .pk-react .action-btn { flex: none; }
+      .pk-n { font-size: 15px; min-width: 6px; text-align: start; }
+      .pk-end { margin-inline-start: auto; align-items: center; padding-inline-end: 6px; }
+      .pk-shared { margin: 0 12px 6px; }
+      .pk-clip { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; }
+      .pk-more { display: block; border: none; background: none; padding: 2px 12px 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
+      .pk-modal-post { display: none; }
+      .pk-modal-scroll { display: flex; flex-direction: column; padding: 8px 12px 0; }
+      .pk-modal-scroll app-post-comments { flex: 1; display: flex; flex-direction: column; }
+    }
   `]
 })
 export class PostCardComponent implements OnDestroy {
@@ -272,6 +300,13 @@ export class PostCardComponent implements OnDestroy {
 
   private api = inject(ApiService);
   auth = inject(AuthService);
+  view = inject(ViewportService);
+  /** Téléphone : texte long replié derrière « Voir plus ». */
+  expanded = false;
+  get clipped() {
+    const d = this.post.description ?? '';
+    return this.view.mobile() && !this.expanded && !this.inlineComments && (d.length > 240 || d.split('\n').length > 5);
+  }
   private dialogs = inject(DialogService);
   private toast = inject(ToastService);
   private router = inject(Router);

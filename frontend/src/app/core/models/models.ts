@@ -146,6 +146,9 @@ export interface Conversation {
   isBlocked?: boolean;
   /** Je suis l'artisan de cette conversation (je crée les devis). */
   iAmArtisan?: boolean;
+  /** Le dernier message est de moi (« Vous : … »), et il a été lu. */
+  lastMessageMine?: boolean;
+  lastMessageRead?: boolean;
 }
 
 export interface Message {

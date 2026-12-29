@@ -17,7 +17,7 @@ import { apiError } from '../../core/http/api-error';
   template: `
   <div class="bk">
     <div class="card bk-card">
-      <h1><span class="bk-ic"><app-icon name="block" [size]="22" /></span> {{ 'Personnes bloquées' | t }}</h1>
+      <h1 class="m-hide"><span class="bk-ic"><app-icon name="block" [size]="22" /></span> {{ 'Personnes bloquées' | t }}</h1>
       <p class="muted">{{ 'Une personne bloquée ne peut plus voir vos publications ni votre profil, vous écrire, vous appeler ni vous mentionner. Vous ne voyez plus son contenu non plus.' | t }}</p>
       @if (loading) {
         <p class="muted">{{ 'Chargement…' | t }}</p>
@@ -45,6 +45,10 @@ import { apiError } from '../../core/http/api-error';
     .bk-empty { padding: 16px 0; font-size: 15px; }
     .bk-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
     .bk-main { flex: 1; display: flex; flex-direction: column; }
+    @media (max-width: 768px) {
+      .bk { margin: 0; padding: 0; }
+      .bk-card { padding: 12px; border-radius: 0; box-shadow: none; }
+    }
   `]
 })
 export class BlockedComponent implements OnInit {

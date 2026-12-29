@@ -270,6 +270,20 @@ const MAP_MAX = 200;
       .res-actions { width: 100%; }
       .res-actions .btn { flex: 1; }
     }
+    @media (max-width: 768px) {
+      .srch { min-height: 0; }
+      .srch-title, .srch-side > .divider { display: none; }
+      .srch-side { padding: 10px 4px 12px; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .srch-main { padding: 0 0 16px; background: #fff; }
+      .srch-results { max-width: none; }
+      .res-head { padding: 14px 12px 4px; margin: 0; }
+      .res-title { font-size: 19px; }
+      .res-card { margin: 0; border-radius: 0; box-shadow: none; padding: 12px; column-gap: 12px; row-gap: 10px; border-bottom: 1px solid var(--line-soft); }
+      .res-line { font-size: 14px; }
+      .map-card { border-radius: 0; margin: 10px 0 0; }
+      .map { height: 62dvh; min-height: 320px; }
+      .srch-results > .btn-block { width: calc(100% - 24px); margin: 14px 12px 0; }
+    }
   `]
 })
 export class SearchComponent implements OnInit, OnDestroy {

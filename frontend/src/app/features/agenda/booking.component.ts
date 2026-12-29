@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../../core/services/api.service';
 import { FreeDay } from '../../core/models/models';
 import { IconComponent } from '../../shared/icon.component';
+import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { apiError } from '../../core/http/api-error';
@@ -14,9 +15,9 @@ import { apiError } from '../../core/http/api-error';
 @Component({
   selector: 'app-booking',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, IconComponent, I18N],
+  imports: [BackCloseDirective, FormsModule, DatePipe, RouterLink, IconComponent, I18N],
   template: `
-  <div class="bk-backdrop" (click)="closed.emit()">
+  <div class="bk-backdrop" (click)="closed.emit()" (appBackClose)="closed.emit()">
     <div class="bk" role="dialog" aria-modal="true" aria-labelledby="bk-title" (click)="$event.stopPropagation()">
       <header class="bk-head">
         <h2 id="bk-title">{{ 'Prendre rendez-vous' | t }}</h2>
@@ -105,6 +106,12 @@ import { apiError } from '../../core/http/api-error';
     .bk-done-ic { width: 64px; height: 64px; border-radius: 50%; background: #E3F4E8; color: #1E7B34; display: inline-flex; align-items: center; justify-content: center; }
     .bk-done h3 { margin: 12px 0 6px; font-size: 20px; }
     .bk-done .bk-actions { justify-content: center; }
+    @media (max-width: 768px) {
+      .bk-backdrop { padding: 0; align-items: flex-end; background: rgba(0,0,0,.5); }
+      .bk { width: 100%; max-height: calc(var(--vvh, 100dvh) - 24px); border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); animation: sheet-up .22s ease-out; }
+      .bk-days { margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+      .bk-actions .btn { flex: 1; }
+    }
   `]
 })
 export class BookingComponent implements OnInit {

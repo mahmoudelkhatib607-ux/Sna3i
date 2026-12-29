@@ -82,6 +82,12 @@ const SHOWN = 30;
     .tp-links { padding: 4px 16px 16px; margin-top: 16px; }
     .tp-links h2 { font-size: 16px; margin: 14px 0 8px; }
     .tp-links a { display: inline-block; padding: 6px 12px; margin-block: 0 6px; margin-inline: 0 6px; border-radius: 16px; background: var(--btn-gray); color: var(--ink); font-size: 14px; }
+    @media (max-width: 768px) {
+      .tp { margin: 0; padding: 0; }
+      .tp-head, .tp-links { margin: 0; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
+      .tp-card { margin: 0; border-radius: 0; box-shadow: none; padding: 12px; border-bottom: 1px solid var(--line-soft); }
+      .tp-links { border-top: 6px solid var(--gap); }
+    }
   `]
 })
 export class TradePageComponent {

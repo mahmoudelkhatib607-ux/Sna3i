@@ -57,6 +57,8 @@ export class ApiService {
     if (f.size) p = p.set('size', f.size);
     return this.http.get<Post[]>(`${this.api}/posts`, { params: p });
   }
+  /** Relais d'appel (TURN) réglé sur le serveur ; liste vide s'il n'y en a pas. */
+  iceServers() { return this.http.get<RTCIceServer[]>(`${this.api}/calls/ice-servers`, { context: background() }); }
   /** Les plus utilisés en ce moment, ou ceux qui commencent par `q`. */
   hashtags(q = '') { return this.http.get<HashtagInfo[]>(`${this.api}/hashtags`, { params: q ? { q } : {}, context: background() }); }
   hashtag(tag: string) { return this.http.get<HashtagInfo>(`${this.api}/hashtags/${encodeURIComponent(tag)}`, { context: background() }); }
@@ -94,6 +96,8 @@ export class ApiService {
   }
 
   conversations() { return this.http.get<Conversation[]>(`${this.api}/conversations`); }
+  /** Message arrivé pendant que la discussion est ouverte : lu. */
+  markConversationRead(id: string) { return this.http.post<void>(`${this.api}/conversations/${id}/read`, null, { context: background() }); }
   startConversation(artisanId: string) { return this.http.post<Conversation>(`${this.api}/conversations`, { artisanId }); }
   /** Messages paginés : les `take` plus récents, ou ceux avant le message `before`. Ordre chronologique. */
   messages(id: string, before?: string, take = 50) {

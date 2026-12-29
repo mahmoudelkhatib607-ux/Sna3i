@@ -1,3 +1,4 @@
+import { identify } from '../../core/services/image-resize';
 import { Component, EventEmitter, HostListener, Input, Output, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
@@ -198,14 +199,15 @@ export class PostComposerComponent {
 
   onFilesSelected(ev: Event) {
     const input = ev.target as HTMLInputElement;
-    this.addFiles(input.files);
+    const picked = Array.from(input.files ?? []);
     input.value = '';
+    this.addFiles(picked);
   }
 
   /** Ajoute des fichiers (depuis l'input ou le glisser-déposer), max 10. */
-  private addFiles(files: FileList | File[] | null) {
-    if (!files) return;
-    for (const f of Array.from(files)) {
+  private async addFiles(files: File[]) {
+    // Certains téléphones donnent une photo sans type : on le retrouve d'après son contenu.
+    for (const f of await Promise.all(files.map(identify))) {
       if (this.selectedFiles.length >= 10) break;
       if (!f.type.startsWith('image/') && !f.type.startsWith('video/')) continue;
       this.selectedFiles.push(f);
@@ -223,7 +225,7 @@ export class PostComposerComponent {
   onDrop(ev: DragEvent) {
     ev.preventDefault();
     this.dragActive = false;
-    this.addFiles(ev.dataTransfer?.files ?? null);
+    this.addFiles(Array.from(ev.dataTransfer?.files ?? []));
   }
 
   // --- Fond coloré façon Facebook ---

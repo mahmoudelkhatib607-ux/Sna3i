@@ -1,3 +1,4 @@
+import { identify } from '../../core/services/image-resize';
 import { Component, ElementRef, EventEmitter, Injector, Input, OnDestroy, OnInit, Output, ViewChild, afterNextRender, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -287,11 +288,12 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     });
   }
 
-  onFile(ev: Event) {
+  async onFile(ev: Event) {
     const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const picked = input.files?.[0];
     input.value = '';
-    if (!file || this.sending) return;
+    if (!picked || this.sending) return;
+    const file = await identify(picked);
     this.upload(file, file.type.startsWith('video/') ? 'video' : 'image');
   }
 

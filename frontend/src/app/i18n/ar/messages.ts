@@ -219,4 +219,7 @@ export default {
   'Prendre une photo': 'التقاط صورة',
   'Émojis': 'رموز تعبيرية',
   'Envoyer un pouce': 'إرسال إعجاب',
+  'Ouvrir l’appareil photo du téléphone': 'فتح كاميرا الهاتف',
+  'Reprendre': 'إعادة الالتقاط',
+  'Ce fichier n’est ni une image ni une vidéo.': 'هذا الملف ليس صورة ولا فيديو.',
 } satisfies Dict;

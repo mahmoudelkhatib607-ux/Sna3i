@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, inject }
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
-import { shrinkImage } from '../../core/services/image-resize';
+import { identify, shrinkImage } from '../../core/services/image-resize';
 import { apiError } from '../../core/http/api-error';
 import { City, JobRequest, Trade } from '../../core/models/models';
 import { FieldErrorComponent, checkForm, minTrimmed } from '../../shared/forms';
@@ -131,8 +131,9 @@ export class JobFormComponent implements OnDestroy {
     const picked = Array.from(input.files ?? []);
     input.value = '';
     this.formError = '';
-    for (const f of picked) {
+    for (const raw of picked) {
       if (this.previews.length >= MAX_PHOTOS) break;
+      const f = await identify(raw);
       if (!f.type.startsWith('image/')) continue;
       // Réduite tout de suite : une photo de téléphone dépasse souvent la limite avant réduction.
       const file = await shrinkImage(f);

@@ -57,14 +57,12 @@ public static class DemoSeeder
         "Fier du travail accompli sur ce chantier."
     };
 
-    // Vidéos d'exemple publiques (Google sample bucket) pour tester la lecture.
-    private static readonly string[] SampleVideos =
+    /// <summary>Vidéos d'exemple, livrées avec le front (frontend/src/pwa/demo) : aucun autre site n'est nécessaire.</summary>
+    public static string[] SampleVideos(IConfiguration config)
     {
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
-    };
+        var site = (config["App:FrontendUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        return [site + "/demo/video-1.mp4", site + "/demo/video-2.mp4"];
+    }
 
     private static readonly string[] Backgrounds = { "bg1", "bg2", "bg3", "bg4", "bg5", "bg6" };
 
@@ -97,9 +95,14 @@ public static class DemoSeeder
             return;
         }
 
-        // Hash calculé UNE fois (test uniquement) : évite 10 000 PBKDF2.
-        var passwordHash = hasher.HashPassword(new ApplicationUser(), DemoPassword);
+        // Base en ligne : un mot de passe qui n'est pas dans le README (réglage Demo:Password).
+        var password = sp.GetRequiredService<IConfiguration>()["Demo:Password"];
+        if (string.IsNullOrWhiteSpace(password)) password = DemoPassword;
 
+        // Hash calculé UNE fois (test uniquement) : évite 10 000 PBKDF2.
+        var passwordHash = hasher.HashPassword(new ApplicationUser(), password);
+
+        var videos = SampleVideos(sp.GetRequiredService<IConfiguration>());
         var rng = new Random(2026);
         // ~60% artisans, 40% clients.
         var artisanCount = (int)(count * 0.6);
@@ -203,7 +206,7 @@ public static class DemoSeeder
                             post.Photos.Add(new PostPhoto { Url = Img(i * 37 + pi * 7 + k), SortOrder = order++ });
                         // ~1 chance sur 4 d'ajouter une vidéo.
                         if (rng.Next(0, 4) == 0)
-                            post.Photos.Add(new PostPhoto { Url = SampleVideos[rng.Next(SampleVideos.Length)], SortOrder = order++ });
+                            post.Photos.Add(new PostPhoto { Url = videos[rng.Next(videos.Length)], SortOrder = order++ });
                     }
                     posts.Add(post);
                 }
@@ -231,7 +234,7 @@ public static class DemoSeeder
             await FlushAsync(db, users, userRoles, profiles, artisanTrades, posts, stories, count, count, sw);
 
         Console.WriteLine($"[DemoSeeder] Terminé : {count} comptes créés en {sw.Elapsed.TotalSeconds:0.0}s " +
-                          $"(mot de passe commun : {DemoPassword}).");
+                          $"(mot de passe commun : {(password == DemoPassword ? DemoPassword : "celui de Demo:Password")}).");
 
         // Les notes et compteurs tirés ci-dessus ne sont que des cibles : on crée les avis,
         // réactions et commentaires correspondants.

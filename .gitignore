@@ -15,6 +15,10 @@ frontend/node_modules/
 frontend/.angular/
 frontend/dist/
 
+# Mise en ligne : réglages secrets et dossier à envoyer
+online.settings.json
+publish-online/
+
 # Copies locales et archives
 _backup_*/
 *.zip

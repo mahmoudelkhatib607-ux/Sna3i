@@ -27,6 +27,11 @@
               ],
               "outputHashing": "all"
             },
+            "online": {
+              "fileReplacements": [
+                { "replace": "src/environments/environment.ts", "with": "src/environments/environment.online.ts" }
+              ]
+            },
             "development": {
               "optimization": false,
               "sourceMap": true

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using YedPro.Api;
@@ -25,6 +26,11 @@ builder.Services.AddSingleton<FrontPage>(); // pages publiques (aperçu des lien
 // ---------------- Sécurité ----------------
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddRateLimits(builder.Configuration);
+
+// Clés des liens « mot de passe oublié » : gardées sur disque, sinon un redémarrage chez l'hébergeur annule les liens envoyés.
+if (!builder.Environment.IsDevelopment())
+    builder.Services.AddDataProtection().SetApplicationName("YedPro")
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
 
 // ---------------- CORS (front Angular) ----------------
 const string CorsPolicy = "frontend";
@@ -67,8 +73,11 @@ app.Use((ctx, next) =>
     return next();
 });
 
-// Servir les photos uploadées depuis wwwroot/uploads
+app.UseSingleHost(); // site et API à la même adresse, si App:SingleHost
+
+// Servir les photos uploadées depuis wwwroot/uploads (et le site, en hébergement unique)
 app.UseStaticFiles();
+app.UseRouting(); // après UseSingleHost, qui change l'adresse demandée
 
 app.UseHttpsRedirection();
 app.UseCors(CorsPolicy);

@@ -96,6 +96,20 @@ et le compte administrateur public ci-dessus n'est pas créé. Réglages, en var
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` derrière un proxy : sinon tous les visiteurs partagent la même adresse, donc les mêmes limites. |
 | `RateLimits__Enabled` | `true` par défaut : limites sur la connexion, l'inscription, les messages, les envois de fichiers et les publications. |
 
+### Hébergement unique (site et API à la même adresse)
+
+Pour un hébergement Windows (IIS) avec .NET 8 et SQL Server, par exemple MonsterASP.NET :
+
+```powershell
+./publish-online.ps1 -SiteUrl https://monsite.runasp.net   # 1er lancement : crée online.settings.json (hors git)
+```
+
+Indiquez la base dans `online.settings.json`, puis relancez : le dossier `publish-online/` est prêt à envoyer. L'API répond
+sous `/api` et le reste est le site (réglage `App__SingleHost`). Lors d'une mise à jour, ne supprimez pas `App_Data` ni
+`wwwroot/uploads` sur le serveur. `./publish-online.ps1 -Demo 300` ajoute des comptes de démo dans la base en ligne.
+
+Vidéos de démo (`frontend/src/pwa/demo`) : extrait de *Big Buck Bunny*, © Blender Foundation (CC BY 3.0), et `flower.mp4` de MDN (CC0).
+
 ### Aperçu des liens et moteurs de recherche
 
 L'API complète la page du front pour les fiches d'artisans, les publications et les pages « métier + gouvernorat » (titre,

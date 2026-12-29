@@ -184,7 +184,7 @@ public class ChatHub : Hub
     {
         var token = _declineTokens.Protect($"{call.CallerConnection}|{call.CalleeId}", TimeSpan.FromMinutes(2));
         var req = Context.GetHttpContext()?.Request;
-        var api = req is null ? "" : $"{req.Scheme}://{req.Host}";
+        var api = req is null ? "" : $"{req.Scheme}://{req.Host}{req.PathBase}";
         _push.Enqueue(new PushJob(call.CalleeId, lang => new PushPayload
         {
             Type = "call",

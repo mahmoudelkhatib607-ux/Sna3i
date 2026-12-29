@@ -15,6 +15,9 @@ export class MediaStreamDirective implements OnChanges {
 
   ngOnChanges() {
     const el = this.el.nativeElement;
+    // Les vidéos d'appel ne jouent jamais le son (la voix passe par <audio>). L'attribut « muted » du gabarit ne suffit
+    // pas : posé après la création de l'élément, le navigateur l'ignore, et on s'entendrait soi-même.
+    if (el instanceof HTMLVideoElement) el.muted = true;
     if (el.srcObject === this.appStream) return;
     el.srcObject = this.appStream;
     if (this.appStream) el.play().catch(() => { /* lecture auto bloquée : reprise au prochain geste */ });

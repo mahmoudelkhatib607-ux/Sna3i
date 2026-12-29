@@ -28,6 +28,7 @@ import { I18N } from './core/i18n/i18n.pipes';
 import { LANG_INFO, t } from './core/i18n/i18n';
 import { LanguageService } from './core/i18n/language.service';
 import { PushService } from './core/pwa/push.service';
+import { UpdateService } from './core/pwa/update.service';
 
 type Menu = 'apps' | 'notif' | 'account' | null;
 
@@ -450,6 +451,7 @@ export class AppComponent implements OnInit {
     private router: Router,
     private presence: PresenceService
   ) {
+    inject(UpdateService).start();
     inject(LanguageService); // synchronise la langue choisie avec le compte (notifications traduites)
     effect(() => {
       if (this.auth.isLoggedIn()) {

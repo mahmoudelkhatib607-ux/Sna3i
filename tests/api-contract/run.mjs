@@ -307,6 +307,8 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Photo de profil', 'POST', '/artisans/me/avatar', { as: tok.A, form: [file('file', 'avatar.png', 'image/png', PNG_BLUE)], expect: 200 });
   await call('Photo de profil sans fichier', 'POST', '/artisans/me/avatar', { as: tok.A, form: [{ name: 'autre', value: 'x' }], expect: 400 });
   r = await call('Avant/après : ajout', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Salle de bain rénovée', description: 'Remplacement complet de la tuyauterie.', beforeUrl: U1, afterUrl: U2 }, expect: 200 });
+  await call('Avant/après : plusieurs médias', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Terrasse', beforeUrl: U1, afterUrl: U2, moreBefore: [U2], moreAfter: [U1, U2] }, expect: 200 });
+  await call('Avant/après : trop de médias', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Terrasse', beforeUrl: U1, afterUrl: U2, moreBefore: Array(10).fill(U1) }, expect: 400 });
   await call('Avant/après : photo hors /uploads', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Cuisine', beforeUrl: 'https://exemple.test/x.png', afterUrl: U2 }, expect: 400 });
   await call('Avant/après : par un client', 'POST', '/artisans/me/before-after', { as: tok.C, json: { title: 'Cuisine', beforeUrl: U1, afterUrl: U2 }, expect: 403 });
   r = await call('Avant/après : second ajout', 'POST', '/artisans/me/before-after', { as: tok.A, json: { title: 'Chauffe-eau', beforeUrl: U2, afterUrl: U1 }, expect: 200 });

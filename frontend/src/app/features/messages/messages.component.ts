@@ -13,6 +13,10 @@ import { ChatThemeService } from '../../core/services/chat-theme.service';
 import { TimelineItem, buildTimeline } from './timeline';
 import { ConversationListComponent } from './conversation-list.component';
 import { MessageBubbleComponent } from './message-bubble.component';
+import { PendingMediaComponent } from './pending-media.component';
+import { attachmentKind } from './attachments';
+import { MediaOutboxService } from '../../core/services/media-outbox.service';
+import { MediaViewerComponent } from '../../shared/media-viewer.component';
 import { MessageComposerComponent } from './message-composer.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
@@ -21,7 +25,6 @@ import { DialogService } from '../../shared/dialogs.component';
 import { RouterLink } from '@angular/router';
 import { QuoteCardComponent } from './quote-card.component';
 import { QuoteBuilderComponent } from './quote-builder.component';
-import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Taille d'une page d'historique. */
@@ -30,7 +33,7 @@ const PAGE = 50;
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [RouterLink, BackCloseDirective, ConversationListComponent, MessageBubbleComponent, MessageComposerComponent, IconComponent, AvatarComponent,
+  imports: [RouterLink, PendingMediaComponent, MediaViewerComponent, ConversationListComponent, MessageBubbleComponent, MessageComposerComponent, IconComponent, AvatarComponent,
     QuoteCardComponent, QuoteBuilderComponent, I18N],
   template: `
   <div class="messenger" [class.phone]="view.mobile()" [class.dark]="view.mobile() && theme.dark()" [class.reading]="activeId">
@@ -98,7 +101,7 @@ const PAGE = 50;
                   <span class="m-line-av">@if (item.last) { <app-avatar [name]="activeName" [src]="activeAvatar" [size]="28" /> }</span>
                 }
                 <app-message-bubble class="m-row" [class.mine]="mine" [class.first]="item.first" [class.last]="item.last" [message]="item.msg!" [myId]="myId"
-                                    (openImage)="lightboxUrl = $event" (call)="startCall($event)" />
+                                    (openImage)="openMedia($event)" (call)="startCall($event)" />
               </div>
               @if (item.msg!.id === lastReadId) {
                 <div class="m-receipt"><app-avatar [name]="activeName" [src]="activeAvatar" [size]="16" [attr.title]="'Vu' | t" /></div>
@@ -109,6 +112,7 @@ const PAGE = 50;
               <app-quote-card [quote]="item.quote!" [iAmArtisan]="isArtisan" (edit)="editQuote($event)" (stale)="loadQuotes()" />
             }
           }
+          <app-pending-media [conversationId]="activeId!" />
           @if (typing) {
             <div class="m-line last"><span class="m-line-av"><app-avatar [name]="activeName" [src]="activeAvatar" [size]="28" /></span>
               <span class="m-dots" [attr.aria-label]="'écrit…' | t"><i></i><i></i><i></i></span></div>
@@ -128,17 +132,14 @@ const PAGE = 50;
           </footer>
         } @else {
           <app-message-composer [conversationId]="activeId" [canQuote]="isArtisan && !composingQuote"
-                                (sent)="onSent($event)" (refused)="inbox.refresh()" (quote)="editQuote(null)" />
+                                (sent)="onSent($event)" (picked)="scrollToBottom()" (refused)="inbox.refresh()" (quote)="editQuote(null)" />
         }
       }
     </section>
   </div>
 
   @if (lightboxUrl) {
-    <div class="m-lightbox" (click)="lightboxUrl=null" (appBackClose)="lightboxUrl=null">
-      <button class="m-lb-close" (click)="lightboxUrl=null" [attr.aria-label]="'Fermer' | t">×</button>
-      <img [src]="lightboxUrl" alt="" (click)="$event.stopPropagation()" />
-    </div>
+    <app-media-viewer [media]="lightboxMedia" [index]="lightboxMedia.indexOf(lightboxUrl)" (closed)="lightboxUrl = null" />
   }
   `,
   styles: [`
@@ -195,15 +196,6 @@ const PAGE = 50;
     .m-dots i:nth-child(2) { animation-delay: .2s; }
     .m-dots i:nth-child(3) { animation-delay: .4s; }
     @keyframes m-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
-    .m-lightbox {
-      position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.9);
-      display: flex; align-items: center; justify-content: center; padding: 24px;
-    }
-    .m-lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: 8px; }
-    .m-lb-close {
-      position: absolute; top: 16px; inset-inline-end: 20px; background: rgba(255,255,255,.15); border: none;
-      color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; cursor: pointer;
-    }
     /* ---------- Téléphone : plein écran, la liste ou la discussion ---------- */
     .phone { position: fixed; inset-inline: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); z-index: 90; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
     .phone .m-list { border: none; }
@@ -230,6 +222,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   get activeOtherId() { return this.active?.otherUserId ?? ''; }
   typing = false;
   lightboxUrl: string | null = null;
+  /** Photos et vidéos de la discussion, pour passer de l'une à l'autre en plein écran. */
+  lightboxMedia: string[] = [];
   composingQuote = false;
   /** Devis en cours de modification (null : nouveau devis). */
   editingQuote: Quote | null = null;
@@ -252,6 +246,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   /** Vrai tant que l'utilisateur est en bas de la discussion. */
   private stick = true;
   presence = inject(PresenceService);
+  private outbox = inject(MediaOutboxService);
   private dialogs = inject(DialogService);
   private injector = inject(Injector);
 
@@ -306,6 +301,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.myId = this.auth.userId || '';
     this.sub = new Subscription();
+    this.sub.add(this.outbox.sent$.subscribe(m => this.onSent(m)));
+    this.sub.add(this.outbox.refused$.subscribe(() => this.inbox.refresh()));
     // L'adresse décide de la discussion ouverte : le bouton « retour » du téléphone ramène à la liste.
     this.sub.add(this.route.paramMap.subscribe(p => this.load(p.get('id'))));
     this.inbox.refresh();
@@ -435,7 +432,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   /** Défile tout en bas une fois les messages affichés (le rendu est différé par eventCoalescing). */
-  private scrollToBottom() {
+  scrollToBottom() {
     this.stick = true;
     afterNextRender(() => { const el = this.scrollEl?.nativeElement; if (el) el.scrollTop = el.scrollHeight; }, { injector: this.injector });
   }
@@ -470,6 +467,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
   onSent(m: Message) {
     this.addMessage(m);
     this.inbox.refreshSoon();
+  }
+
+  openMedia(url: string) {
+    this.lightboxMedia = this.messages.filter(m => m.attachmentUrl && ['image', 'video'].includes(attachmentKind(m))).map(m => m.attachmentUrl!);
+    this.lightboxUrl = url;
   }
 
   loadQuotes() {

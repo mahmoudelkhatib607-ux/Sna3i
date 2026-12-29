@@ -52,7 +52,7 @@ internal sealed class GetArtisanDetailHandler(AppDbContext db, TimeProvider cloc
         var response = await ResponseStats.MeasureAsync(db, id, clock.GetUtcNow().UtcDateTime, ct: ct);
         var beforeAfter = blockedByMe ? new List<PortfolioItemDto>() : await db.PortfolioItems.AsNoTracking()
             .Where(x => x.ArtisanId == id).OrderByDescending(x => x.CreatedAt).Take(30)
-            .Select(x => new PortfolioItemDto(x.Id, x.Title, x.Description, x.BeforeUrl, x.AfterUrl, x.CreatedAt))
+            .Select(x => new PortfolioItemDto(x.Id, x.Title, x.Description, x.BeforeUrl, x.AfterUrl, x.CreatedAt, x.MoreBefore, x.MoreAfter))
             .ToListAsync(ct);
 
         return new ArtisanDetailDto(

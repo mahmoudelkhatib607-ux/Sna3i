@@ -101,13 +101,16 @@ public record DashboardDto(
 
 // ---------- Portfolio avant / après ----------
 
-public record PortfolioItemDto(Guid Id, string Title, string? Description, string BeforeUrl, string AfterUrl, DateTime CreatedAt);
+public record PortfolioItemDto(Guid Id, string Title, string? Description, string BeforeUrl, string AfterUrl, DateTime CreatedAt,
+    IReadOnlyList<string> MoreBefore, IReadOnlyList<string> MoreAfter);
 
 public record CreatePortfolioItemDto(
     [Required, MinLength(2), MaxLength(120)] string Title,
     [MaxLength(1000)] string? Description,
     [Required] string BeforeUrl,
-    [Required] string AfterUrl);
+    [Required] string AfterUrl,
+    IReadOnlyList<string>? MoreBefore = null,
+    IReadOnlyList<string>? MoreAfter = null);
 
 // ---------- Vérification ----------
 

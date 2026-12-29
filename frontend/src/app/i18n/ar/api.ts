@@ -69,6 +69,7 @@ export default {
   'Numéro invalide. Exemple : 22 123 456.': 'رقم غير صالح. مثال: 22 123 456.',
   'Numéro invalide.': 'رقم غير صالح.',
   'Photo invalide.': 'صورة غير صالحة.',
+  'Maximum 10 photos ou vidéos avant, et 10 après.': '10 صور أو فيديوهات كحد أقصى قبل، و10 بعد.',
   'Photos invalides.': 'صور غير صالحة.',
   'Plage horaire invalide (au moins une heure).': 'فترة زمنية غير صالحة (ساعة على الأقل).',
   'Publication introuvable.': 'المنشور غير موجود.',

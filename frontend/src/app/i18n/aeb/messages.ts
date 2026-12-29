@@ -222,4 +222,13 @@ export default {
   'Ouvrir l’appareil photo du téléphone': 'حل كاميرا التليفون',
   'Reprendre': 'عاود صوّر',
   'Ce fichier n’est ni une image ni une vidéo.': 'الملف هذا لا تصويرة لا فيديو.',
+  'Format de photo non reconnu. Choisissez une photo JPG ou PNG.': 'نوع التصويرة هذا ما نعرفوهش. اختار تصويرة JPG ولا PNG.',
+  'Photo trop lourde (5 Mo maximum).': 'التصويرة كبيرة برشا (5 ميغا أقصى حد).',
+  'Vidéo trop lourde (50 Mo maximum).': 'الفيديو كبير برشا (50 ميغا أقصى حد).',
+  'Photos ou vidéos': 'تصاور ولا فيديوات',
+  'Préparation…': 'قاعد يحضّر…',
+  'Ouvrir en plein écran': 'حلّها على الشاشة الكل',
+  'Ajoutez au moins une photo ou vidéo « avant ».': 'زيد تصويرة ولا فيديو على الأقل «قبل».',
+  'Ajoutez au moins une photo ou vidéo « après ».': 'زيد تصويرة ولا فيديو على الأقل «بعد».',
+  'Donnez un titre à la réalisation.': 'حط عنوان للخدمة.',
 } satisfies Dict;

@@ -11,14 +11,15 @@ import { ToastService } from '../../shared/toast.service';
 import { PostCardComponent } from '../feed/post-card.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
-import { BeforeAfterComponent } from '../../shared/before-after.component';
+import { BeforeAfterFormComponent } from './before-after-form.component';
+import { BeforeAfterCardComponent } from './before-after-card.component';
+import { MediaViewerComponent } from '../../shared/media-viewer.component';
 import { BookingComponent } from '../agenda/booking.component';
 import { PortfolioItem } from '../../core/models/models';
-import { Subscription, switchMap } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { ViewportService } from '../../core/services/viewport.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
-import { shrinkImage } from '../../core/services/image-resize';
 import { PageMeta } from '../../core/services/page-meta.service';
 import { tradeAt } from '../../core/i18n/trade-place';
 import { artisanLink } from '../../shared/share-link';
@@ -27,7 +28,7 @@ import { apiError } from '../../core/http/api-error';
 @Component({
   selector: 'app-artisan-detail',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterComponent, BookingComponent, I18N],
+  imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterFormComponent, BeforeAfterCardComponent, MediaViewerComponent, BookingComponent, I18N],
   host: { '(document:click)': 'moreOpen = false' },
   template: `
   @if (a) {
@@ -185,8 +186,9 @@ import { apiError } from '../../core/http/api-error';
               <h2 class="card-title">{{ 'Photos' | t }}</h2>
               @if (photos.length) {
                 <div class="photo-grid big">
-                  @for (url of photos; track url) { <img [src]="url" alt="" loading="lazy" /> }
+                  @for (url of photos; track url) { <img [src]="url" alt="" loading="lazy" (click)="openPhoto = $index" /> }
                 </div>
+                @if (openPhoto !== null) { <app-media-viewer [media]="photos" [index]="openPhoto" (closed)="openPhoto = null" /> }
               } @else {
                 <p class="muted">{{ 'Aucune photo pour le moment.' | t }}</p>
               }
@@ -195,39 +197,10 @@ import { apiError } from '../../core/http/api-error';
 
           @if (tab==='beforeAfter') {
             @if (isMe) {
-              <div class="card ba-form">
-                <h2 class="card-title">{{ 'Ajouter une réalisation avant / après' | t }}</h2>
-                <div class="ba-picks">
-                  @for (k of ['before', 'after']; track k) {
-                    <label class="ba-pick" [class.has]="baPreview[k]">
-                      @if (baPreview[k]) { <img [src]="baPreview[k]" alt="" /> } @else { <app-icon name="photo" [size]="28" /> }
-                      <span>{{ (k === 'before' ? 'Photo avant' : 'Photo après') | t }}</span>
-                      <input type="file" accept="image/*" hidden (change)="pickBa($event, k)" />
-                    </label>
-                  }
-                </div>
-                <input [(ngModel)]="baTitle" maxlength="120" [placeholder]="'Titre (ex. : Rénovation d’une façade à La Marsa)' | t" dir="auto" />
-                <textarea [(ngModel)]="baDesc" maxlength="1000" rows="2" [placeholder]="'Description (facultatif)' | t" class="ba-desc" dir="auto"></textarea>
-                @if (baError) { <div class="error">{{ baError }}</div> }
-                <div class="ba-form-actions">
-                  <button class="btn btn-primary" [disabled]="baBusy || !baFiles['before'] || !baFiles['after'] || baTitle.trim().length < 2" (click)="saveBa()">
-                    {{ (baBusy ? 'Envoi…' : 'Publier la réalisation') | t }}
-                  </button>
-                </div>
-              </div>
+              <app-before-after-form (added)="onBaAdded($event)" />
             }
             @for (it of a.beforeAfter; track it.id) {
-              <div class="card ba-card">
-                <app-before-after [before]="it.beforeUrl" [after]="it.afterUrl" [label]="it.title" />
-                <div class="ba-body">
-                  <div>
-                    <strong dir="auto">{{ it.title }}</strong>
-                    @if (it.description) { <p dir="auto">{{ it.description }}</p> }
-                    <span class="small muted">{{ it.createdAt | date:'d MMMM y' }}</span>
-                  </div>
-                  @if (isMe) { <button class="icon-btn-plain" (click)="deleteBa(it)" [attr.aria-label]="'Supprimer la réalisation' | t"><app-icon name="trash" [size]="18" /></button> }
-                </div>
-              </div>
+              <app-before-after-card [value]="it" [canDelete]="isMe" (removed)="deleteBa(it)" />
             }
             @if (!a.beforeAfter.length && !isMe) {
               <div class="card empty-state"><p class="muted">{{ 'Aucune réalisation avant / après.' | t }}</p></div>
@@ -311,17 +284,6 @@ import { apiError } from '../../core/http/api-error';
     .pf-trust { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 14px; color: var(--muted); }
     .pf-trust span { display: inline-flex; align-items: center; gap: 4px; }
     .pf-trust .fast { color: #1E7B34; font-weight: 600; }
-    .ba-form { padding: 16px; }
-    .ba-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    .ba-pick { position: relative; aspect-ratio: 4 / 3; border: 1px dashed var(--line); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); cursor: pointer; overflow: hidden; margin: 0; }
-    .ba-pick:hover { background: var(--hover); }
-    .ba-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .ba-pick.has span { position: relative; background: rgba(0,0,0,.6); color: #fff; padding: 2px 8px; border-radius: 10px; }
-    .ba-desc { margin-top: 8px; }
-    .ba-form-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .pf-main > .ba-card { padding: 0; overflow: hidden; }
-    .ba-body { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 16px; }
-    .ba-body p { margin: 4px 0; }
     .pf-presence { color: var(--muted); }
     .pf-presence.on { color: #31A24C; font-weight: 600; }
     .pf-more { position: relative; }
@@ -439,7 +401,6 @@ import { apiError } from '../../core/http/api-error';
       .pf-body { padding: 0; gap: 0; }
       .pf-side { gap: 0; }
       .pf-side .card, .pf-main > .card { margin: 0; padding: 14px 12px; border-radius: 0; box-shadow: none; border-bottom: 6px solid var(--gap); }
-      .pf-main > .ba-card { padding: 0; }
       .intro-row { font-size: 16px; padding: 9px 0; }
       .intro-row app-icon { color: var(--ink); }
       .photo-grid.big { grid-template-columns: repeat(3, 1fr); gap: 3px; }
@@ -457,12 +418,8 @@ export class ArtisanDetailComponent implements OnInit, OnDestroy {
   reviewError = '';
   tab: 'posts' | 'photos' | 'reviews' | 'beforeAfter' = 'posts';
   booking = false;
-  baFiles: Record<string, File | null> = { before: null, after: null };
-  baPreview: Record<string, string | null> = { before: null, after: null };
-  baTitle = '';
-  baDesc = '';
-  baBusy = false;
-  baError = '';
+  /** Photos du profil ouvertes en plein écran. */
+  openPhoto: number | null = null;
   followBusy = false;
   blockBusy = false;
   moreOpen = false;
@@ -574,37 +531,7 @@ export class ArtisanDetailComponent implements OnInit, OnDestroy {
       error: e => this.reviewError = apiError(e, t('Échec de l’envoi.'))
     });
   }
-  async pickBa(ev: Event, k: string) {
-    const input = ev.target as HTMLInputElement;
-    const picked = input.files?.[0];
-    input.value = '';
-    if (!picked) return;
-    // Réduite tout de suite : une photo de téléphone dépasse souvent la limite avant réduction.
-    const f = await shrinkImage(picked);
-    if (f.size > 5 * 1024 * 1024) { this.baError = t('Image trop volumineuse (5 Mo maximum).'); return; }
-    if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!);
-    this.baFiles[k] = f;
-    this.baPreview[k] = URL.createObjectURL(f);
-    this.baError = '';
-  }
-  saveBa() {
-    const b = this.baFiles['before'], af = this.baFiles['after'];
-    if (!b || !af || !this.a) return;
-    this.baBusy = true;
-    this.baError = '';
-    this.api.uploadFiles([b, af]).pipe(
-      switchMap(r => this.api.addBeforeAfter(this.baTitle.trim(), this.baDesc.trim() || null, r.urls[0], r.urls[1]))
-    ).subscribe({
-      next: (it: PortfolioItem) => {
-        this.baBusy = false;
-        this.a!.beforeAfter = [it, ...this.a!.beforeAfter];
-        for (const k of ['before', 'after']) { if (this.baPreview[k]) URL.revokeObjectURL(this.baPreview[k]!); this.baPreview[k] = null; this.baFiles[k] = null; }
-        this.baTitle = ''; this.baDesc = '';
-        this.toast.show(t('Réalisation ajoutée à votre profil.'));
-      },
-      error: e => { this.baBusy = false; this.baError = apiError(e, t('Envoi impossible.')); }
-    });
-  }
+  onBaAdded(it: PortfolioItem) { if (this.a) this.a.beforeAfter = [it, ...this.a.beforeAfter]; }
   deleteBa(it: PortfolioItem) {
     this.api.deleteBeforeAfter(it.id).subscribe(() => {
       if (this.a) this.a.beforeAfter = this.a.beforeAfter.filter(x => x.id !== it.id);

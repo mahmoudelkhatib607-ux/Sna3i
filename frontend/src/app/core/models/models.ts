@@ -226,7 +226,9 @@ export interface Dashboard {
   isVerified: boolean; phoneVerified: boolean;
 }
 
-export interface PortfolioItem { id: string; title: string; description?: string | null; beforeUrl: string; afterUrl: string; createdAt: string; }
+export interface PortfolioItem { id: string; title: string; description?: string | null; beforeUrl: string; afterUrl: string; createdAt: string;
+  /** Autres photos ou vidéos de chaque côté. */
+  moreBefore: string[]; moreAfter: string[]; }
 
 /** 0 CIN recto · 1 CIN verso · 2 patente · 3 autre */
 export type DocumentType = 0 | 1 | 2 | 3;

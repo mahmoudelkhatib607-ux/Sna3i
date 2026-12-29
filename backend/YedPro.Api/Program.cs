@@ -76,7 +76,15 @@ app.Use((ctx, next) =>
 app.UseSingleHost(); // site et API à la même adresse, si App:SingleHost
 
 // Servir les photos uploadées depuis wwwroot/uploads (et le site, en hébergement unique)
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Un fichier téléversé ne change jamais (nom unique) : le téléphone le garde au lieu de le retélécharger.
+    OnPrepareResponse = c =>
+    {
+        if (c.Context.Request.Path.StartsWithSegments("/uploads"))
+            c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+});
 app.UseRouting(); // après UseSingleHost, qui change l'adresse demandée
 
 app.UseHttpsRedirection();

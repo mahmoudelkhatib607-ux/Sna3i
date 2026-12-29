@@ -70,6 +70,36 @@ public class PortfolioItemTests
     }
 
     [Fact]
+    public void Plusieurs_photos_et_videos_de_chaque_cote()
+    {
+        var item = PortfolioItem.Create(Artisan, "Cuisine", null, Before, After, 0, Now,
+            ["https://localhost:7100/uploads/2026/12/avant2.mp4"], [Before, After]).Value;
+
+        Assert.Equal(Before, item.BeforeUrl);
+        Assert.Equal(["https://localhost:7100/uploads/2026/12/avant2.mp4"], item.MoreBefore);
+        Assert.Equal([Before, After], item.MoreAfter);
+        Assert.Empty(Create().Value.MoreBefore);
+    }
+
+    [Fact]
+    public void Dix_medias_au_plus_de_chaque_cote()
+    {
+        Result<PortfolioItem> With(int before, int after) => PortfolioItem.Create(Artisan, "Cuisine", null, Before, After, 0, Now,
+            Enumerable.Repeat(Before, before).ToList(), Enumerable.Repeat(After, after).ToList());
+
+        Assert.True(With(PortfolioItem.MaxPerSide - 1, PortfolioItem.MaxPerSide - 1).IsSuccess);
+        Assert.Equal(ArtisanErrors.TooManyPortfolioMedia, With(PortfolioItem.MaxPerSide, 0).Error);
+        Assert.Equal(ArtisanErrors.TooManyPortfolioMedia, With(0, PortfolioItem.MaxPerSide).Error);
+    }
+
+    [Fact]
+    public void Les_medias_en_plus_viennent_aussi_de_nos_televersements()
+    {
+        Assert.Equal(ArtisanErrors.InvalidPortfolioPhotos,
+            PortfolioItem.Create(Artisan, "Cuisine", null, Before, After, 0, Now, moreAfter: ["https://exemple.test/x.mp4"]).Error);
+    }
+
+    [Fact]
     public void Seul_l_auteur_possede_la_realisation()
     {
         var item = Create().Value;

@@ -1,10 +1,13 @@
 namespace YedPro.Domain.Artisans;
 
-/// <summary>Réalisation « avant / après » du portfolio : deux photos déjà téléversées sur la plateforme.</summary>
+/// <summary>Réalisation « avant / après » du portfolio : photos et vidéos déjà téléversées sur la plateforme.</summary>
 public sealed class PortfolioItem : Entity<Guid>
 {
     /// <summary>Nombre maximal de réalisations par artisan.</summary>
     public const int MaxPerArtisan = 60;
+
+    /// <summary>Nombre maximal de photos ou vidéos de chaque côté (avant, après).</summary>
+    public const int MaxPerSide = 10;
 
     private PortfolioItem() { } // EF Core
 
@@ -14,17 +17,24 @@ public sealed class PortfolioItem : Entity<Guid>
     public string? Description { get; private set; }
     public string BeforeUrl { get; private set; } = string.Empty;
     public string AfterUrl { get; private set; } = string.Empty;
+    /// <summary>Autres photos ou vidéos « avant », après la principale (<see cref="BeforeUrl"/>).</summary>
+    public List<string> MoreBefore { get; private set; } = [];
+    /// <summary>Autres photos ou vidéos « après », après la principale (<see cref="AfterUrl"/>).</summary>
+    public List<string> MoreAfter { get; private set; } = [];
     public DateTime CreatedAt { get; private set; }
 
     /// <summary>
-    /// L'artisan ajoute une réalisation : les deux photos doivent venir de nos téléversements (/uploads/),
-    /// puis le portfolio ne doit pas être plein (<paramref name="existingCount"/> réalisations déjà publiées).
+    /// L'artisan ajoute une réalisation : les photos et vidéos doivent venir de nos téléversements (/uploads/),
+    /// <see cref="MaxPerSide"/> au plus de chaque côté, puis le portfolio ne doit pas être plein (<paramref name="existingCount"/> réalisations déjà publiées).
     /// Titre et description sont nettoyés (description vide = aucune).
     /// </summary>
     public static Result<PortfolioItem> Create(Guid artisanId, string title, string? description,
-        string beforeUrl, string afterUrl, int existingCount, DateTime nowUtc)
+        string beforeUrl, string afterUrl, int existingCount, DateTime nowUtc,
+        IReadOnlyCollection<string>? moreBefore = null, IReadOnlyCollection<string>? moreAfter = null)
     {
-        if (!IsUploadUrl(beforeUrl) || !IsUploadUrl(afterUrl)) return ArtisanErrors.InvalidPortfolioPhotos;
+        List<string> before = [beforeUrl, .. moreBefore ?? []], after = [afterUrl, .. moreAfter ?? []];
+        if (!before.Concat(after).All(IsUploadUrl)) return ArtisanErrors.InvalidPortfolioPhotos;
+        if (before.Count > MaxPerSide || after.Count > MaxPerSide) return ArtisanErrors.TooManyPortfolioMedia;
         if (existingCount >= MaxPerArtisan) return ArtisanErrors.PortfolioFull;
 
         return new PortfolioItem
@@ -35,6 +45,8 @@ public sealed class PortfolioItem : Entity<Guid>
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
             BeforeUrl = beforeUrl,
             AfterUrl = afterUrl,
+            MoreBefore = before[1..],
+            MoreAfter = after[1..],
             CreatedAt = nowUtc
         };
     }

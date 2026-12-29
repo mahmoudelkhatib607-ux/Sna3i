@@ -1,4 +1,3 @@
-import { identify } from '../../core/services/image-resize';
 import { Component, ElementRef, EventEmitter, Injector, Input, OnDestroy, OnInit, Output, ViewChild, afterNextRender, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -7,6 +6,8 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { RealtimeService } from '../../core/services/realtime.service';
 import { Message } from '../../core/models/models';
+import { PendingMediaComponent } from './pending-media.component';
+import { MediaOutboxService } from '../../core/services/media-outbox.service';
 import { VoiceMessageComponent } from './voice-message.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -36,7 +37,7 @@ export interface OpenChat {
 @Component({
   selector: 'app-chat-popup',
   standalone: true,
-  imports: [FormsModule, DatePipe, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, I18N],
+  imports: [FormsModule, DatePipe, PendingMediaComponent, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, I18N],
   template: `
   <div class="cp" [class.min]="minimized">
     <header class="cp-head" (click)="minimized = !minimized">
@@ -73,14 +74,15 @@ export interface OpenChat {
                   @case ('job') { <app-job-link-card [jobId]="m.attachmentUrl!" [compact]="true" /> }
                   @case ('location') { <a class="cp-loc" [href]="locLink(m.attachmentUrl!)" target="_blank" rel="noopener"><app-icon name="place" [size]="16" /> {{ 'Position partagée' | t }}</a> }
                   @case ('audio') { <app-voice-message [src]="m.attachmentUrl!" [mine]="m.senderId === myId"></app-voice-message> }
-                  @case ('video') { <video class="cp-media" [src]="m.attachmentUrl" controls preload="metadata"></video> }
-                  @default { <img class="cp-media" loading="lazy" decoding="async" [src]="m.attachmentUrl" alt="" (click)="open(m.attachmentUrl!)" /> }
+                  @case ('video') { <video class="cp-media" [src]="outbox.source(m.attachmentUrl!)" controls preload="metadata"></video> }
+                  @default { <img class="cp-media" loading="lazy" decoding="async" [src]="outbox.source(m.attachmentUrl!)" alt="" (click)="open(m.attachmentUrl!)" /> }
                 }
               }
               @if (m.body && attType(m) !== 'call') { <span dir="auto">{{ m.body }}</span> }
             </div>
           </div>
         }
+        <app-pending-media [conversationId]="chat.convId" />
       </div>
 
       @if (blocked) {
@@ -94,7 +96,7 @@ export interface OpenChat {
         } @else {
           <label class="cp-tool" [title]="'Photo / Vidéo' | t">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 15.6L14.7 13 11 17.2l-2.6-2.6L5.4 19H5V5h14v13.6z"/><circle cx="8.5" cy="9" r="1.6"/></svg>
-            <input type="file" accept="image/*,video/*" hidden (change)="onFile($event)" [disabled]="sending" />
+            <input type="file" accept="image/*,video/*" multiple hidden (change)="onFile($event)" />
           </label>
           <button class="cp-tool" (click)="startRec()" [title]="'Message vocal' | t" [disabled]="sending">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.92V21a1 1 0 0 0 2 0v-3.08A7 7 0 0 0 19 11z"/></svg>
@@ -204,6 +206,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   private rt = inject(RealtimeService);
   calls = inject(CallService);
   presence = inject(PresenceService);
+  outbox = inject(MediaOutboxService);
   private toast = inject(ToastService);
   private injector = inject(Injector);
   blocked = false;
@@ -222,6 +225,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   minimized = false;
   myId = '';
   private sub?: Subscription;
+  private outboxSub = new Subscription();
 
   voice = new VoiceRecorder();
   attType = attachmentKind;
@@ -236,6 +240,8 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
       this.hasMore = m.length === PAGE;
       this.scrollDown();
     });
+    this.outboxSub.add(this.outbox.sent$.subscribe(m => { if (m.conversationId === this.chat.convId) { this.addMessage(m); this.scrollDown(); } }));
+    this.outboxSub.add(this.outbox.refused$.subscribe(id => { if (id === this.chat.convId) this.blocked = true; }));
     this.sub = this.rt.message$.subscribe(m => {
       if (m.conversationId === this.chat.convId) {
         this.addMessage(m);
@@ -246,6 +252,7 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy() {
     this.sub?.unsubscribe();
+    this.outboxSub.unsubscribe();
     this.voice.cancel();
     this.rt.leaveConversation(this.chat.convId)?.catch(() => {});
   }
@@ -288,18 +295,18 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     });
   }
 
-  async onFile(ev: Event) {
+  onFile(ev: Event) {
     const input = ev.target as HTMLInputElement;
-    const picked = input.files?.[0];
+    const files = Array.from(input.files ?? []).slice(0, 10);
     input.value = '';
-    if (!picked || this.sending) return;
-    const file = await identify(picked);
-    this.upload(file, file.type.startsWith('video/') ? 'video' : 'image');
+    if (!files.length) return;
+    this.outbox.add(this.chat.convId, files);
+    this.scrollDown();
   }
 
-  private upload(file: File, type: 'image' | 'video' | 'audio') {
+  private uploadVoice(file: File) {
     this.sending = true;
-    this.api.uploadFiles([file]).pipe(switchMap(r => this.api.sendMessage(this.chat.convId, '', r.urls[0], type))).subscribe({
+    this.api.uploadFiles([file]).pipe(switchMap(r => this.api.sendMessage(this.chat.convId, '', r.urls[0], 'audio'))).subscribe({
       next: m => { this.addMessage(m); this.scrollDown(); this.sending = false; },
       error: () => this.sending = false
     });
@@ -314,6 +321,6 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
   }
   async sendVoice() {
     const file = await this.voice.stop();
-    if (file) this.upload(file, 'audio');
+    if (file) this.uploadVoice(file);
   }
 }

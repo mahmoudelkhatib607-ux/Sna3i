@@ -89,7 +89,7 @@ public class ArtisansController(FileStorageService storage) : ApiControllerBase
     [HttpPost("me/before-after")]
     [EnableRateLimiting(RateLimits.Content)]
     public Task<ActionResult<PortfolioItemDto>> AddBeforeAfter(CreatePortfolioItemDto dto) =>
-        Send(new AddPortfolioItemCommand(CurrentUserId, dto.Title, dto.Description, dto.BeforeUrl, dto.AfterUrl));
+        Send(new AddPortfolioItemCommand(CurrentUserId, dto.Title, dto.Description, dto.BeforeUrl, dto.AfterUrl, dto.MoreBefore, dto.MoreAfter));
 
     /// <summary>DELETE /artisans/me/before-after/{itemId}.</summary>
     [Authorize(Roles = Roles.Artisan)]

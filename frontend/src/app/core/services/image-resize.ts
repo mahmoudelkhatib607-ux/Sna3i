@@ -1,10 +1,10 @@
 /** Plus grand côté d'une photo envoyée (publication, story, message, demande de travaux). */
-export const PHOTO_MAX = 1920;
+export const PHOTO_MAX = 1600;
 /** Plus grand côté d'une photo de profil. */
 export const AVATAR_MAX = 640;
 
 /** En dessous de ce poids, une image déjà aux bonnes dimensions est envoyée telle quelle. */
-const LIGHT = 600 * 1024;
+const LIGHT = 400 * 1024;
 /** Images déjà traitées : ne pas les recompresser (perte de qualité). */
 const done = new WeakSet<File>();
 
@@ -12,6 +12,9 @@ const EXT: Record<string, string> = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/heic': 'heic',
   'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm'
 };
+
+/** Extensions acceptées par le serveur (« photo.jfif », « photo.jpg_large » ne passeraient pas). */
+const OK_EXT = /\.(jpe?g|png|webp|gif|mp4|webm|mov|m4v|ogg|oga|mp3|m4a|wav|aac)$/i;
 
 /** Type réel d'une photo ou d'une vidéo, lu dans ses premiers octets. */
 async function sniff(file: File): Promise<string> {
@@ -29,12 +32,12 @@ async function sniff(file: File): Promise<string> {
 /** Certains téléphones donnent une photo sans type ou sans extension : on les complète, sinon elle serait refusée. */
 export async function identify(file: File): Promise<File> {
   const typed = /^(image|video|audio)\/./.test(file.type);
-  const named = /\.[a-z0-9]{2,5}$/i.test(file.name);
-  if (typed && named) return file;
+  const named = OK_EXT.test(file.name);
+  if (typed && named && file.type !== 'image/jpg') return file;
   try {
-    const type = typed ? file.type : await sniff(file);
+    const type = file.type === 'image/jpg' ? 'image/jpeg' : typed ? file.type : await sniff(file);
     if (!EXT[type]) return file;
-    return new File([file], named ? file.name : `${file.name || 'photo'}.${EXT[type]}`, { type });
+    return new File([file], named ? file.name : `${file.name.replace(/\.[a-z0-9]{2,5}$/i, '') || 'photo'}.${EXT[type]}`, { type });
   } catch { return file; }
 }
 
@@ -61,7 +64,7 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
 export async function shrinkImage(file: File, max = PHOTO_MAX): Promise<File> {
   if (done.has(file)) return file;
   file = await identify(file);
-  if (!/^image\/(jpeg|png|heic|heif)$/.test(file.type)) return file;
+  if (!/^image\/(?!gif|webp|svg)/.test(file.type)) return file;
   let bitmap: Awaited<ReturnType<typeof decode>> | undefined;
   try {
     bitmap = await decode(file);
@@ -79,7 +82,7 @@ export async function shrinkImage(file: File, max = PHOTO_MAX): Promise<File> {
 
     // WebP garde la transparence des PNG ; un navigateur qui ne sait pas l'écrire rend un PNG.
     const wanted = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
-    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, wanted, 0.85));
+    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, wanted, 0.8));
     if (!blob || (readable && blob.size >= file.size)) return file;
 
     const ext = blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1];

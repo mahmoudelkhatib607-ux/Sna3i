@@ -7,6 +7,7 @@ import { StaticMapComponent } from '../../shared/static-map.component';
 import { PostLinkCardComponent } from '../feed/post-link-card.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
+import { MediaOutboxService } from '../../core/services/media-outbox.service';
 import { VoiceMessageComponent } from './voice-message.component';
 import { attachmentKind, mapLink } from './attachments';
 import { describeCall } from './call-log';
@@ -33,7 +34,7 @@ import { describeCall } from './call-log';
             <app-voice-message [src]="message.attachmentUrl!" [mine]="message.senderId === myId"></app-voice-message>
           }
           @case ('video') {
-            <video class="m-img" [src]="message.attachmentUrl" controls preload="metadata"></video>
+            <video class="m-img" [src]="outbox.source(message.attachmentUrl!)" controls preload="metadata"></video>
           }
           @case ('post') {
             <app-post-link-card [postId]="message.attachmentUrl!" />
@@ -53,7 +54,7 @@ import { describeCall } from './call-log';
             </div>
           }
           @default {
-            <img class="m-img" loading="lazy" decoding="async" [src]="message.attachmentUrl" alt=""
+            <img class="m-img" loading="lazy" decoding="async" [src]="outbox.source(message.attachmentUrl!)" alt=""
                  (click)="openImage.emit(message.attachmentUrl!)" />
           }
         }
@@ -117,6 +118,7 @@ export class MessageBubbleComponent {
   @Output() call = new EventEmitter<CallKind>();
 
   calls = inject(CallService);
+  outbox = inject(MediaOutboxService);
   mapLink = mapLink;
   /** Un à trois émojis sans texte : affichés en grand, sans bulle. */
   get emojiOnly() {

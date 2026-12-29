@@ -69,6 +69,7 @@ export default {
   'Numéro invalide. Exemple : 22 123 456.': 'النومرو غالط. مثال: 22 123 456.',
   'Numéro invalide.': 'النومرو غالط.',
   'Photo invalide.': 'التصويرة موش صالحة.',
+  'Maximum 10 photos ou vidéos avant, et 10 après.': '10 تصاور ولا فيديوات أقصى حد قبل، و10 بعد.',
   'Photos invalides.': 'التصاور موش صالحين.',
   'Plage horaire invalide (au moins une heure).': 'الوقت غالط (ساعة على الأقل).',
   'Publication introuvable.': 'البوست موش موجود.',

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { from, switchMap } from 'rxjs';
+import { HttpClient, HttpEventType, HttpParams } from '@angular/common/http';
+import { from, map, retry, switchMap, tap, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AdminUser, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
@@ -8,7 +8,7 @@ import {
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
 } from '../models/models';
-import { background } from '../http/api-error';
+import { background, markHandled } from '../http/api-error';
 import { AVATAR_MAX, shrinkImage, shrinkImages } from './image-resize';
 
 export interface ArtisanSearch {
@@ -151,8 +151,10 @@ export class ApiService {
 
   // ---- Tableau de bord, portfolio ----
   dashboard(days = 30) { return this.http.get<Dashboard>(`${this.api}/artisans/me/dashboard`, { params: { days } }); }
-  addBeforeAfter(title: string, description: string | null, beforeUrl: string, afterUrl: string) {
-    return this.http.post<PortfolioItem>(`${this.api}/artisans/me/before-after`, { title, description, beforeUrl, afterUrl });
+  addBeforeAfter(title: string, description: string | null, before: string[], after: string[]) {
+    return this.http.post<PortfolioItem>(`${this.api}/artisans/me/before-after`, {
+      title, description, beforeUrl: before[0], afterUrl: after[0], moreBefore: before.slice(1), moreAfter: after.slice(1)
+    });
   }
   deleteBeforeAfter(id: string) { return this.http.delete(`${this.api}/artisans/me/before-after/${id}`); }
 
@@ -204,6 +206,21 @@ export class ApiService {
       for (const f of list) fd.append('files', f, f.name);
       return this.http.post<{ urls: string[] }>(`${this.api}/media/upload`, fd);
     }));
+  }
+  /** Envoi d'une photo ou d'une vidéo avec son avancement ; l'adresse arrive à la fin. Connexion coupée ou figée : deux nouveaux essais. */
+  uploadMedia(file: File) {
+    const fd = new FormData();
+    fd.append('files', file, file.name);
+    return this.http.post<{ urls: string[] }>(`${this.api}/media/upload`, fd, { reportProgress: true, observe: 'events' }).pipe(
+      timeout({ each: 30_000 }),
+      tap({ error: markHandled }), // l'écran d'envoi affiche lui-même l'échec
+      retry({ count: 2, delay: e => !e.status && navigator.onLine ? timer(1500) : throwError(() => e) }),
+      map(e => ({
+        percent: e.type === HttpEventType.UploadProgress && e.total ? Math.min(99, Math.round(100 * e.loaded / e.total)) : 0,
+        url: e.type === HttpEventType.Response ? e.body?.urls[0] : undefined,
+        progress: e.type === HttpEventType.UploadProgress
+      }))
+    );
   }
   uploadPostPhotos(postId: string, files: File[]) {
     return from(shrinkImages(files)).pipe(switchMap(list => {

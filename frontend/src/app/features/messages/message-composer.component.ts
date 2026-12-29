@@ -11,7 +11,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { CameraComponent } from './camera.component';
-import { identify } from '../../core/services/image-resize';
+import { MediaOutboxService } from '../../core/services/media-outbox.service';
 import { EmojiPanelComponent } from './emoji-panel.component';
 import { VoiceRecorder } from './voice-recorder';
 
@@ -43,14 +43,14 @@ import { VoiceRecorder } from './voice-recorder';
             </div>
           }
         </div>
-        <button class="m-tool" (click)="openCamera()" [disabled]="busy" [attr.aria-label]="'Prendre une photo' | t"><app-icon name="camera" [size]="26" /></button>
-        <button class="m-tool" (click)="gallery.click()" [disabled]="busy" [attr.aria-label]="'Envoyer une image ou une vidéo' | t"><app-icon name="photo" [size]="26" /></button>
+        <button class="m-tool" (click)="openCamera()" [attr.aria-label]="'Prendre une photo' | t"><app-icon name="camera" [size]="26" /></button>
+        <button class="m-tool" (click)="gallery.click()" [attr.aria-label]="'Envoyer une image ou une vidéo' | t"><app-icon name="photo" [size]="26" /></button>
         <button class="m-tool" (click)="startRecording()" [disabled]="busy" [attr.aria-label]="'Message vocal' | t"><app-icon name="mic" [size]="26" /></button>
       } @else {
         @if (canQuote) {
           <button class="m-tool" (click)="quote.emit()" [title]="'Créer un devis' | t"><app-icon name="quote" [size]="22" /></button>
         }
-        <button class="m-tool" (click)="gallery.click()" [title]="'Envoyer une image ou une vidéo' | t" [disabled]="busy"><app-icon name="photo" [size]="24" /></button>
+        <button class="m-tool" (click)="gallery.click()" [title]="'Envoyer une image ou une vidéo' | t"><app-icon name="photo" [size]="24" /></button>
         <button class="m-tool" (click)="startRecording()" [title]="'Message vocal' | t" [disabled]="busy"><app-icon name="mic" [size]="22" /></button>
         <button class="m-tool" (click)="shareLocation()" [title]="'Partager ma position' | t" [disabled]="busy"><app-icon name="place" [size]="22" /></button>
       }
@@ -68,9 +68,9 @@ import { VoiceRecorder } from './voice-recorder';
     }
   </div>
   <!-- Toujours présents : tourner le téléphone redessine la barre, la photo choisie ne doit pas se perdre. -->
-  <input #gallery type="file" accept="image/*,video/*" hidden (change)="sendMedia($event)" />
+  <input #gallery type="file" accept="image/*,video/*" multiple hidden (change)="sendMedia($event)" />
   <input #native type="file" accept="image/*" capture="environment" hidden (change)="sendMedia($event)" />
-  @if (cameraOpen) { <app-camera (closed)="cameraOpen = false" (taken)="cameraOpen = false; sendFile($event)" (native)="cameraOpen = false; native.click()" /> }
+  @if (cameraOpen) { <app-camera (closed)="cameraOpen = false" (taken)="cameraOpen = false; sendFiles([$event])" (native)="cameraOpen = false; native.click()" /> }
   @if (emojiOpen && !voice.recording) { <app-emoji-panel (click)="$event.stopPropagation()" (pick)="addEmoji($event)" /> }
   `,
   styles: [`
@@ -114,12 +114,15 @@ export class MessageComposerComponent implements OnDestroy {
   @Output() sent = new EventEmitter<Message>();
   /** Message refusé : l'un des deux a bloqué l'autre. */
   @Output() refused = new EventEmitter<void>();
+  /** Photos ou vidéos confiées à la file d'envoi. */
+  @Output() picked = new EventEmitter<void>();
   @Output() quote = new EventEmitter<void>();
   @ViewChild('field') field?: ElementRef<HTMLTextAreaElement>;
 
   private api = inject(ApiService);
   private rt = inject(RealtimeService);
   private toast = inject(ToastService);
+  private outbox = inject(MediaOutboxService);
   view = inject(ViewportService);
   voice = new VoiceRecorder();
   draft = '';
@@ -199,23 +202,21 @@ export class MessageComposerComponent implements OnDestroy {
     this.resize();
   }
 
-  /** Envoie une photo ou une vidéo, avec le texte en cours comme légende. */
+  /** Envoie des photos ou vidéos, avec le texte en cours comme légende. */
   sendMedia(ev: Event) {
     const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []).slice(0, 10);
     input.value = '';
-    if (file) void this.sendFile(file);
+    this.sendFiles(files);
   }
 
   openCamera() { this.emojiOpen = false; this.cameraOpen = true; }
 
-  async sendFile(picked: File) {
-    if (this.busy) return;
-    this.busy = true;
-    const file = await identify(picked);
-    this.busy = false;
-    if (!/^(image|video)\//.test(file.type)) { this.toast.showOnce(t('Ce fichier n’est ni une image ni une vidéo.')); return; }
-    this.upload(file, file.type.startsWith('video/') ? 'video' : 'image', this.draft.trim());
+  sendFiles(files: File[]) {
+    if (!files.length) return;
+    this.outbox.add(this.conversationId, files, this.draft.trim());
+    this.setDraft('');
+    this.picked.emit();
   }
 
   async startRecording() {
@@ -227,14 +228,14 @@ export class MessageComposerComponent implements OnDestroy {
 
   async sendVoice() {
     const file = await this.voice.stop();
-    if (file) this.upload(file, 'audio');
+    if (file) this.uploadVoice(file);
   }
 
-  private upload(file: File, type: 'image' | 'video' | 'audio', caption = '') {
+  private uploadVoice(file: File) {
     const id = this.conversationId;
     this.busy = true;
-    this.api.uploadFiles([file]).pipe(switchMap(r => this.api.sendMessage(id, caption, r.urls[0], type))).subscribe({
-      next: m => { this.busy = false; if (caption) this.setDraft(''); this.sent.emit(m); },
+    this.api.uploadFiles([file]).pipe(switchMap(r => this.api.sendMessage(id, '', r.urls[0], 'audio'))).subscribe({
+      next: m => { this.busy = false; this.sent.emit(m); },
       error: () => this.busy = false
     });
   }

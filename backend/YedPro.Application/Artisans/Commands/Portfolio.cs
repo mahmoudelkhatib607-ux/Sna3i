@@ -1,7 +1,8 @@
 namespace YedPro.Application.Artisans.Commands;
 
-/// <summary>L'artisan ajoute une réalisation « avant / après » (deux photos déjà téléversées).</summary>
-public sealed record AddPortfolioItemCommand(Guid ArtisanId, string Title, string? Description, string BeforeUrl, string AfterUrl)
+/// <summary>L'artisan ajoute une réalisation « avant / après » (photos et vidéos déjà téléversées).</summary>
+public sealed record AddPortfolioItemCommand(Guid ArtisanId, string Title, string? Description, string BeforeUrl, string AfterUrl,
+    IReadOnlyCollection<string>? MoreBefore = null, IReadOnlyCollection<string>? MoreAfter = null)
     : ICommand<PortfolioItemDto>;
 
 internal sealed class AddPortfolioItemHandler(IPortfolioRepository portfolio, TimeProvider clock)
@@ -11,12 +12,12 @@ internal sealed class AddPortfolioItemHandler(IPortfolioRepository portfolio, Ti
     {
         var existing = await portfolio.CountByArtisanAsync(cmd.ArtisanId, ct);
         var created = PortfolioItem.Create(cmd.ArtisanId, cmd.Title, cmd.Description, cmd.BeforeUrl, cmd.AfterUrl,
-            existing, clock.GetUtcNow().UtcDateTime);
+            existing, clock.GetUtcNow().UtcDateTime, cmd.MoreBefore, cmd.MoreAfter);
         if (created.IsFailure) return created.Error;
 
         var item = created.Value;
         portfolio.Add(item);
-        return new PortfolioItemDto(item.Id, item.Title, item.Description, item.BeforeUrl, item.AfterUrl, item.CreatedAt);
+        return new PortfolioItemDto(item.Id, item.Title, item.Description, item.BeforeUrl, item.AfterUrl, item.CreatedAt, item.MoreBefore, item.MoreAfter);
     }
 }
 

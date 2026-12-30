@@ -22,6 +22,9 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
             case ReportDecision.DeleteContent when report.TargetType == ReportTargetType.Post:
                 await targets.DeletePostAsync(report.TargetId, ct);
                 break;
+            case ReportDecision.DeleteContent when report.TargetType == ReportTargetType.Listing:
+                await targets.DeleteListingAsync(report.TargetId, ct);
+                break;
             case ReportDecision.DeleteContent:
                 await targets.DeleteCommentAsync(report.TargetId, ct);
                 break;

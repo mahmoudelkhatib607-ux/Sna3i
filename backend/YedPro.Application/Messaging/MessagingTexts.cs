@@ -32,6 +32,7 @@ public static class MessagingTexts
             MessageKind.Location => "Position partagée",
             MessageKind.SharedPost => "Publication",
             MessageKind.JobRequest => "Demande de travaux",
+            MessageKind.Listing => "Annonce",
             _ => "Photo"
         };
         return new PushOptions(Title: new LocText(senderName), Body: body, Tag: $"msg-{conversationId}",

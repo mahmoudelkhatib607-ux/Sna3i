@@ -6,7 +6,7 @@ export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 /** 0 J'aime · 1 J'adore · 2 Bravo · 3 Haha · 4 Wouah · 5 Triste */
 export type ReactionType = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 publication · 1 utilisateur · 2 commentaire */
-export type ReportTargetType = 0 | 1 | 2;
+export type ReportTargetType = 0 | 1 | 2 | 3;
 
 export interface AuthResponse {
   token: string;
@@ -146,6 +146,8 @@ export interface Conversation {
   isBlocked?: boolean;
   /** Je suis l'artisan de cette conversation (je crée les devis). */
   iAmArtisan?: boolean;
+  /** L'interlocuteur a un profil public d'artisan. */
+  otherIsArtisan?: boolean;
   /** Le dernier message est de moi (« Vous : … »), et il a été lu. */
   lastMessageMine?: boolean;
   lastMessageRead?: boolean;
@@ -202,6 +204,30 @@ export interface JobRequest {
   photos: string[]; responsesCount: number;
   isMine: boolean; respondedByMe: boolean; myConversationId?: string | null;
   assignedArtisanId?: string | null; responses?: JobResponse[] | null;
+}
+
+/** 0 neuf · 1 comme neuf · 2 bon état · 3 usé */
+export type ListingCondition = 0 | 1 | 2 | 3;
+/** 0 disponible · 1 réservé · 2 vendu */
+export type ListingStatus = 0 | 1 | 2;
+export interface ListingCard {
+  id: string; title: string; price: number; previousPrice?: number | null; category: number;
+  condition: ListingCondition; status: ListingStatus; city: string; photo: string; createdAt: string;
+  saved: boolean; isMine: boolean;
+}
+export interface Listing {
+  id: string; title: string; price: number; previousPrice?: number | null; category: number;
+  condition: ListingCondition; status: ListingStatus; cityId: number; city: string; governorate: string;
+  latitude: number; longitude: number; description?: string | null; photos: string[]; createdAt: string;
+  seller: {
+    id: string; name: string; avatarUrl?: string | null; isArtisan: boolean; isVerified: boolean;
+    rating: number; reviewsCount: number; memberSince: string; activeListings: number;
+  };
+  isMine: boolean; saved: boolean; myConversationId?: string | null;
+}
+export interface NewListing {
+  title: string; price: number; category: number; condition: ListingCondition; cityId: number;
+  description: string | null; photos: string[];
 }
 
 export interface AvailabilitySlot { dayOfWeek: number; startMinute: number; endMinute: number; }

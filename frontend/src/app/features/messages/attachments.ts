@@ -1,7 +1,7 @@
 import { Message } from '../../core/models/models';
 
-export type AttachmentKind = 'image' | 'video' | 'audio' | 'location' | 'call' | 'post' | 'job';
-const KINDS: readonly string[] = ['image', 'video', 'audio', 'location', 'call', 'post', 'job'];
+export type AttachmentKind = 'image' | 'video' | 'audio' | 'location' | 'call' | 'post' | 'job' | 'listing';
+const KINDS: readonly string[] = ['image', 'video', 'audio', 'location', 'call', 'post', 'job', 'listing'];
 const VIDEO_RE = /\.(mp4|mov|m4v)(\?.*)?$/i;
 const AUDIO_RE = /\.(mp3|m4a|wav|aac|oga)(\?.*)?$/i;
 

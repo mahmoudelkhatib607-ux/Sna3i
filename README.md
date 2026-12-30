@@ -113,11 +113,11 @@ Photos et vidéos de démo (`frontend/src/pwa/demo`) : sous licence libre, auteu
 
 ### Aperçu des liens et moteurs de recherche
 
-L'API complète la page du front pour les fiches d'artisans, les publications et les pages « métier + gouvernorat » (titre,
+L'API complète la page du front pour les fiches d'artisans, les publications, les annonces de la marketplace et les pages « métier + gouvernorat » (titre,
 description, photo, contenu lisible). Le serveur web doit lui envoyer ces adresses, et servir le front pour le reste. Avec nginx :
 
 ```nginx
-location ~ ^/(artisans|publications|metiers)/ { proxy_pass https://api.exemple.tn/site$request_uri; }
+location ~ ^/((artisans|publications|metiers)/|marketplace/[0-9a-f-]+$) { proxy_pass https://api.exemple.tn/site$request_uri; }
 location ~ ^/(sitemap\.xml|robots\.txt)$      { proxy_pass https://api.exemple.tn/site$request_uri; }
 location / { try_files $uri /index.html; }
 ```

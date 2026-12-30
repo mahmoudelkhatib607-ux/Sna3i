@@ -4,7 +4,7 @@ using YedPro.Application.Moderation;
 namespace YedPro.Infrastructure.Persistence.Repositories.Moderation;
 
 /// <summary>
-/// Publications, commentaires et comptes visés par les signalements. Écrit des entités du contexte Social
+/// Publications, commentaires, annonces et comptes visés par les signalements. Écrit des entités du contexte Social
 /// (suppression d'une publication ou d'un commentaire, compteur de commentaires).
 /// </summary>
 internal sealed class ReportTargets(AppDbContext db) : IReportTargets
@@ -14,6 +14,7 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
         {
             ReportTargetType.Post => await db.Posts.AnyAsync(p => p.Id == targetId, ct),
             ReportTargetType.Comment => await db.PostComments.AnyAsync(c => c.Id == targetId, ct),
+            ReportTargetType.Listing => await db.Listings.AnyAsync(l => l.Id == targetId, ct),
             ReportTargetType.User => await db.Users.AnyAsync(u => u.Id == targetId, ct),
             _ => false
         };
@@ -25,6 +26,8 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
                 .Select(p => (Guid?)p.AuthorId).FirstOrDefaultAsync(ct),
             ReportTargetType.Comment => await db.PostComments.Where(c => c.Id == targetId)
                 .Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(ct),
+            ReportTargetType.Listing => await db.Listings.Where(l => l.Id == targetId)
+                .Select(l => (Guid?)l.SellerId).FirstOrDefaultAsync(ct),
             _ => targetId
         };
 
@@ -32,6 +35,11 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
     {
         var post = await db.Posts.FindAsync([postId], ct);
         if (post is not null) await PostProjection.DeleteAsync(db, post);
+    }
+
+    public async Task DeleteListingAsync(Guid listingId, CancellationToken ct = default)
+    {
+        if (await db.Listings.FindAsync([listingId], ct) is { } listing) db.Listings.Remove(listing);
     }
 
     public async Task DeleteCommentAsync(Guid commentId, CancellationToken ct = default)

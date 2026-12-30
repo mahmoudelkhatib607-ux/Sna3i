@@ -6,17 +6,18 @@ import { IconComponent } from '../../shared/icon.component';
 import { StaticMapComponent } from '../../shared/static-map.component';
 import { PostLinkCardComponent } from '../feed/post-link-card.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
+import { ListingLinkCardComponent } from '../marketplace/listing-link-card.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { MediaOutboxService } from '../../core/services/media-outbox.service';
 import { VoiceMessageComponent } from './voice-message.component';
 import { attachmentKind, mapLink } from './attachments';
 import { describeCall } from './call-log';
 
-/** Un message de la discussion : texte, photo, vidéo, vocal, position, appel, publication ou demande partagée. */
+/** Un message de la discussion : texte, photo, vidéo, vocal, position, appel, publication, demande ou annonce. */
 @Component({
   selector: 'app-message-bubble',
   standalone: true,
-  imports: [DatePipe, VoiceMessageComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, StaticMapComponent, I18N],
+  imports: [DatePipe, VoiceMessageComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, ListingLinkCardComponent, StaticMapComponent, I18N],
   template: `
     <div class="m-bubble" [class.img-only]="message.attachmentUrl && !message.body" [class.call]="kind === 'call'" [class.emoji]="emojiOnly"
          [title]="message.sentAt | date:'EEEE d MMMM, HH:mm'">
@@ -41,6 +42,9 @@ import { describeCall } from './call-log';
           }
           @case ('job') {
             <app-job-link-card [jobId]="message.attachmentUrl!" />
+          }
+          @case ('listing') {
+            <app-listing-link-card [listingId]="message.attachmentUrl!" />
           }
           @case ('location') {
             <div class="m-loc">

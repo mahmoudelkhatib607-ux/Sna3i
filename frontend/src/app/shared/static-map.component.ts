@@ -21,7 +21,7 @@ const TILE = 256;
       <img class="sm-tile" [src]="t.url" [style.left]="t.left" [style.top]="t.top"
            width="256" height="256" alt="" loading="lazy" decoding="async" draggable="false" />
     }
-    <app-icon class="sm-pin" name="place" [size]="34" />
+    @if (around) { <span class="sm-around"></span> } @else { <app-icon class="sm-pin" name="place" [size]="34" /> }
     <span class="sm-attr">© OpenStreetMap</span>
   `,
   styles: [`
@@ -32,6 +32,7 @@ const TILE = 256;
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%);
       color: #e41e3f; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
     }
+    .sm-around { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; margin: -55px; border-radius: 50%; background: rgba(24, 119, 242, .25); border: 2px solid rgba(24, 119, 242, .6); }
     .sm-attr {
       position: absolute; right: 0; bottom: 0; padding: 1px 5px; font-size: 10px; line-height: 14px;
       color: #333; background: rgba(255, 255, 255, .75); border-top-left-radius: 4px;
@@ -42,6 +43,8 @@ export class StaticMapComponent implements OnChanges {
   /** Position au format « lat,lng » (format des messages de type location). */
   @Input({ required: true }) coords!: string;
   @Input() zoom = 16;
+  /** Lieu approximatif : un cercle remplace le repère. */
+  @Input() around = false;
 
   tiles: Tile[] = [];
 

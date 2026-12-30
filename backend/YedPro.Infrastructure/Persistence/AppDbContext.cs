@@ -35,6 +35,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<JobRequest> JobRequests => Set<JobRequest>();
     public DbSet<JobRequestPhoto> JobRequestPhotos => Set<JobRequestPhoto>();
     public DbSet<JobRequestResponse> JobRequestResponses => Set<JobRequestResponse>();
+    public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<SavedListing> SavedListings => Set<SavedListing>();
     public DbSet<AvailabilitySlot> AvailabilitySlots => Set<AvailabilitySlot>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ProfileView> ProfileViews => Set<ProfileView>();

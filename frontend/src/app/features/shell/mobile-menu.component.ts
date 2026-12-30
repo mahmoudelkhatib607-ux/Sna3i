@@ -38,6 +38,7 @@ interface Shortcut { icon: string; label: string; link: string; }
         }
       </div>
     } @else {
+      <a class="mm-card mm-me mm-shop" routerLink="/marketplace"><app-color-icon name="market" [size]="30" /><span><strong>{{ 'Marketplace' | t }}</strong></span></a>
       <div class="mm-card mm-guest">
         <strong>{{ 'Bienvenue sur YedPro' | t }}</strong>
         <a class="btn btn-primary btn-block" routerLink="/login">{{ 'Se connecter' | t }}</a>
@@ -96,6 +97,7 @@ interface Shortcut { icon: string; label: string; link: string; }
     .mm-tile strong { font-weight: 600; }
     .mm-guest { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin-bottom: 12px; }
     .mm-guest strong { font-size: 18px; }
+    .mm-shop { margin-bottom: 12px; }
     .mm-row {
       display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 4px; border: none; background: none;
       border-top: 1px solid var(--line); color: var(--ink); font-size: 16px; font-weight: 600; text-align: start; text-decoration: none !important;
@@ -126,6 +128,7 @@ export class MobileMenuComponent {
 
   readonly shortcuts: Shortcut[] = [
     { icon: 'artisans', label: t('Trouver un artisan'), link: '/search' },
+    { icon: 'market', label: t('Marketplace'), link: '/marketplace' },
     { icon: 'jobs', label: t('Demandes de travaux'), link: '/demandes' },
     { icon: 'messages', label: t('Messages'), link: '/messages' },
     { icon: 'agenda', label: t('Agenda'), link: '/agenda' },

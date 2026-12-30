@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using YedPro.Application.Catalog;
 using YedPro.Application.PublicPages;
+using YedPro.Infrastructure.Persistence.Queries.Marketplace;
 
 namespace YedPro.Infrastructure.Persistence.Queries.PublicPages;
 
@@ -67,6 +68,17 @@ internal sealed class PublicPostHandler(AppDbContext db) : IQueryHandler<PublicP
     }
 }
 
+internal sealed class PublicListingHandler(AppDbContext db) : IQueryHandler<PublicListingQuery, PublicListing>
+{
+    public async Task<Result<PublicListing>> Handle(PublicListingQuery query, CancellationToken ct)
+    {
+        var l = await ListingProjection.Visible(db, null).Where(x => x.Id == query.ListingId)
+            .Select(x => new { x.Id, x.Title, x.Price, City = x.City.Name, x.Description, x.Photos, x.Status }).FirstOrDefaultAsync(ct);
+        if (l is null) return Error.NotFound();
+        return new PublicListing(l.Id, l.Title, l.Price, l.City, l.Description, l.Photos.FirstOrDefault(), l.Status == ListingStatus.Sold);
+    }
+}
+
 internal sealed class PublicTradeHandler(AppDbContext db) : IQueryHandler<PublicTradeQuery, PublicTrade>
 {
     private const int Shown = 30;
@@ -116,7 +128,7 @@ internal sealed class SitemapHandler(AppDbContext db) : IQueryHandler<SitemapQue
             .SelectMany(p => p.ArtisanTrades, (p, t) => new { t.Trade.Name, p.User.City!.Governorate })
             .Distinct().ToListAsync(ct);
 
-        var entries = new List<SitemapEntry> { new("/feed"), new("/search") };
+        var entries = new List<SitemapEntry> { new("/feed"), new("/search"), new("/marketplace") };
         entries.AddRange(covered.Select(c => c.Name).Distinct().Order().Select(t => new SitemapEntry(PublicPaths.Trade(t))));
         entries.AddRange(covered.OrderBy(c => c.Name).ThenBy(c => c.Governorate)
             .Select(c => new SitemapEntry(PublicPaths.Trade(c.Name, c.Governorate))));
@@ -124,6 +136,10 @@ internal sealed class SitemapHandler(AppDbContext db) : IQueryHandler<SitemapQue
         var artisanIds = await artisans.OrderByDescending(p => p.ReviewsCount).ThenBy(p => p.UserId)
             .Take(Max - entries.Count).Select(p => p.UserId).ToListAsync(ct);
         entries.AddRange(artisanIds.Select(id => new SitemapEntry(PublicPaths.Artisan(id))));
+
+        var listings = await ListingProjection.Visible(db, null).Where(l => l.Status != ListingStatus.Sold)
+            .OrderByDescending(l => l.CreatedAt).Take(Max - entries.Count).Select(l => new { l.Id, l.CreatedAt }).ToListAsync(ct);
+        entries.AddRange(listings.Select(l => new SitemapEntry(PublicPaths.Listing(l.Id), l.CreatedAt)));
 
         // Un partage n'a pas de contenu propre : seule la publication d'origine est listée.
         var posts = await PostProjection.Visible(db, null).Where(p => p.SharedPostId == null)

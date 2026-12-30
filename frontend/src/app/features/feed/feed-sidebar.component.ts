@@ -36,6 +36,10 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
       <app-color-icon name="artisans" [size]="36" />
       <span class="side-label">{{ 'Trouver un artisan' | t }}</span>
     </a>
+    <a class="side-item" routerLink="/marketplace">
+      <app-color-icon name="market" [size]="36" />
+      <span class="side-label">{{ 'Marketplace' | t }}</span>
+    </a>
     @if (auth.isLoggedIn()) {
       <a class="side-item" routerLink="/messages">
         <app-color-icon name="messages" [size]="36" />

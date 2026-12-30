@@ -6,7 +6,8 @@ import {
   AdminUser, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
-  PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus
+  PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus,
+  Listing, ListingCard, ListingStatus, NewListing
 } from '../models/models';
 import { background, markHandled } from '../http/api-error';
 import { AVATAR_MAX, shrinkImage, shrinkImages } from './image-resize';
@@ -138,6 +139,28 @@ export class ApiService {
   }
   closeJobRequest(id: string) { return this.http.post(`${this.api}/job-requests/${id}/close`, {}); }
   reopenJobRequest(id: string) { return this.http.post(`${this.api}/job-requests/${id}/reopen`, {}); }
+
+  // ---- Marketplace ----
+  listings(f: {
+    q?: string; category?: number | null; governorate?: string | null; cityId?: number | null; minPrice?: number | null; maxPrice?: number | null;
+    condition?: number | null; sellerId?: string; sort?: number; page?: number; size?: number;
+  } = {}) {
+    let p = new HttpParams();
+    for (const [k, v] of Object.entries(f)) if (v != null && v !== '' && !(k === 'governorate' && f.cityId != null)) p = p.set(k, v);
+    return this.http.get<ListingCard[]>(`${this.api}/marketplace`, { params: p });
+  }
+  listing(id: string) { return this.http.get<Listing>(`${this.api}/marketplace/${id}`); }
+  myListings() { return this.http.get<ListingCard[]>(`${this.api}/marketplace/mine`); }
+  savedListings() { return this.http.get<ListingCard[]>(`${this.api}/marketplace/saved`); }
+  createListing(dto: NewListing) { return this.http.post<Listing>(`${this.api}/marketplace`, dto); }
+  editListing(id: string, dto: NewListing) { return this.http.put(`${this.api}/marketplace/${id}`, dto); }
+  setListingStatus(id: string, status: ListingStatus) { return this.http.put(`${this.api}/marketplace/${id}/status`, { status }); }
+  deleteListing(id: string) { return this.http.delete(`${this.api}/marketplace/${id}`); }
+  contactSeller(id: string, message: string) {
+    return this.http.post<{ conversationId: string; already: boolean }>(`${this.api}/marketplace/${id}/contact`, { message });
+  }
+  saveListing(id: string) { return this.http.post(`${this.api}/marketplace/${id}/save`, {}); }
+  unsaveListing(id: string) { return this.http.delete(`${this.api}/marketplace/${id}/save`); }
 
   // ---- Agenda ----
   availability(artisanId: string) { return this.http.get<{ slots: AvailabilitySlot[]; isDefault: boolean }>(`${this.api}/artisans/${artisanId}/availability`); }

@@ -220,6 +220,7 @@ public static class DemoSeeder
                           $"(mot de passe commun : {(password == DemoPassword ? DemoPassword : "celui de Demo:Password")}).");
 
         await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
+        await DemoMarketplace.ApplyAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
 
         // Les notes et compteurs tirés ci-dessus ne sont que des cibles : on crée les avis,
         // réactions et commentaires correspondants.

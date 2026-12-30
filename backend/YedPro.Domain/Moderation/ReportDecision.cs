@@ -5,7 +5,7 @@ public enum ReportDecision
 {
     /// <summary>Signalement rejeté : rien n'est fait.</summary>
     Dismiss,
-    /// <summary>Publication ou commentaire supprimé.</summary>
+    /// <summary>Publication, commentaire ou annonce supprimé.</summary>
     DeleteContent,
     /// <summary>Auteur du contenu (ou compte signalé) suspendu.</summary>
     SuspendAuthor

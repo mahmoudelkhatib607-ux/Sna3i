@@ -52,6 +52,7 @@ END");
         await SeedPlacesAsync(db);
         await IndexExistingHashtagsAsync(db);
         await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
+        await DemoMarketplace.ApplyAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
 
         await SeedAdministratorAsync(sp, users);
     }

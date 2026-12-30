@@ -49,6 +49,7 @@ import { IS_RTL, t } from '../../core/i18n/i18n';
         @if (r.details) { <div class="small muted">{{ 'Précisions :' | t }} <span dir="auto">{{ r.details }}</span></div> }
         <div class="rp-actions">
           @if (r.targetType === 0) { <a class="btn btn-flat btn-sm" [routerLink]="['/publications', r.targetId]" target="_blank">{{ 'Voir la publication' | t }}</a> }
+          @if (r.targetType === 3) { <a class="btn btn-flat btn-sm" [routerLink]="['/marketplace', r.targetId]" target="_blank">{{ 'Voir l’annonce' | t }}</a> }
           @if (r.targetType === 1 && r.targetUserId) { <a class="btn btn-flat btn-sm" [routerLink]="['/artisans', r.targetUserId]" target="_blank">{{ 'Voir le profil' | t }}</a> }
           <span class="rp-spacer"></span>
           <button class="btn btn-ghost btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'dismiss')">{{ 'Rejeter' | t }}</button>
@@ -220,7 +221,7 @@ export class AdminComponent implements OnInit {
       error: () => this.busy[v.userId] = false
     });
   }
-  typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire')][k] ?? t('Contenu'); }
+  typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce')][k] ?? t('Contenu'); }
   /** Numéro de téléphone : garde son ordre de gauche à droite dans une page en arabe. */
   ltr(s: string) { return IS_RTL ? '\u2066' + s + '\u2069' : s; }
   resolve(r: AdminReport, action: 'dismiss' | 'delete' | 'suspend') {

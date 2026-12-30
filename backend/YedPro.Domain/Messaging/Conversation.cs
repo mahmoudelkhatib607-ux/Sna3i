@@ -54,7 +54,7 @@ public sealed class Conversation : AggregateRoot<Guid>
 
     /// <summary>
     /// Un participant écrit. Règles, dans cet ordre : être participant, message non vide, aucun blocage entre
-    /// les deux, pas de fausse carte « demande de travaux », publication partagée existante.
+    /// les deux, pas de fausse carte (demande de travaux, annonce), publication partagée existante.
     /// Les faits extérieurs à la conversation (blocage, existence de la publication) sont relevés par l'appelant.
     /// Le message créé doit être enregistré par le dépôt ; la conversation remonte en tête de liste.
     /// </summary>
@@ -64,7 +64,7 @@ public sealed class Conversation : AggregateRoot<Guid>
         if (OtherParticipantOf(senderId) is not { } recipientId) return ConversationErrors.NotParticipant;
         if (content.IsEmpty) return ConversationErrors.EmptyMessage;
         if (blockedEitherWay) return ConversationErrors.Blocked;
-        if (content.IsJobRequestCard) return ConversationErrors.AttachmentNotAllowed;
+        if (content.IsReservedCard) return ConversationErrors.AttachmentNotAllowed;
         if (content.IsSharedPost && !sharedPostExists) return ConversationErrors.SharedPostNotFound;
 
         var message = Message.Create(Id, senderId, content.Body, content.AttachmentUrl, content.AttachmentType, nowUtc);
@@ -108,6 +108,19 @@ public sealed class Conversation : AggregateRoot<Guid>
     {
         var card = Message.Create(Id, ArtisanId, "", jobRequestId.ToString(), AttachmentTypes.JobRequest, nowUtc);
         var text = Message.Create(Id, ArtisanId, message, null, null, nowUtc.AddMilliseconds(10));
+        RecordActivity(text.SentAt);
+        return (card, text);
+    }
+
+    /// <summary>
+    /// Un participant écrit à l'autre au sujet d'une annonce : carte de l'annonce, puis son message juste après.
+    /// Le temps réel et la notification suivent l'événement de l'annonce. Les deux messages doivent être enregistrés par le dépôt.
+    /// </summary>
+    public (Message Card, Message Text) InquireAbout(Guid buyerId, Guid listingId, string message, DateTime nowUtc)
+    {
+        if (!HasParticipant(buyerId)) throw new DomainException("L'acheteur doit être un participant de la conversation.");
+        var card = Message.Create(Id, buyerId, "", listingId.ToString(), AttachmentTypes.Listing, nowUtc);
+        var text = Message.Create(Id, buyerId, message, null, null, nowUtc.AddMilliseconds(10));
         RecordActivity(text.SentAt);
         return (card, text);
     }

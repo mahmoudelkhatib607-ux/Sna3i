@@ -28,7 +28,7 @@ dans le domaine), pour garder les navigations et le schéma existants.
 - Objets-valeurs : `record` immuables créés par une fabrique qui valide (`VatRate.Create`, `QuoteReference.Next`).
 - `Error.Message` est en français : c'est la clé de traduction côté Angular, renvoyée telle quelle au client.
 
-Contextes : `Users` (comptes, langue, blocages), `Artisans` (profils, portfolio, visites), `Reviews`, `Messaging`
+Contextes : `Users` (comptes, langue, blocages), `Artisans` (profils, portfolio, visites), `Reviews`, `Marketplace` (annonces, enregistrements), `Messaging`
 (conversations, appels), `Quotes`, `JobRequests`, `Appointments`, `Social` (publications, stories, abonnements),
 `Moderation` (signalements, pièces justificatives), `Notifications`, `Catalog` (métiers, villes).
 

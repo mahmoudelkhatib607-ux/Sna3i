@@ -90,6 +90,14 @@ const COLOR_ICONS: Record<string, string> = {
     <path d="m10.2 16 2 2 3.6-3.8M10.2 24.5l2 2 3.6-3.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M19 16.5h7M19 25h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
 
+  // Marketplace : boutique avec son store
+  market: `
+    <defs><linearGradient id="{id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset="1" stop-color="#F0532D"/></linearGradient></defs>
+    <path d="M6 15h24v15.5c0 1.4-1.1 2.5-2.5 2.5h-19A2.5 2.5 0 0 1 6 30.5z" fill="#FFD9C2"/>
+    <rect x="9.5" y="20" width="7.5" height="13" rx="1.4" fill="#C2410C"/><rect x="20" y="20" width="7" height="6.5" rx="1.4" fill="#fff"/>
+    <path d="M7.4 4.2C7.7 3.5 8.4 3 9.200 3h17.600c.8 0 1.500.5 1.800 1.200L33 13c0 2.700-2 4.800-4.600 4.800-2.100 0-3.900-1.200-4.600-3-.8 1.800-2.900 3-5.800 3s-5-1.200-5.800-3c-.7 1.800-2.500 3-4.600 3C5 17.800 3 15.700 3 13z" fill="url(#{id}a)"/>
+    <path d="M14 3h8l1.800 10H12.200z" fill="#fff" opacity=".85"/>`,
+
   // Agenda : calendrier
   agenda: `
     <defs><linearGradient id="{id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A7A"/><stop offset="1" stop-color="#E0245E"/></linearGradient></defs>

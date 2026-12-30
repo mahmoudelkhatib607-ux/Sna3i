@@ -53,7 +53,7 @@ const PAGE = 50;
           }
           <app-avatar [name]="activeName" [src]="activeAvatar" [size]="40" [online]="!activeBlocked && presence.isOnline(activeOtherId)" />
           <div class="m-thread-id">
-            @if (!isArtisan && activeOtherId) { <a [routerLink]="['/artisans', activeOtherId]"><strong>{{ activeName }}</strong></a> } @else { <strong>{{ activeName }}</strong> }
+            @if (otherIsArtisan && activeOtherId) { <a [routerLink]="['/artisans', activeOtherId]"><strong>{{ activeName }}</strong></a> } @else { <strong>{{ activeName }}</strong> }
             <span class="small" [style.color]="typing ? 'var(--accent, var(--blue))' : 'var(--muted)'">{{ typing ? ('écrit…' | t) : (activeBlocked ? '' : presence.label(activeOtherId)) }}</span>
           </div>
           <div class="m-head-actions" (click)="$event.stopPropagation()">
@@ -68,7 +68,7 @@ const PAGE = 50;
             </button>
             @if (threadMenu) {
               <div class="menu-pop m-thread-menu">
-                @if (!isArtisan) { <a class="menu-item" [routerLink]="['/artisans', activeOtherId]"><app-icon name="person" [size]="20" /> {{ 'Voir le profil de {name}' | t: { name: activeName } }}</a> }
+                @if (otherIsArtisan) { <a class="menu-item" [routerLink]="['/artisans', activeOtherId]"><app-icon name="person" [size]="20" /> {{ 'Voir le profil de {name}' | t: { name: activeName } }}</a> }
                 <button class="menu-item" (click)="reportUser()"><app-icon name="flag" [size]="20" /> {{ 'Signaler {name}' | t: { name: activeName } }}</button>
                 @if (!activeBlocked) {
                   <button class="menu-item" (click)="blockUser()"><app-icon name="block" [size]="20" /> {{ 'Bloquer {name}' | t: { name: activeName } }}</button>
@@ -271,6 +271,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   /** Je suis l'artisan de la discussion ouverte (crée les devis, fait avancer les travaux). */
   get isArtisan() { return !!this.active?.iAmArtisan; }
 
+  /** Un acheteur ou un vendeur de la marketplace peut être un simple client, sans page publique. */
+  get otherIsArtisan() { return !!this.active?.otherIsArtisan; }
   get activeBlocked() { return !!this.active?.isBlocked; }
 
   private built?: { messages: Message[]; quotes: Quote[]; more: boolean; items: TimelineItem[] };

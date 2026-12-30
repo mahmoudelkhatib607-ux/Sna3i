@@ -126,6 +126,18 @@ POST /verification/documents
 DELETE /verification/documents/{id}
 POST /verification/phone/send
 POST /verification/phone/verify
+GET /marketplace
+GET /marketplace/mine
+GET /marketplace/saved
+GET /marketplace/{id}
+POST /marketplace
+PUT /marketplace/{id}
+PUT /marketplace/{id}/status
+DELETE /marketplace/{id}
+POST /marketplace/{id}/contact
+POST /marketplace/{id}/save
+DELETE /marketplace/{id}/save
+GET /site/marketplace/{id}
 `.trim().split('\n').map(l => l.trim());
 
 const GUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
@@ -616,6 +628,40 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Déblocage du nouvel artisan', 'DELETE', `/users/${id.A}/block`, { as: tok.C, expect: 204 });
   await call('Déblocage de l’artisan 5', 'DELETE', `/users/${id.H}/block`, { as: tok.C, expect: 204 });
   await call('Personnes bloquées après déblocage', 'GET', '/users/blocked', { as: tok.C, expect: 200 });
+
+  // ===== Marketplace =====
+  log('[run] Marketplace');
+  const ad = { title: 'Porte en bois massif', price: 300, category: 7, condition: 1, cityId: 1, description: 'Porte et son cadre, à venir chercher.', photos: [U1, U2] };
+  await call('Annonce : visiteur', 'POST', '/marketplace', { json: ad, expect: 401 });
+  await call('Annonce : sans photo', 'POST', '/marketplace', { as: tok.A, json: { ...ad, photos: [] }, expect: 400 });
+  await call('Annonce : photo hors /uploads', 'POST', '/marketplace', { as: tok.A, json: { ...ad, photos: ['https://exemple.test/x.png'] }, expect: 400 });
+  await call('Annonce : prix négatif', 'POST', '/marketplace', { as: tok.A, json: { ...ad, price: -1 }, expect: 400 });
+  await call('Annonce : ville inconnue', 'POST', '/marketplace', { as: tok.A, json: { ...ad, cityId: 999999 }, expect: 400 });
+  r = await call('Annonce : publication', 'POST', '/marketplace', { as: tok.A, json: ad, expect: 200 });
+  const AD = r.body?.id ?? ABSENT;
+  r = await call('Annonce : vendue par un client', 'POST', '/marketplace', { as: tok.C, json: { ...ad, title: 'Sac de ciment', price: 0, category: 1 }, expect: 200 });
+  const AD2 = r.body?.id ?? ABSENT;
+  await call('Marketplace : liste publique', 'GET', '/marketplace?q=porte%20massif&category=7&maxPrice=300&sort=1&sellerId=' + id.A, { expect: 200 });
+  await call('Marketplace : catégorie inconnue', 'GET', '/marketplace?category=99', { expect: 400 });
+  await call('Annonce : fiche publique', 'GET', `/marketplace/${AD}`, { expect: 200 });
+  await call('Annonce : page du site', 'GET', `/site/marketplace/${AD}`, { expect: 200 });
+  await call('Annonce : fiche inexistante', 'GET', `/marketplace/${ABSENT}`, { expect: 404 });
+  await call('Annonce : modification par un autre', 'PUT', `/marketplace/${AD}`, { as: tok.C, json: { ...ad, price: 1 }, expect: 403 });
+  await call('Annonce : prix baissé', 'PUT', `/marketplace/${AD}`, { as: tok.A, json: { ...ad, price: 250 }, expect: 204 });
+  await call('Annonce : enregistrer', 'POST', `/marketplace/${AD}/save`, { as: tok.C, expect: 204 });
+  await call('Annonces enregistrées', 'GET', '/marketplace/saved', { as: tok.C, expect: 200 });
+  await call('Annonce : ne plus enregistrer', 'DELETE', `/marketplace/${AD}/save`, { as: tok.C, expect: 204 });
+  await call('Annonce : écrire à soi-même', 'POST', `/marketplace/${AD}/contact`, { as: tok.A, json: { message: 'Bonjour' }, expect: 400 });
+  await call('Annonce : écrire au vendeur', 'POST', `/marketplace/${AD}/contact`, { as: tok.C, json: { message: 'Bonjour, est-ce toujours disponible ?' }, expect: 200 });
+  await call('Annonce : écrire une deuxième fois', 'POST', `/marketplace/${AD}/contact`, { as: tok.C, json: { message: 'Bonjour' }, expect: 200 });
+  await call('Annonce : signaler', 'POST', '/reports', { as: tok.C, json: { targetType: 3, targetId: AD, reason: 'Annonce trompeuse' }, expect: 204 });
+  await call('Annonce : statut par un autre', 'PUT', `/marketplace/${AD}/status`, { as: tok.C, json: { status: 2 }, expect: 403 });
+  await call('Annonce : vendue', 'PUT', `/marketplace/${AD}/status`, { as: tok.A, json: { status: 2 }, expect: 204 });
+  await call('Annonce vendue : écrire', 'POST', `/marketplace/${AD}/contact`, { as: tok.S1, json: { message: 'Bonjour' }, expect: 400 });
+  await call('Marketplace : mes annonces', 'GET', '/marketplace/mine', { as: tok.A, expect: 200 });
+  await call('Annonce : suppression par un autre', 'DELETE', `/marketplace/${AD2}`, { as: tok.A, expect: 403 });
+  await call('Annonce : suppression', 'DELETE', `/marketplace/${AD2}`, { as: tok.C, expect: 204 });
+  await call('Annonce : déjà supprimée', 'DELETE', `/marketplace/${AD2}`, { as: tok.C, expect: 404 });
 
   // ===== 17. Signalements et modération =====
   log('[run] signalements, modération, vérification');

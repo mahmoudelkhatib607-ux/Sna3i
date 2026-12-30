@@ -61,6 +61,17 @@ public static class PublicPages
             p.PhotoUrl ?? p.AuthorAvatarUrl, html, Type: "article");
     }
 
+    public static PageContent Listing(PublicListing l)
+    {
+        var price = l.Sold ? "Vendu" : l.Price == 0 ? "Gratuit" : $"{l.Price.ToString("#,0.##", Fr)} DT";
+        var facts = $"{price} · {l.City}";
+        var html = $"<h1>{E(l.Title)}</h1><p>{E(facts)}</p>"
+                   + (l.PhotoUrl is null ? "" : $"<img src=\"{E(l.PhotoUrl)}\" alt=\"{E(l.Title)}\" style=\"max-width:100%\" />")
+                   + (string.IsNullOrWhiteSpace(l.Description) ? "" : $"<p>{E(l.Description)}</p>");
+        return new PageContent(PublicPaths.Listing(l.Id), $"{l.Title} – {price} | YedPro",
+            Short(string.IsNullOrWhiteSpace(l.Description) ? facts : $"{facts}. {l.Description}"), l.PhotoUrl, html, Index: !l.Sold);
+    }
+
     public static PageContent Trade(PublicTrade t, FrontPage site)
     {
         var where = t.Governorate is null ? "en Tunisie" : At(t.Governorate);

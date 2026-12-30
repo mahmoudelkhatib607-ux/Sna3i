@@ -58,6 +58,8 @@ public static partial class SingleHost
         path is "/sitemap.xml" or "/robots.txt"
         || path.StartsWith("/artisans/", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/publications/", StringComparison.OrdinalIgnoreCase)
+        // « /marketplace/vendre » et les autres écrans de la marketplace restent à l'application.
+        || (path.StartsWith("/marketplace/", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(path["/marketplace/".Length..], out _))
         || path.StartsWith("/metiers/", StringComparison.OrdinalIgnoreCase);
 
     private static Task NotFound(HttpContext ctx)

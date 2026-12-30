@@ -69,7 +69,8 @@ export function postLink(p: Post): LinkToShare {
 const REASONS: Record<ReportTargetType, string[]> = {
   0: ['Spam ou arnaque', 'Contenu inapproprié', 'Fausse information', 'Harcèlement ou propos haineux', 'Ce n’est pas une vraie réalisation', 'Autre'],
   1: ['Faux profil ou usurpation d’identité', 'Arnaque', 'Harcèlement', 'Comportement inapproprié', 'Autre'],
-  2: ['Spam', 'Harcèlement ou propos haineux', 'Contenu inapproprié', 'Autre']
+  2: ['Spam', 'Harcèlement ou propos haineux', 'Contenu inapproprié', 'Autre'],
+  3: ['Arnaque', 'Article interdit ou dangereux', 'Photos ou description trompeuses', 'Sans rapport avec le bâtiment ou la maison', 'Autre']
 };
 
 @Component({
@@ -275,6 +276,7 @@ export class DialogsComponent {
   reportQuestion(type: ReportTargetType) {
     return type === 1 ? t('Pourquoi signalez-vous ce profil ?')
       : type === 2 ? t('Pourquoi signalez-vous ce commentaire ?')
+      : type === 3 ? t('Pourquoi signalez-vous cette annonce ?')
       : t('Pourquoi signalez-vous cette publication ?');
   }
 

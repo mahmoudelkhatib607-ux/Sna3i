@@ -9,6 +9,7 @@ public enum MessageKind
     Location,
     SharedPost,
     JobRequest,
+    Listing,
     /// <summary>Pièce jointe sans type particulier (image, ou type inconnu).</summary>
     Photo
 }
@@ -38,7 +39,8 @@ public sealed record MessageContent
 
     public bool HasText => !string.IsNullOrWhiteSpace(Body);
 
-    public bool IsJobRequestCard => AttachmentType == AttachmentTypes.JobRequest;
+    /// <summary>Carte (demande de travaux, annonce) que seule l'application dépose dans une discussion.</summary>
+    public bool IsReservedCard => AttachmentType is AttachmentTypes.JobRequest or AttachmentTypes.Listing;
 
     public bool IsSharedPost => AttachmentType == AttachmentTypes.Post;
 
@@ -55,6 +57,7 @@ public sealed record MessageContent
             AttachmentTypes.Location => MessageKind.Location,
             AttachmentTypes.Post => MessageKind.SharedPost,
             AttachmentTypes.JobRequest => MessageKind.JobRequest,
+            AttachmentTypes.Listing => MessageKind.Listing,
             _ => MessageKind.Photo
         };
 }

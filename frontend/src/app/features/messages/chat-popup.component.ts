@@ -16,6 +16,7 @@ import { describeCall } from './call-log';
 import { PresenceService } from '../../core/services/presence.service';
 import { PostLinkCardComponent } from '../feed/post-link-card.component';
 import { JobLinkCardComponent } from '../jobs/job-link-card.component';
+import { ListingLinkCardComponent } from '../marketplace/listing-link-card.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { switchMap } from 'rxjs';
@@ -37,7 +38,7 @@ export interface OpenChat {
 @Component({
   selector: 'app-chat-popup',
   standalone: true,
-  imports: [FormsModule, DatePipe, PendingMediaComponent, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, I18N],
+  imports: [FormsModule, DatePipe, PendingMediaComponent, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, ListingLinkCardComponent, I18N],
   template: `
   <div class="cp" [class.min]="minimized">
     <header class="cp-head" (click)="minimized = !minimized">
@@ -72,6 +73,7 @@ export interface OpenChat {
                   }
                   @case ('post') { <app-post-link-card [postId]="m.attachmentUrl!" [compact]="true" /> }
                   @case ('job') { <app-job-link-card [jobId]="m.attachmentUrl!" [compact]="true" /> }
+                  @case ('listing') { <app-listing-link-card [listingId]="m.attachmentUrl!" [compact]="true" /> }
                   @case ('location') { <a class="cp-loc" [href]="locLink(m.attachmentUrl!)" target="_blank" rel="noopener"><app-icon name="place" [size]="16" /> {{ 'Position partagée' | t }}</a> }
                   @case ('audio') { <app-voice-message [src]="m.attachmentUrl!" [mine]="m.senderId === myId"></app-voice-message> }
                   @case ('video') { <video class="cp-media" [src]="outbox.source(m.attachmentUrl!)" controls preload="metadata"></video> }

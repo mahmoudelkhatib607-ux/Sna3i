@@ -6,7 +6,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
-/** Barre du bas du téléphone : accueil, demandes, artisans, agenda, notifications, moi. */
+/** Barre du bas du téléphone : accueil, demandes, artisans, marketplace, notifications, moi (l'agenda est dans le menu). */
 @Component({
   selector: 'app-mobile-nav',
   standalone: true,
@@ -24,10 +24,10 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     <a class="mn-tab" routerLink="/search" [class.on]="is('/search')" (click)="again('/search')" [attr.aria-label]="'Artisans' | t">
       <app-icon [name]="is('/search') ? 'people' : 'peopleOutline'" [size]="29" />
     </a>
+    <a class="mn-tab" routerLink="/marketplace" [class.on]="is('/marketplace')" (click)="again('/marketplace')" [attr.aria-label]="'Marketplace' | t">
+      <app-icon [name]="is('/marketplace') ? 'market' : 'marketOutline'" [size]="28" />
+    </a>
     @if (auth.isLoggedIn()) {
-      <a class="mn-tab" routerLink="/agenda" [class.on]="is('/agenda')" (click)="again('/agenda')" [attr.aria-label]="'Agenda' | t">
-        <app-icon [name]="is('/agenda') ? 'calendar' : 'calendarOutline'" [size]="28" />
-      </a>
       <a class="mn-tab" routerLink="/notifications" [class.on]="is('/notifications')" (click)="again('/notifications')" [attr.aria-label]="'Notifications' | t">
         <app-icon [name]="is('/notifications') ? 'bell' : 'bellOutline'" [size]="28" />
         @if (rt.unread() > 0) { <span class="mn-badge">{{ rt.unread() > 99 ? '99+' : rt.unread() }}</span> }

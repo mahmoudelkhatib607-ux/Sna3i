@@ -82,6 +82,8 @@ internal sealed class GetOpenReportsHandler(AppDbContext db)
             .Select(p => new { p.Id, p.AuthorId, Name = p.Author.FullName, Text = p.Description }).ToDictionaryAsync(p => p.Id, ct);
         var comments = await db.PostComments.AsNoTracking().Where(c => ids.Contains(c.Id))
             .Select(c => new { c.Id, AuthorId = c.UserId, Name = c.User.FullName, Text = c.Body }).ToDictionaryAsync(c => c.Id, ct);
+        var listings = await db.Listings.AsNoTracking().Where(l => ids.Contains(l.Id))
+            .Select(l => new { l.Id, l.SellerId, Name = l.Seller.FullName, Text = l.Title }).ToDictionaryAsync(l => l.Id, ct);
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .Select(u => new { u.Id, u.FullName }).ToDictionaryAsync(u => u.Id, ct);
         var counts = open.GroupBy(r => (r.TargetType, r.TargetId)).ToDictionary(g => g.Key, g => g.Count());
@@ -94,6 +96,7 @@ internal sealed class GetOpenReportsHandler(AppDbContext db)
             {
                 ReportTargetType.Post when posts.TryGetValue(r.TargetId, out var p) => (p.AuthorId, p.Name, Cut(p.Text)),
                 ReportTargetType.Comment when comments.TryGetValue(r.TargetId, out var c) => (c.AuthorId, c.Name, Cut(c.Text)),
+                ReportTargetType.Listing when listings.TryGetValue(r.TargetId, out var l) => (l.SellerId, l.Name, Cut(l.Text)),
                 ReportTargetType.User when users.TryGetValue(r.TargetId, out var u) => (u.Id, u.FullName, null),
                 _ => (null, null, "(contenu déjà supprimé)")
             };

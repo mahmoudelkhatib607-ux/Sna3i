@@ -62,6 +62,9 @@ type Menu = 'apps' | 'notif' | 'account' | null;
       <a routerLink="/search" routerLinkActive="active" #t2="routerLinkActive" class="tab" [attr.data-tip]="'Artisans' | t">
         <app-icon [name]="t2.isActive ? 'people' : 'peopleOutline'" [size]="28" />
       </a>
+      <a routerLink="/marketplace" routerLinkActive="active" #t6="routerLinkActive" class="tab" [attr.data-tip]="'Marketplace' | t" [attr.aria-label]="'Marketplace' | t">
+        <app-icon [name]="t6.isActive ? 'market' : 'marketOutline'" [size]="27" />
+      </a>
       @if (auth.isLoggedIn()) {
         <a routerLink="/messages" routerLinkActive="active" #t3="routerLinkActive" class="tab" [attr.data-tip]="'Messages' | t">
           <app-icon [name]="t3.isActive ? 'chat' : 'chatOutline'" [size]="26" />
@@ -96,6 +99,10 @@ type Menu = 'apps' | 'notif' | 'account' | null;
               <a class="menu-item" routerLink="/messages" (click)="menu=null">
                 <app-color-icon name="messages" [size]="36" />
                 <span><strong>{{ 'Messages' | t }}</strong><small>{{ 'Vos discussions et devis' | t }}</small></span>
+              </a>
+              <a class="menu-item" routerLink="/marketplace" (click)="menu=null">
+                <app-color-icon name="market" [size]="36" />
+                <span><strong>{{ 'Marketplace' | t }}</strong><small>{{ 'Outils, matériaux et meubles à vendre' | t }}</small></span>
               </a>
               <a class="menu-item" routerLink="/demandes" (click)="menu=null">
                 <app-color-icon name="jobs" [size]="36" />

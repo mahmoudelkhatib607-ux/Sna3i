@@ -9,7 +9,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Pages ouvertes depuis la barre du bas : menu à gauche plutôt que flèche de retour. */
-const ROOTS = ['/feed', '/demandes', '/search', '/agenda', '/notifications'];
+const ROOTS = ['/feed', '/demandes', '/search', '/marketplace', '/agenda', '/notifications'];
 
 /**
  * Barre du haut du téléphone. Accueil : menu, nom de l'appli, créer, rechercher, messages (se cache quand on descend).

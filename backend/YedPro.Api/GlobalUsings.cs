@@ -7,6 +7,7 @@ global using YedPro.Domain.Messaging;
 global using YedPro.Domain.Quotes;
 global using YedPro.Domain.Appointments;
 global using YedPro.Domain.JobRequests;
+global using YedPro.Domain.Marketplace;
 global using YedPro.Domain.Social;
 global using YedPro.Domain.Reviews;
 global using YedPro.Domain.Moderation;

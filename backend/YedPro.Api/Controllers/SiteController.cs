@@ -9,7 +9,7 @@ namespace YedPro.Api.Controllers;
 
 /// <summary>
 /// Pages publiques du site, complétées par le serveur (aperçu des liens partagés, moteurs de recherche).
-/// En ligne, le serveur web envoie ici les adresses /artisans/…, /publications/…, /metiers/…, /sitemap.xml et /robots.txt (voir README).
+/// En ligne, le serveur web envoie ici les adresses /artisans/…, /publications/…, /marketplace/{id}, /metiers/…, /sitemap.xml et /robots.txt (voir README).
 /// </summary>
 [ApiController]
 [Route("site")]
@@ -24,6 +24,11 @@ public class SiteController(FrontPage site, IMemoryCache cache) : ApiControllerB
     [HttpGet("publications/{id}")]
     public Task<IActionResult> Post(string id, CancellationToken ct) => Guid.TryParse(id, out var postId)
         ? Page(new PublicPostQuery(postId), PublicPages.Post, ct)
+        : Missing(ct);
+
+    [HttpGet("marketplace/{id}")]
+    public Task<IActionResult> Listing(string id, CancellationToken ct) => Guid.TryParse(id, out var listingId)
+        ? Page(new PublicListingQuery(listingId), PublicPages.Listing, ct)
         : Missing(ct);
 
     [HttpGet("metiers/{trade}")]

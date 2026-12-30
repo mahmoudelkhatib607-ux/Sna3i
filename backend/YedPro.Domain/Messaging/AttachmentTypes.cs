@@ -15,6 +15,8 @@ public static class AttachmentTypes
     public const string Post = "post";
     /// <summary>Carte « demande de travaux » : créée seulement par la réponse d'un artisan à une demande.</summary>
     public const string JobRequest = "job";
+    /// <summary>Carte « annonce » de la marketplace : créée seulement quand un acheteur écrit au vendeur.</summary>
+    public const string Listing = "listing";
     /// <summary>Trace d'un appel audio / vidéo : AttachmentUrl = "{kind}|{secondes|missed}".</summary>
     public const string Call = "call";
 }

@@ -310,6 +310,7 @@ export class ConversationListComponent implements OnDestroy {
       case '📍 Position': return t('📍 Position');
       case '🔗 Publication partagée': return t('🔗 Publication partagée');
       case '📋 Demande de travaux': return t('📋 Demande de travaux');
+      case '🏷️ Annonce': return t('🏷️ Annonce');
       case '📷 Photo': return t('📷 Photo');
       default: return last;
     }

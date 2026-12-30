@@ -1,6 +1,6 @@
 namespace YedPro.Application.Moderation.Commands;
 
-/// <summary>Un utilisateur signale une publication, un commentaire ou une personne.</summary>
+/// <summary>Un utilisateur signale une publication, un commentaire, une annonce ou une personne.</summary>
 public sealed record FileReportCommand(Guid ReporterId, ReportTargetType TargetType, Guid TargetId,
     string? Reason, string? Details) : ICommand;
 

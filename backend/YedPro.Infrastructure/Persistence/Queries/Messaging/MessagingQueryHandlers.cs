@@ -27,12 +27,15 @@ internal sealed class GetMyConversationsHandler(AppDbContext db)
                         : m.AttachmentType == "location" ? "📍 Position"
                         : m.AttachmentType == "post" ? "🔗 Publication partagée"
                         : m.AttachmentType == "job" ? "📋 Demande de travaux"
+                        : m.AttachmentType == "listing" ? "🏷️ Annonce"
                         : m.AttachmentUrl != null ? "📷 Photo" : "").FirstOrDefault(),
                 c.LastMessageAt,
                 c.Messages.Count(m => m.SenderId != me && m.ReadAt == null))
             {
                 IsBlocked = blocked.Contains(c.ClientId == me ? c.ArtisanId : c.ClientId),
-                IAmArtisan = c.ArtisanId == me,
+                // Le vendeur d'une annonce occupe la place de l'artisan, même s'il n'en est pas un.
+                IAmArtisan = c.ArtisanId == me && c.Artisan.ArtisanProfile != null,
+                OtherIsArtisan = c.ClientId == me ? c.Artisan.ArtisanProfile != null : c.Client.ArtisanProfile != null,
                 LastMessageMine = c.Messages.OrderByDescending(m => m.SentAt).Select(m => m.SenderId == me).FirstOrDefault(),
                 LastMessageRead = c.Messages.OrderByDescending(m => m.SentAt)
                     .Select(m => m.SenderId == me && m.ReadAt != null).FirstOrDefault()

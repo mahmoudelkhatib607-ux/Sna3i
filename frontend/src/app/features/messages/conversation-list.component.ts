@@ -25,7 +25,7 @@ interface Person { id: string; name: string; avatar?: string | null; sub?: strin
  */
 @Component({
   selector: 'app-conversation-list',
-  host: { '(document:click)': 'menuOpen = false' },
+  host: { '(document:click)': 'closeMenu()' },
   standalone: true,
   imports: [FormsModule, RouterLink, IconComponent, AvatarComponent, WhenPipe, I18N],
   template: `
@@ -216,6 +216,8 @@ export class ConversationListComponent implements OnDestroy {
 
   theme = inject(ChatThemeService);
   menuOpen = false;
+  /** Une méthode sans retour : « menu = false » écrit dans le gabarit renvoie false, et Angular annule alors le clic (choix d'un fichier, lien…). */
+  closeMenu(): void { this.menuOpen = false; }
   readonly tab = signal<'chats' | 'people'>('chats');
   readonly filter = signal('');
   private readonly following = signal<Contact[]>([]);

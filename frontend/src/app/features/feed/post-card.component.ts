@@ -17,6 +17,7 @@ import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, tn } from '../../core/i18n/i18n';
 import { apiError } from '../../core/http/api-error';
+import { shortNameOf } from '../../shared/names';
 
 export const POST_BACKGROUNDS: Record<string, string> = {
   bg1: 'linear-gradient(135deg,#1877F2,#0a4fb5)',
@@ -207,7 +208,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
 
   <!-- Fenêtre des commentaires -->
   @if (modalOpen) {
-    <div class="modal-overlay" (click)="modalOpen = false" (appBackClose)="modalOpen = false">
+    <div class="modal-overlay" (click)="closeModal()" (appBackClose)="modalOpen = false">
       <div class="modal modal-full pk-modal" (click)="$event.stopPropagation()" role="dialog">
         <header class="modal-head">
           <h3>{{ view.mobile() ? ('Commentaires' | t) : ('Publication de {name}' | t: { name: firstName(post.authorName) }) }}</h3>
@@ -335,6 +336,7 @@ export class PostCardComponent implements OnDestroy {
 
   @HostListener('document:click')
   onDocClick() { this.menuOpen = false; }
+  closeModal(): void { this.modalOpen = false; }
 
   @HostListener('document:keydown.escape')
   onEsc() { this.menuOpen = false; this.modalOpen = false; this.pickerOpen = false; }
@@ -342,7 +344,7 @@ export class PostCardComponent implements OnDestroy {
   ngOnDestroy() { clearTimeout(this.pickerTimer); clearTimeout(this.touchTimer); }
 
   bgCss(id?: string | null) { return id ? (POST_BACKGROUNDS[id] ?? null) : null; }
-  firstName(n: string) { return (n || '').split(' ')[0]; }
+  firstName(n: string) { return shortNameOf(n); }
 
   // ---------- Réactions ----------
   pickerSoon(delay = 450) {

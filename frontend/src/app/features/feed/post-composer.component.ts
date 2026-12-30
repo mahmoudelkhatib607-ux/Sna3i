@@ -10,6 +10,7 @@ import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
+import { shortNameOf } from '../../shared/names';
 
 /** Fenêtre « Créer une publication » de l'artisan : texte, fond coloré, photos et vidéos. S'ouvre avec open(). */
 @Component({
@@ -281,5 +282,5 @@ export class PostComposerComponent {
     }
   }
 
-  firstName(name: string) { return (name || '').split(' ')[0]; }
+  firstName(name: string) { return shortNameOf(name); }
 }

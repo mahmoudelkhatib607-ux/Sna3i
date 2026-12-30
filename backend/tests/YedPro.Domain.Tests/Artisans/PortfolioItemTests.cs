@@ -27,6 +27,18 @@ public class PortfolioItemTests
         Assert.Equal(Now, item.CreatedAt);
     }
 
+    [Fact]
+    public void Le_jeu_de_demo_utilise_les_photos_du_site_mais_pas_un_artisan()
+    {
+        const string before = "https://site.test/demo/peintre/avant-1.jpg", after = "https://site.test/demo/peintre/apres-1.jpg";
+        var item = PortfolioItem.ForDemo(Artisan, "Façade", null, before, after, Now);
+
+        Assert.Equal((before, after), (item.BeforeUrl, item.AfterUrl));
+        Assert.Empty(item.MoreBefore);
+        Assert.Empty(item.MoreAfter);
+        Assert.False(PortfolioItem.IsUploadUrl(before));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

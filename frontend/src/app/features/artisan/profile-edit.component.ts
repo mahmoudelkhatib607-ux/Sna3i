@@ -10,6 +10,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { PlacePickerComponent } from '../../shared/place-picker.component';
 import { FieldErrorComponent, checkForm } from '../../shared/forms';
 import { I18N } from '../../core/i18n/i18n.pipes';
+import { initialsOf } from '../../shared/names';
 
 @Component({
   selector: 'app-profile-edit',
@@ -224,7 +225,7 @@ export class ProfileEditComponent implements OnInit {
   constructor(public auth: AuthService, private api: ApiService, private ref: ReferenceService) {}
 
   get initials() {
-    return (this.auth.fullName() || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    return initialsOf(this.auth.fullName());
   }
   get cityName() { return this.cities.find(c => c.id === this.form.value.cityId)?.name ?? ''; }
 

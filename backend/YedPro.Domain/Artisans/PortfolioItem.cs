@@ -37,19 +37,25 @@ public sealed class PortfolioItem : Entity<Guid>
         if (before.Count > MaxPerSide || after.Count > MaxPerSide) return ArtisanErrors.TooManyPortfolioMedia;
         if (existingCount >= MaxPerArtisan) return ArtisanErrors.PortfolioFull;
 
-        return new PortfolioItem
-        {
-            Id = Guid.NewGuid(),
-            ArtisanId = artisanId,
-            Title = title.Trim(),
-            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
-            BeforeUrl = beforeUrl,
-            AfterUrl = afterUrl,
-            MoreBefore = before[1..],
-            MoreAfter = after[1..],
-            CreatedAt = nowUtc
-        };
+        return New(artisanId, title, description, before, after, nowUtc);
     }
+
+    /// <summary>Jeu de démo (<c>DemoShowcase</c>) : ses photos sont livrées avec le site, pas téléversées.</summary>
+    public static PortfolioItem ForDemo(Guid artisanId, string title, string? description, string beforeUrl, string afterUrl, DateTime createdAt) =>
+        New(artisanId, title, description, [beforeUrl], [afterUrl], createdAt);
+
+    private static PortfolioItem New(Guid artisanId, string title, string? description, List<string> before, List<string> after, DateTime createdAt) => new()
+    {
+        Id = Guid.NewGuid(),
+        ArtisanId = artisanId,
+        Title = title.Trim(),
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+        BeforeUrl = before[0],
+        AfterUrl = after[0],
+        MoreBefore = before[1..],
+        MoreAfter = after[1..],
+        CreatedAt = createdAt
+    };
 
     /// <summary>Seul l'artisan auteur peut retirer sa réalisation.</summary>
     public bool IsOwnedBy(Guid artisanId) => ArtisanId == artisanId;

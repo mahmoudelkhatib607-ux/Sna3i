@@ -17,10 +17,16 @@ public static class DemoSeeder
     public const string DemoPassword = "Test#2026";
     private static readonly string[] BigCities = ["Tunis", "Ariana", "Ben Arous", "La Manouba", "La Marsa", "Le Bardo", "Sousse", "Sfax", "Nabeul"];
 
-    private static readonly string[] FirstNames =
+    /// <summary>Artisans de démo : des hommes, ou des sociétés (voir <see cref="DemoShowcase.ArtisanName"/>).</summary>
+    internal static readonly string[] MaleFirstNames =
     {
         "Mohamed", "Ahmed", "Ali", "Youssef", "Mehdi", "Amine", "Bilel", "Hassen", "Khaled", "Nizar",
-        "Oussama", "Rami", "Sami", "Skander", "Wassim", "Zied", "Aymen", "Hamza", "Firas", "Marwen",
+        "Oussama", "Rami", "Sami", "Skander", "Wassim", "Zied", "Aymen", "Hamza", "Firas", "Marwen"
+    };
+
+    /// <summary>Réservés aux clientes.</summary>
+    internal static readonly string[] FemaleFirstNames =
+    {
         "Fatma", "Mariem", "Nour", "Ines", "Sarra", "Rania", "Emna", "Hiba", "Asma", "Yasmine",
         "Salma", "Dorra", "Amel", "Leila", "Sana", "Olfa", "Rim", "Syrine", "Maha", "Chaima"
     };
@@ -45,28 +51,9 @@ public static class DemoSeeder
         "Savoir-faire traditionnel tunisien et matériaux de qualité."
     };
 
-    private static readonly string[] PostTexts =
-    {
-        "Chantier terminé cette semaine, très content du résultat ! 👌 #chantier",
-        "Petite rénovation de salle de bain à Tunis. #rénovation #salledebain",
-        "Installation réalisée dans les délais. Merci au client pour sa confiance.",
-        "Avant / après : la différence parle d'elle-même. #avantapres #rénovation",
-        "Nouveau projet livré aujourd'hui. Qualité garantie !",
-        "Finitions soignées pour cette cuisine sur mesure. #cuisine #surmesure",
-        "Intervention rapide ce matin, problème résolu. #dépannage",
-        "Fier du travail accompli sur ce chantier."
-    };
-
-    /// <summary>Vidéos d'exemple, livrées avec le front (frontend/src/pwa/demo) : aucun autre site n'est nécessaire.</summary>
-    public static string[] SampleVideos(IConfiguration config)
-    {
-        var site = (config["App:FrontendUrl"] ?? "http://localhost:4200").TrimEnd('/');
-        return [site + "/demo/video-1.mp4", site + "/demo/video-2.mp4"];
-    }
+    internal const string CompanyBio = "Entreprise familiale : une équipe qualifiée, des devis clairs et des délais respectés.";
 
     private static readonly string[] Backgrounds = { "bg1", "bg2", "bg3", "bg4", "bg5", "bg6" };
-
-    private static string Img(int seed) => $"https://picsum.photos/seed/yedpro{seed}/800/600";
 
     public static async Task SeedAsync(IServiceProvider services, int count)
     {
@@ -88,7 +75,8 @@ public static class DemoSeeder
         var cityIds = await db.Cities.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
         // Deux comptes sur trois dans les grandes villes : une recherche à Tunis ou à Sfax donne de vrais résultats.
         var bigCityIds = await db.Cities.Where(c => BigCities.Contains(c.Name)).OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
-        var tradeIds = await db.Trades.Select(t => t.Id).ToListAsync();
+        var tradeSlugs = await db.Trades.ToDictionaryAsync(t => t.Id, t => t.Slug);
+        var tradeIds = tradeSlugs.Keys.ToList();
         if (cityIds.Count == 0 || tradeIds.Count == 0)
         {
             Console.WriteLine("[DemoSeeder] Villes/métiers manquants — lancez d'abord le démarrage normal.");
@@ -102,7 +90,6 @@ public static class DemoSeeder
         // Hash calculé UNE fois (test uniquement) : évite 10 000 PBKDF2.
         var passwordHash = hasher.HashPassword(new ApplicationUser(), password);
 
-        var videos = SampleVideos(sp.GetRequiredService<IConfiguration>());
         var rng = new Random(2026);
         // ~60% artisans, 40% clients.
         var artisanCount = (int)(count * 0.6);
@@ -121,9 +108,10 @@ public static class DemoSeeder
 
         for (var i = 0; i < count; i++)
         {
-            var first = FirstNames[rng.Next(FirstNames.Length)];
             var last = LastNames[rng.Next(LastNames.Length)];
             var isArtisan = i < artisanCount;
+            var firstNames = isArtisan || rng.Next(2) == 0 ? MaleFirstNames : FemaleFirstNames;
+            var first = firstNames[rng.Next(firstNames.Length)];
 
             var id = Guid.NewGuid();
             var email = $"{(isArtisan ? "artisan" : "client")}{i}@{DemoDomain}";
@@ -175,6 +163,8 @@ public static class DemoSeeder
                     artisanTrades.Add(new ArtisanTrade { ArtisanProfileUserId = id, TradeId = tid });
 
                 var tradeForPosts = chosen.First();
+                (users[^1].FullName, var company) = DemoShowcase.ArtisanName(last, tradeSlugs[tradeForPosts], rng);
+                if (company) profiles[^1].Bio = CompanyBio;
 
                 // 0 à 4 publications par artisan (images, vidéos, ou texte sur fond coloré).
                 var nbPosts = rng.Next(0, 5);
@@ -186,7 +176,6 @@ public static class DemoSeeder
                         AuthorId = id,
                         TradeId = tradeForPosts,
                         CityId = cityId,
-                        Description = PostTexts[rng.Next(PostTexts.Length)],
                         CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(0, 120)).AddMinutes(-rng.Next(0, 1440)),
                         LikesCount = rng.Next(0, 250),
                         CommentsCount = rng.Next(0, 40)
@@ -200,15 +189,9 @@ public static class DemoSeeder
                     }
                     else
                     {
-                        var nbImg = 1 + rng.Next(0, 4); // 1 à 4 images
-                        var order = 0;
-                        for (var k = 0; k < nbImg; k++)
-                            post.Photos.Add(new PostPhoto { Url = Img(i * 37 + pi * 7 + k), SortOrder = order++ });
-                        // ~1 chance sur 4 d'ajouter une vidéo.
-                        if (rng.Next(0, 4) == 0)
-                            post.Photos.Add(new PostPhoto { Url = videos[rng.Next(videos.Length)], SortOrder = order++ });
+                        // Texte et médias du métier : posés à la fin par DemoShowcase.
+                        post.Photos.Add(new PostPhoto { Url = DemoShowcase.Placeholder });
                     }
-                    post.IndexHashtags();
                     posts.Add(post);
                 }
 
@@ -219,8 +202,7 @@ public static class DemoSeeder
                     {
                         Id = Guid.NewGuid(),
                         AuthorId = id,
-                        MediaUrl = Img(90000 + i),
-                        Caption = rng.Next(0, 2) == 0 ? PostTexts[rng.Next(PostTexts.Length)] : null,
+                        MediaUrl = DemoShowcase.Placeholder,
                         CreatedAt = DateTime.UtcNow.AddHours(-rng.Next(0, 20)),
                         ExpiresAt = DateTime.UtcNow.AddHours(rng.Next(2, 24))
                     });
@@ -236,6 +218,8 @@ public static class DemoSeeder
 
         Console.WriteLine($"[DemoSeeder] Terminé : {count} comptes créés en {sw.Elapsed.TotalSeconds:0.0}s " +
                           $"(mot de passe commun : {(password == DemoPassword ? DemoPassword : "celui de Demo:Password")}).");
+
+        await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
 
         // Les notes et compteurs tirés ci-dessus ne sont que des cibles : on crée les avis,
         // réactions et commentaires correspondants.

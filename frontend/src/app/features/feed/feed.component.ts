@@ -21,6 +21,7 @@ import { ColorIconComponent } from '../../shared/color-icon.component';
 import { ViewportService } from '../../core/services/viewport.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { shortNameOf } from '../../shared/names';
 
 /** Fil d'actualité : assemble la colonne de filtres, les stories, les suggestions et les publications. */
 @Component({
@@ -332,7 +333,7 @@ export class FeedComponent implements OnInit, OnDestroy {
     });
   }
 
-  firstName(name: string) { return (name || '').split(' ')[0]; }
+  firstName(name: string) { return shortNameOf(name); }
 
   // --- Filtres ---
   get tradeName() { return this.trades.find(t => t.id === this.tradeId)?.name ?? ''; }

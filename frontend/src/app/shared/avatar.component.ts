@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { initialsOf } from './names';
 
 const PALETTE = ['#1877F2', '#E4405F', '#45BD62', '#F5A623', '#9360F7', '#FF66BF', '#2ABBA7', '#FB724B', '#0A7CFF', '#8C6B4F'];
 
@@ -44,7 +45,7 @@ export class AvatarComponent {
   @Input() recent: string | null = null;
 
   get initials() {
-    return (this.name || '?').trim().split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    return initialsOf(this.name);
   }
   get color() {
     const n = this.name || '';

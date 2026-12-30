@@ -50,8 +50,8 @@ END");
         }
 
         await SeedPlacesAsync(db);
-        await RepairDemoVideosAsync(db, sp.GetRequiredService<IConfiguration>());
         await IndexExistingHashtagsAsync(db);
+        await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
 
         await SeedAdministratorAsync(sp, users);
     }
@@ -103,19 +103,6 @@ END");
             if (!result.Succeeded)
                 throw new InvalidOperationException("Compte administrateur refusé : " + string.Join(" ", result.Errors.Select(e => e.Description)));
             await users.AddToRoleAsync(admin, Roles.Admin);
-        }
-    }
-
-    /// <summary>Les anciennes vidéos de démo étaient chez Google, qui les a retirées : leurs publications montrent celles du front.</summary>
-    private static async Task RepairDemoVideosAsync(AppDbContext db, IConfiguration config)
-    {
-        const string bucket = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
-        string[][] gone = [[bucket + "BigBuckBunny.mp4", bucket + "ElephantsDream.mp4"], [bucket + "ForBiggerBlazes.mp4", bucket + "ForBiggerJoyrides.mp4"]];
-        var videos = DemoSeeder.SampleVideos(config);
-        for (var i = 0; i < gone.Length; i++)
-        {
-            var (old, url) = (gone[i], videos[i]);
-            await db.PostPhotos.Where(p => old.Contains(p.Url)).ExecuteUpdateAsync(s => s.SetProperty(p => p.Url, url));
         }
     }
 

@@ -13,6 +13,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { num, t, tn } from '../../core/i18n/i18n';
+import { initialsOf } from '../../shared/names';
 
 const PAGE = 30;
 const MAP_MAX = 200;
@@ -561,5 +562,5 @@ export class SearchComponent implements OnInit, OnDestroy {
   }
 
   stars(n: number) { const f = Math.round(n); return '★'.repeat(f) + '☆'.repeat(5 - f); }
-  initials(name: string) { return name.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase(); }
+  initials(name: string) { return initialsOf(name); }
 }

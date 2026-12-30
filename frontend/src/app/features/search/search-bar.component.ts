@@ -11,6 +11,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
 import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t, list } from '../../core/i18n/i18n';
+import { initialsOf } from '../../shared/names';
 
 /**
  * Barre de recherche du header avec suggestions instantanées (nom, mot-clé ou
@@ -273,7 +274,7 @@ export class SearchBarComponent implements OnInit {
   }
 
   initials(name: string) {
-    return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    return initialsOf(name);
   }
 
   /** Sous-titre d'une suggestion : métiers, sinon ville, sinon « Artisan » (traduits). */

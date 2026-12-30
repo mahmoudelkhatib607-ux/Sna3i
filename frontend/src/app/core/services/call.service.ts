@@ -5,6 +5,7 @@ import { ApiService } from './api.service';
 import { IncomingCall } from '../models/models';
 import { CallEvent, RealtimeService } from './realtime.service';
 import { t } from '../i18n/i18n';
+import { shortNameOf } from '../../shared/names';
 
 export type CallKind = 'audio' | 'video';
 /**
@@ -119,7 +120,7 @@ export class CallService {
       return;
     }
 
-    const first = peer.name.split(' ')[0];
+    const first = shortNameOf(peer.name);
     switch (res) {
       case 'ringing':
         this.ringing.set(true);
@@ -576,7 +577,7 @@ export class CallService {
     this.notice.set('');
   }
 
-  private firstName() { return (this.peer()?.name || '').split(' ')[0] || t('Votre contact'); }
+  private firstName() { return shortNameOf(this.peer()?.name) || t('Votre contact'); }
 }
 
 /** Sonnerie d'appel entrant et tonalité de retour d'appel, générées en Web Audio (aucun fichier). */

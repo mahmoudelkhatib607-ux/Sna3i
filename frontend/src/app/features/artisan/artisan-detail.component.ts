@@ -24,12 +24,13 @@ import { PageMeta } from '../../core/services/page-meta.service';
 import { tradeAt } from '../../core/i18n/trade-place';
 import { artisanLink } from '../../shared/share-link';
 import { apiError } from '../../core/http/api-error';
+import { initialsOf, shortNameOf } from '../../shared/names';
 
 @Component({
   selector: 'app-artisan-detail',
   standalone: true,
   imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterFormComponent, BeforeAfterCardComponent, MediaViewerComponent, BookingComponent, I18N],
-  host: { '(document:click)': 'moreOpen = false' },
+  host: { '(document:click)': 'closeMore()' },
   template: `
   @if (a) {
     <div class="pf">
@@ -420,6 +421,8 @@ export class ArtisanDetailComponent implements OnInit, OnDestroy {
   booking = false;
   /** Photos du profil ouvertes en plein écran. */
   openPhoto: number | null = null;
+  /** Une méthode sans retour : « menu = false » écrit dans le gabarit renvoie false, et Angular annule alors le clic (choix d'un fichier, lien…). */
+  closeMore(): void { this.moreOpen = false; }
   followBusy = false;
   blockBusy = false;
   moreOpen = false;
@@ -543,10 +546,10 @@ export class ArtisanDetailComponent implements OnInit, OnDestroy {
     return list((this.a?.trades ?? []).map(x => t(x))) || t('Artisan');
   }
   initials(name: string) {
-    return (name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    return initialsOf(name);
   }
   stars(n: number) { return '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)); }
-  firstName(name: string) { return (name || '').split(' ')[0]; }
+  firstName(name: string) { return shortNameOf(name); }
   get isMe() { return this.auth.isLoggedIn() && this.auth.userId === this.id; }
   /** Toutes les images (hors vidéos) des réalisations, pour la grille « Photos ». */
   get photos(): string[] {

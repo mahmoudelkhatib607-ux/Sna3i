@@ -109,7 +109,7 @@ Indiquez la base dans `online.settings.json`, puis relancez : le dossier `publis
 sous `/api` et le reste est le site (réglage `App__SingleHost`). Lors d'une mise à jour, ne supprimez pas `App_Data` ni
 `wwwroot/uploads` sur le serveur. `./publish-online.ps1 -Demo 300` ajoute des comptes de démo dans la base en ligne.
 
-Vidéos de démo (`frontend/src/pwa/demo`) : extrait de *Big Buck Bunny*, © Blender Foundation (CC BY 3.0), et `flower.mp4` de MDN (CC0).
+Photos et vidéos de démo (`frontend/src/pwa/demo`) : sous licence libre, auteurs et licences dans [`credits.txt`](frontend/src/pwa/demo/credits.txt).
 
 ### Aperçu des liens et moteurs de recherche
 

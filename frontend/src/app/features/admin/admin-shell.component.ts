@@ -1,28 +1,28 @@
-import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 import { AdminBadgesService } from './admin-badges.service';
 
-/** Cadre de l'administration : menu à gauche (en haut, à faire défiler, sur téléphone) et page choisie. */
+/** Cadre de l'administration : menu à gauche (sur téléphone : six onglets toujours visibles en haut) et page choisie. */
 @Component({
   selector: 'app-admin',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent, I18N],
   template: `
   <div class="ad">
-    <nav #nav class="ad-nav" [attr.aria-label]="'Administration' | t">
+    <nav class="ad-nav" [attr.aria-label]="'Administration' | t">
       <h2 class="m-hide">{{ 'Administration' | t }}</h2>
       @for (p of pages; track p.path) {
         <a [routerLink]="p.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: p.path === '/admin' }" ariaCurrentWhenActive="page">
           <span class="ad-ic"><app-icon [name]="p.icon" [size]="20" /></span>
-          <span>{{ p.label }}</span>
+          <span class="ad-long">{{ p.label }}</span><span class="ad-short">{{ p.short }}</span>
           @if (count(p.path); as n) { <em>{{ n }}</em> }
         </a>
       }
     </nav>
-    <section class="ad-page"><router-outlet (activate)="opened()" /></section>
+    <section class="ad-page"><router-outlet /></section>
   </div>
   `,
   styles: [`
@@ -37,37 +37,32 @@ import { AdminBadgesService } from './admin-badges.service';
     .ad-nav em { margin-inline-start: auto; font-style: normal; font-size: 12px; background: var(--red); color: #fff; border-radius: 12px; padding: 1px 8px; }
     .ad-page { flex: 1; min-width: 0; padding: 20px; max-width: 1330px; }
     @media (max-width: 1100px) and (min-width: 769px) { .ad-nav { width: 220px; } .ad-page { padding: 14px; } }
+    .ad-short { display: none; }
     @media (max-width: 768px) {
       .ad { display: block; }
-      .ad-nav { position: static; width: auto; height: auto; display: flex; gap: 6px; padding: 8px 12px; border: none; border-bottom: 1px solid var(--line-soft); scrollbar-width: none; }
-      .ad-nav a { flex: none; padding: 8px 12px; gap: 6px; background: var(--btn-gray); border-radius: 18px; font-size: 14px; white-space: nowrap; }
-      .ad-ic { display: none; }
+      .ad-nav { top: calc(var(--topbar-h) + env(safe-area-inset-top)); z-index: 60; width: auto; height: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; padding: 0; border: none; border-bottom: 1px solid var(--line-soft); }
+      .ad-nav a { position: relative; flex-direction: column; gap: 2px; padding: 7px 1px 6px; border-radius: 0; font-size: 11px; color: var(--muted); border-bottom: 3px solid transparent; }
+      .ad-nav a.on { background: none; border-color: var(--blue); }
+      .ad-ic, .on .ad-ic { width: 26px; height: 24px; background: none; color: inherit; }
+      .ad-long { display: none; }
+      .ad-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ad-nav em { position: absolute; top: 3px; inset-inline-start: 54%; margin: 0; padding: 0 5px; font-size: 11px; line-height: 16px; box-shadow: 0 0 0 2px #fff; }
       .ad-page { padding: 12px 0; }
     }
   `]
 })
 export class AdminShellComponent {
-  @ViewChild('nav') private nav?: ElementRef<HTMLElement>;
   private badges = inject(AdminBadgesService);
   constructor() { this.badges.refresh(); }
   readonly pages = [
-    { path: '/admin', label: t('Tableau de bord'), icon: 'chart' },
-    { path: '/admin/annonces', label: t('Annonces'), icon: 'market' },
-    { path: '/admin/utilisateurs', label: t('Utilisateurs'), icon: 'people' },
-    { path: '/admin/historique', label: t('Historique'), icon: 'clock' },
-    { path: '/admin/signalements', label: t('Signalements'), icon: 'flag' },
-    { path: '/admin/verifications', label: t('Vérifications'), icon: 'idCard' }
+    { path: '/admin', label: t('Tableau de bord'), short: t('Chiffres'), icon: 'chart' },
+    { path: '/admin/annonces', label: t('Annonces'), short: t('Annonces'), icon: 'market' },
+    { path: '/admin/utilisateurs', label: t('Utilisateurs'), short: t('Comptes'), icon: 'people' },
+    { path: '/admin/historique', label: t('Historique'), short: t('Historique'), icon: 'clock' },
+    { path: '/admin/signalements', label: t('Signalements'), short: t('Signalés'), icon: 'flag' },
+    { path: '/admin/verifications', label: t('Vérifications'), short: t('Badges'), icon: 'idCard' }
   ];
 
-  /** Sur téléphone, l'onglet de la page ouverte reste visible dans la barre à faire défiler. */
-  opened() {
-    setTimeout(() => {
-      const nav = this.nav?.nativeElement, on = nav?.querySelector<HTMLElement>('a.on');
-      if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return;
-      const n = nav.getBoundingClientRect(), a = on.getBoundingClientRect();
-      nav.scrollBy({ left: a.left + a.width / 2 - n.left - n.width / 2 });
-    }, 100);
-  }
   count(path: string): number {
     const s = this.badges.stats();
     if (!s) return 0;

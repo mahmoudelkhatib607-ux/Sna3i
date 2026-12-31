@@ -2,6 +2,10 @@ import type { Dict } from '../../core/i18n/i18n';
 
 // Administration : tableau de bord, annonces, fiche d'un compte, historique et réponses de l'API.
 export default {
+  'Chiffres': 'الأرقام',
+  'Comptes': 'الحسابات',
+  'Signalés': 'البلاغات',
+  'Badges': 'التوثيق',
   'Tous les comptes': 'الحسابات الكل',
   'État du compte': 'حالة الحساب',
   'Actifs': 'خدّامة',

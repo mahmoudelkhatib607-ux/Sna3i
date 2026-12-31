@@ -9,7 +9,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /** Pages ouvertes depuis la barre du bas : menu à gauche plutôt que flèche de retour. */
-const ROOTS = ['/feed', '/demandes', '/search', '/marketplace', '/agenda', '/notifications'];
+const ROOTS = ['/feed', '/demandes', '/search', '/marketplace', '/agenda', '/notifications', '/admin'];
 
 /**
  * Barre du haut du téléphone. Accueil : menu, nom de l'appli, créer, rechercher, messages (se cache quand on descend).
@@ -111,6 +111,12 @@ export class MobileBarComponent {
 
   top() { if (this.home) window.scrollTo({ top: 0, behavior: 'smooth' }); }
   back() {
+    // Dans l'administration, on remonte d'un niveau : une fiche vers la liste (avec ses filtres), une rubrique vers le tableau de bord.
+    const sheet = this.path.startsWith('/admin/utilisateurs/');
+    if (this.path.startsWith('/admin/') && !(sheet && this.visited > 1)) {
+      this.router.navigateByUrl(sheet ? '/admin/utilisateurs' : '/admin');
+      return;
+    }
     if (this.visited > 1) this.location.back();
     else this.router.navigateByUrl('/feed');
   }

@@ -33,7 +33,10 @@ export function outageMessage(e: HttpErrorResponse): string | null {
 /** Texte envoyé par l'API (en français, traduit s'il figure dans i18n/*\/api.ts), ou null. */
 export function serverMessage(e: HttpErrorResponse): string | null {
   const body: unknown = e.error;
-  if (typeof body === 'string' && body && !body.trimStart().startsWith('<')) return t(body);
+  if (typeof body === 'string' && body && !body.trimStart().startsWith('<')) {
+    const until = /^Ce compte est suspendu jusqu'au ([\d/]+ [\d:]+)\./.exec(body)?.[1];
+    return until ? t('Ce compte est suspendu jusqu’au {date}. Contactez le support YedPro.', { date: until }) : t(body);
+  }
   if (Array.isArray(body) && body.length && body.every(m => typeof m === 'string')) return body.map(m => t(m)).join(' ');
   return null;
 }

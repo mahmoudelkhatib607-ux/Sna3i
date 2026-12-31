@@ -1,20 +1,20 @@
 namespace YedPro.Domain.Marketplace;
 
-/// <summary>Rayons de la marketplace : le chantier et la maison.</summary>
-public enum ListingCategory
+/// <summary>Numéros des rayons livrés avec l'application (<see cref="ListingCategory"/>) : le chantier et la maison.</summary>
+public static class StandardCategories
 {
-    Tools = 0,             // outils et machines
-    BuildingMaterials = 1, // ciment, brique, sable, fer
-    Tiles = 2,             // carrelage et faïence
-    Paint = 3,             // peinture et enduits
-    Plumbing = 4,          // plomberie et sanitaires
-    Electrical = 5,        // électricité et éclairage
-    Wood = 6,              // bois et panneaux
-    DoorsWindows = 7,      // portes et fenêtres
-    Ironwork = 8,          // fer forgé et métal
-    Furniture = 9,         // meubles et créations d'artisans
-    SiteEquipment = 10,    // échafaudages, bétonnières, protection
-    Other = 11
+    public const int Tools = 0;             // outils et machines
+    public const int BuildingMaterials = 1; // ciment, brique, sable, fer
+    public const int Tiles = 2;             // carrelage et faïence
+    public const int Paint = 3;             // peinture et enduits
+    public const int Plumbing = 4;          // plomberie et sanitaires
+    public const int Electrical = 5;        // électricité et éclairage
+    public const int Wood = 6;              // bois et panneaux
+    public const int DoorsWindows = 7;      // portes et fenêtres
+    public const int Ironwork = 8;          // fer forgé et métal
+    public const int Furniture = 9;         // meubles et créations d'artisans
+    public const int SiteEquipment = 10;    // échafaudages, bétonnières, protection
+    public const int Other = 11;
 }
 
 public enum ListingCondition

@@ -12,7 +12,7 @@ internal sealed class SearchListingsHandler(AppDbContext db) : IQueryHandler<Sea
     public async Task<Result<IReadOnlyList<ListingCardDto>>> Handle(SearchListingsQuery query, CancellationToken ct)
     {
         var q = ListingProjection.Visible(db, query.ViewerId).Where(l => l.Status != ListingStatus.Sold && l.WithdrawnAt == null);
-        if (query.Category is { } category) q = q.Where(l => l.Category == category);
+        if (query.CategoryId is { } category) q = q.Where(l => l.CategoryId == category);
         if (query.Condition is { } condition) q = q.Where(l => l.Condition == condition);
         if (query.CityId is { } cityId) q = q.Where(l => l.CityId == cityId);
         else if (!string.IsNullOrWhiteSpace(query.Governorate)) q = q.Where(l => l.City.Governorate == query.Governorate);
@@ -64,7 +64,7 @@ internal sealed class GetListingHandler(AppDbContext db) : IQueryHandler<GetList
         if (l is null) return Error.NotFound();
 
         var x = l.Listing;
-        return new ListingDto(x.Id, x.Title, x.Price, x.PreviousPrice, x.Category, x.Condition, x.Status, x.CityId, l.City.Name,
+        return new ListingDto(x.Id, x.Title, x.Price, x.PreviousPrice, x.CategoryId, x.Condition, x.Status, x.CityId, l.City.Name,
             l.City.Governorate, l.City.Latitude, l.City.Longitude, x.Description, x.Photos, x.CreatedAt,
             new ListingSellerDto(x.SellerId, l.Seller.FullName, l.Seller.AvatarUrl, l.Seller.Profile is not null,
                 l.Seller.Profile?.IsVerified ?? false, l.Seller.Profile?.AverageRating ?? 0, l.Seller.Profile?.ReviewsCount ?? 0,
@@ -122,11 +122,11 @@ internal static class ListingProjection
         var me = viewerId ?? Guid.Empty;
         var rows = await q.Select(l => new
         {
-            l.Id, l.Title, l.Price, l.PreviousPrice, l.Category, l.Condition, l.Status, City = l.City.Name, l.Photos, l.CreatedAt,
+            l.Id, l.Title, l.Price, l.PreviousPrice, l.CategoryId, l.Condition, l.Status, City = l.City.Name, l.Photos, l.CreatedAt,
             l.WithdrawnAt, l.WithdrawalReason,
             Saved = db.SavedListings.Any(s => s.ListingId == l.Id && s.UserId == me), Mine = l.SellerId == me
         }).ToListAsync(ct);
-        return rows.Select(l => new ListingCardDto(l.Id, l.Title, l.Price, l.PreviousPrice, l.Category, l.Condition, l.Status,
+        return rows.Select(l => new ListingCardDto(l.Id, l.Title, l.Price, l.PreviousPrice, l.CategoryId, l.Condition, l.Status,
             l.City, l.Photos[0], l.CreatedAt, l.Saved, l.Mine)
         {
             IsWithdrawn = l.WithdrawnAt is not null,

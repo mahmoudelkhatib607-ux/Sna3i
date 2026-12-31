@@ -14,6 +14,9 @@ import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { list, num, t } from '../../core/i18n/i18n';
 import { AdminBadgesService } from './admin-badges.service';
+import { suspendReasons } from './admin-action-text';
+import { ExportButtonComponent } from './export-button.component';
+import { Decision, ReasonDialogComponent, suspensionDurations } from './reason-dialog.component';
 import { ARTISAN_ONLY, FILTER_KEYS, UserFilter, moreChoices, noFilters, roleChoice, sortChoice, statusChoice } from './admin-users-filters';
 
 const PAGE = 20;
@@ -22,10 +25,11 @@ const PAGE = 20;
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, AvatarComponent, IconComponent, I18N],
+  imports: [DatePipe, FormsModule, RouterLink, AvatarComponent, IconComponent, ExportButtonComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
-  <header class="a-head"><div><h1 class="m-hide">{{ 'Utilisateurs' | t }}</h1><p aria-live="polite">@if (total !== null) { {{ total | tn: '{n} compte' : '{n} comptes' : { n: n(total) } }} }&nbsp;</p></div></header>
+  <header class="a-head"><div><h1 class="m-hide">{{ 'Utilisateurs' | t }}</h1><p aria-live="polite">@if (total !== null) { {{ total | tn: '{n} compte' : '{n} comptes' : { n: n(total) } }} }&nbsp;</p></div>
+    <app-export-button class="a-end" kind="users" [label]="'Exporter en Excel' | t" [filters]="exported" /></header>
   <form class="card fl" (ngSubmit)="apply()">
     <div class="fl-top">
       <input name="q" class="fl-q" [(ngModel)]="f.q" [placeholder]="'Nom, e-mail ou téléphone' | t" [attr.aria-label]="'Nom, e-mail ou téléphone' | t" dir="auto" />
@@ -78,7 +82,8 @@ const PAGE = 20;
             <a [routerLink]="['/admin/utilisateurs', u.id]">{{ u.fullName }}</a>
           </strong>
           @if (u.isVerified) { <span class="a-st">{{ 'Vérifié' | t }}</span> }
-          @if (u.isSuspended) { <span class="au-badge">{{ 'Suspendu' | t }}</span> }
+          @if (u.featuredUntil) { <span class="a-st warm">{{ 'Mis en avant' | t }}</span> }
+          @if (u.isSuspended) { <span class="au-badge">{{ u.suspendedUntil ? ('Suspendu jusqu’au {date}' | t: { date: (u.suspendedUntil | date:'d MMM, HH:mm') }) : ('Suspendu' | t) }}</span> }
           <div class="muted small"><bdi>{{ u.email }}</bdi>@if (u.phoneNumber) { · <bdi dir="ltr">{{ u.phoneNumber }}</bdi> }</div>
           <div class="muted small">{{ roles(u) }}@if (u.cityName) { · {{ place(u) }} } · {{ 'inscrit le {date}' | t: { date: (u.createdAt | date:'d MMM y') } }}</div>
           <div class="small au-facts">
@@ -95,8 +100,8 @@ const PAGE = 20;
         <a class="btn btn-secondary btn-sm" [routerLink]="['/admin/utilisateurs', u.id]">{{ 'Fiche' | t }}</a>
         @if (u.isSuspended) {
           <button class="btn btn-secondary btn-sm" [disabled]="busy[u.id]" (click)="reactivate(u)"><app-icon name="checkCircle" [size]="16" /> {{ 'Réactiver' | t }}</button>
-        } @else if (!isAdmin(u) && target !== u.id) {
-          <button class="btn btn-ghost btn-sm" [disabled]="busy[u.id]" (click)="target = u.id; reason = ''">{{ 'Suspendre' | t }}</button>
+        } @else if (!isStaff(u)) {
+          <button class="btn btn-ghost btn-sm" [disabled]="busy[u.id]" (click)="aim(u)">{{ 'Suspendre' | t }}</button>
         }
         </div>
       </div>
@@ -104,14 +109,11 @@ const PAGE = 20;
         <div class="small au-why">{{ 'Motif :' | t }} <span dir="auto">{{ u.suspensionReason }}</span>
           <span class="muted"> · {{ '{date}, par {name}' | t: { date: (u.suspendedAt | date:'d MMM y, HH:mm'), name: u.suspendedByName } }}</span></div>
       }
-      @if (target === u.id) {
-        <form class="au-reason" (ngSubmit)="suspend(u)">
-          <input name="reason" [(ngModel)]="reason" maxlength="300" dir="auto" [placeholder]="'Motif de la suspension (obligatoire)' | t" [attr.aria-label]="'Motif de la suspension (obligatoire)' | t" />
-          <button type="button" class="btn btn-ghost btn-sm" (click)="target = null">{{ 'Annuler' | t }}</button>
-          <button type="submit" class="btn btn-primary btn-sm au-danger" [disabled]="busy[u.id] || !reason.trim()">{{ 'Suspendre le compte' | t }}</button>
-        </form>
-      }
     </div>
+  }
+  @if (target; as u) {
+    <app-reason-dialog [heading]="'Suspendre {name}' | t: { name: u.fullName }" [hint]="'La personne ne pourra plus se connecter. Son profil et ses publications sont cachés.' | t" [confirmLabel]="'Suspendre le compte' | t"
+      [suggestions]="reasons" [durations]="durations" [days]="7" [danger]="true" [busy]="!!busy[u.id]" (confirmed)="suspend(u, $event)" (cancel)="aim(null)" />
   }
   @if (!loading && !users.length) { <p class="muted">{{ 'Aucun compte ne correspond.' | t }}</p> @if (chips.length) { <button class="btn btn-secondary btn-sm" (click)="clearAll()">{{ 'Tout effacer' | t }}</button> } }
   @if (total !== null && users.length < total) {
@@ -139,10 +141,6 @@ const PAGE = 20;
     .au-who { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
     .au-badge { font-size: 12px; font-weight: 700; color: #fff; background: #C8102E; border-radius: 4px; padding: 1px 6px; margin-inline-start: 6px; }
     .au-why { background: var(--bg); border-radius: 6px; padding: 6px 10px; }
-    .au-reason { display: flex; flex-wrap: wrap; gap: 6px; }
-    .au-reason input { flex: 1 1 220px; }
-    .au-danger { background: #E41E3F; }
-    .au-danger:hover:not(:disabled) { background: #C8102E; }
     @media (max-width: 768px) {
       .fl-phone { display: inline-flex; }
       .au-row .a-acts { width: 100%; }
@@ -180,8 +178,12 @@ export class AdminUsersComponent {
   users: AdminUserRow[] = [];
   total: number | null = null;
   loading = false;
-  target: string | null = null;
-  reason = '';
+  /** Compte à suspendre : la boîte de motif est ouverte. */
+  target: AdminUserRow | null = null;
+  readonly reasons = suspendReasons();
+  readonly durations = suspensionDurations();
+  /** Filtres de la liste affichée (l'export les reprend). */
+  exported: Record<string, string> = {};
   busy: Record<string, boolean> = {};
   private request?: Subscription;
 
@@ -232,6 +234,7 @@ export class AdminUsersComponent {
     this.request?.unsubscribe();
     this.loading = true;
     this.target = null;
+    this.exported = this.chosen();
     this.request = this.api.adminUsers(this.chosen(), more ? this.users.length : 0, PAGE).subscribe({
       next: p => { this.total = p.total; this.users = more ? [...this.users, ...p.items] : p.items; this.loading = false; },
       error: e => { this.loading = false; this.toast.show(apiError(e, t('Les comptes n’ont pas pu être chargés.'))); }
@@ -258,19 +261,16 @@ export class AdminUsersComponent {
   n(v: number) { return num(v); }
   rating(u: AdminUserRow) { return num(u.rating, { maximumFractionDigits: 1 }); }
   place(u: AdminUserRow) { return list([...new Set([u.cityName, u.governorate])].filter(Boolean).map(x => t(x))); }
-  isAdmin(u: AdminUserRow) { return u.roles.includes('Admin'); }
+  isStaff(u: AdminUserRow) { return u.roles.includes('Admin') || u.roles.includes('Moderator'); }
   roles(u: AdminUserRow) {
-    const names: Record<string, string> = { Admin: t('Administrateur'), Artisan: t('Artisan'), Client: t('Client') };
+    const names: Record<string, string> = { Admin: t('Administrateur'), Moderator: t('Modérateur'), Artisan: t('Artisan'), Client: t('Client') };
     // Un artisan est aussi client : son métier suffit.
     if (u.trades.length) return list(u.trades.map(x => t(x)));
     return u.roles.map(r => names[r] ?? r).join(' · ');
   }
 
-  suspend(u: AdminUserRow) {
-    const reason = this.reason.trim();
-    if (!reason) return;
-    this.act(u, this.api.adminSuspendUser(u.id, reason), t('Compte suspendu.'));
-  }
+  aim(u: AdminUserRow | null) { this.target = u; }
+  suspend(u: AdminUserRow, d: Decision) { this.act(u, this.api.adminSuspendUser(u.id, d.reason, d.days), t('Compte suspendu.')); }
   reactivate(u: AdminUserRow) { this.act(u, this.api.adminReactivateUser(u.id), t('Compte réactivé.')); }
 
   private act(u: AdminUserRow, call: ReturnType<ApiService['adminReactivateUser']>, done: string) {

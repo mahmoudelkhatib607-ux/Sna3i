@@ -12,10 +12,11 @@ import { num, t } from '../../core/i18n/i18n';
 import { priceText } from '../marketplace/catalog';
 import { AdminBadgesService } from './admin-badges.service';
 import { actionKind, listingState, suspendReasons, warnReasons, withdrawReasons } from './admin-action-text';
-import { ReasonDialogComponent } from './reason-dialog.component';
+import { AuthService } from '../../core/services/auth.service';
+import { Decision, Duration, ReasonDialogComponent, suspensionDurations } from './reason-dialog.component';
 
 type Tab = 'reports' | 'posts' | 'listings' | 'reviews' | 'quotes';
-type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string; title: string };
+type Ask = { kind: 'warn' | 'suspend' | 'feature' } | { kind: 'withdraw'; listingId: string; title: string };
 
 /** Fiche complète d'un compte : ce qu'il publie, ce qu'on lui reproche, ce que l'administration a déjà fait. */
 @Component({
@@ -24,7 +25,7 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
   imports: [DatePipe, RouterLink, AvatarComponent, IconComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
-  <a class="back" routerLink="/admin/utilisateurs"><app-icon name="chevronLeft" [size]="16" class="rtl-flip" /> {{ 'Utilisateurs' | t }}</a>
+  <a class="back" [routerLink]="auth.isAdmin ? '/admin/utilisateurs' : '/admin/signalements'"><app-icon name="chevronLeft" [size]="16" class="rtl-flip" /> {{ (auth.isAdmin ? 'Utilisateurs' : 'Signalements') | t }}</a>
   @if (failed) { <div class="card empty-state"><p>{{ failed }}</p></div> }
   @if (s; as s) {
     <section class="card top">
@@ -35,7 +36,8 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
         <div class="muted small"><bdi>{{ s.user.email }}</bdi>@if (s.user.phoneNumber) { · <bdi dir="ltr">{{ s.user.phoneNumber }}</bdi> }
           @if (s.user.lastSeenAt) { · {{ 'vu le {date}' | t: { date: (s.user.lastSeenAt | date:'d MMM y') } }} }</div>
         <div class="tags">
-          @if (s.user.isSuspended) { <span class="a-st red">{{ 'Suspendu' | t }}</span> }
+          @if (s.user.isSuspended) { <span class="a-st red">{{ s.user.suspendedUntil ? ('Suspendu jusqu’au {date}' | t: { date: (s.user.suspendedUntil | date:'d MMM, HH:mm') }) : ('Suspendu' | t) }}</span> }
+          @if (s.user.featuredUntil) { <span class="a-st warm">{{ 'Mis en avant jusqu’au {date}' | t: { date: (s.user.featuredUntil | date:'d MMM') } }}</span> }
           @if (s.isVerified) { <span class="a-st">{{ 'Vérifié' | t }}</span> }
           @if (s.openReportsCount) { <span class="a-st warm">{{ s.openReportsCount | tn: '{n} signalement à traiter' : '{n} signalements à traiter' }}</span> }
         </div>
@@ -43,9 +45,14 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
       </div>
       <div class="a-acts a-end">
         @if (artisan) { <a class="btn btn-ghost" [routerLink]="['/artisans', s.user.id]"><app-icon name="eye" [size]="18" /> {{ 'Voir le profil' | t }}</a> }
-        @if (!admin) {
+        @if (artisan && auth.isAdmin && !s.user.isSuspended) {
+          @if (s.user.featuredUntil) { <button class="btn btn-ghost" [disabled]="busy" (click)="stopFeaturing()"><app-icon name="trophy" [size]="18" /> {{ 'Ne plus mettre en avant' | t }}</button> }
+          @else { <button class="btn btn-ghost" [disabled]="busy" (click)="open({ kind: 'feature' })"><app-icon name="trophy" [size]="18" /> {{ 'Mettre en avant' | t }}</button> }
+        }
+        @if (!staff) {
           <button class="btn btn-ghost" [disabled]="busy" (click)="open({ kind: 'warn' })"><app-icon name="campaign" [size]="18" /> {{ 'Avertir' | t }}</button>
-          @if (s.user.isSuspended) { <button class="btn btn-secondary" [disabled]="busy" (click)="reactivate()"><app-icon name="checkCircle" [size]="18" /> {{ 'Réactiver' | t }}</button> }
+          @if (!auth.isAdmin) {}
+          @else if (s.user.isSuspended) { <button class="btn btn-secondary" [disabled]="busy" (click)="reactivate()"><app-icon name="checkCircle" [size]="18" /> {{ 'Réactiver' | t }}</button> }
           @else { <button class="btn a-danger" [disabled]="busy" (click)="open({ kind: 'suspend' })"><app-icon name="block" [size]="18" /> {{ 'Suspendre' | t }}</button> }
         }
       </div>
@@ -66,7 +73,7 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
                 <div>
                   <strong>{{ r.reason | t }}</strong> <span class="a-st gray">{{ target(r) }}</span> @if (r.status) { <span class="a-st gray">{{ (r.status === 1 ? 'Traité' : 'Rejeté') | t }}</span> }
                   @if (r.excerpt) { <p dir="auto">« {{ r.excerpt }} »</p> }
-                  <p>{{ 'signalé par {name}' | t: { name: r.reporterName } }}@if (r.details) { — <span dir="auto">{{ r.details }}</span> }</p>
+                  <p>{{ r.reporterName ? ('signalé par {name}' | t: { name: r.reporterName }) : ('Repéré automatiquement' | t) }}@if (r.details) { — <span dir="auto">{{ r.details }}</span> }</p>
                   @if (r.status === 0) {
                     <div class="a-acts acts">
                       <button class="btn btn-ghost btn-sm" [disabled]="busy" (click)="dismiss(r)">{{ 'Rejeter' | t }}</button>
@@ -126,7 +133,7 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
         @for (a of s.actions; track a.id) {
           @let k = kind(a);
           <div class="a-log"><span class="a-ic" [class.red]="k.red"><app-icon [name]="k.icon" [size]="20" /></span>
-            <div><strong>{{ k.short }}</strong>@if (a.subject) { <p dir="auto">« {{ a.subject }} »</p> } @if (a.reason) { <p dir="auto">{{ a.reason | t }}</p> }<p>{{ 'par {name}' | t: { name: a.adminName } }}</p></div>
+            <div><strong>{{ k.short }}</strong>@if (a.subject) { <p dir="auto">« {{ a.subject | t }} »</p> } @if (a.reason) { <p dir="auto">{{ a.reason | t }}</p> }<p>{{ 'par {name}' | t: { name: a.adminName } }}</p></div>
             <time>{{ a.createdAt | date:'d MMM' }}</time></div>
         } @empty { <p class="muted">{{ 'Rien pour le moment.' | t }}</p> }
       </section>
@@ -135,7 +142,8 @@ type Ask = { kind: 'warn' | 'suspend' } | { kind: 'withdraw'; listingId: string;
     @if (ask; as a) {
       @switch (a.kind) {
         @case ('warn') { <app-reason-dialog [heading]="'Avertir {name}' | t: { name: s.user.fullName }" [hint]="'La personne reçoit ce texte en notification. Son compte reste ouvert.' | t" [confirmLabel]="'Envoyer l’avertissement' | t" [suggestions]="warns" [busy]="busy" (confirmed)="warn($event)" (cancel)="close()" /> }
-        @case ('suspend') { <app-reason-dialog [heading]="'Suspendre {name}' | t: { name: s.user.fullName }" [hint]="'La personne ne pourra plus se connecter. Son profil et ses publications sont cachés.' | t" [confirmLabel]="'Suspendre le compte' | t" [suggestions]="suspends" [danger]="true" [busy]="busy" (confirmed)="suspend($event)" (cancel)="close()" /> }
+        @case ('suspend') { <app-reason-dialog [heading]="'Suspendre {name}' | t: { name: s.user.fullName }" [hint]="'La personne ne pourra plus se connecter. Son profil et ses publications sont cachés.' | t" [confirmLabel]="'Suspendre le compte' | t" [suggestions]="suspends" [durations]="durations" [days]="7" [danger]="true" [busy]="busy" (confirmed)="suspend($event)" (cancel)="close()" /> }
+        @case ('feature') { <app-reason-dialog [heading]="'Mettre en avant {name}' | t: { name: s.user.fullName }" [hint]="'Cet artisan apparaît en premier dans la recherche, avec la mention « Mis en avant ».' | t" [confirmLabel]="'Mettre en avant' | t" [askReason]="false" [durations]="featureDurations" [days]="30" [busy]="busy" (confirmed)="feature($event)" (cancel)="close()" /> }
         @case ('withdraw') { <app-reason-dialog [heading]="'Retirer cette annonce ?' | t" [hint]="'« {title} » ne sera plus visible. Le vendeur reçoit le motif.' | t: { title: a.title }" [confirmLabel]="'Retirer l’annonce' | t" [suggestions]="withdraws" [danger]="true" [busy]="busy" (confirmed)="withdraw(a.listingId, $event)" (cancel)="close()" /> }
       }
     }
@@ -175,6 +183,9 @@ export class AdminUserSheetComponent {
   private api = inject(ApiService);
   private toast = inject(ToastService);
   private badges = inject(AdminBadgesService);
+  readonly auth = inject(AuthService);
+  readonly durations = suspensionDurations();
+  readonly featureDurations: Duration[] = [{ days: 7, label: t('7 jours') }, { days: 30, label: t('30 jours') }, { days: 90, label: t('90 jours') }];
   readonly kind = actionKind;
   readonly stateOf = listingState;
   readonly price = priceText;
@@ -199,6 +210,8 @@ export class AdminUserSheetComponent {
 
   get artisan() { return !!this.s?.user.roles.includes('Artisan'); }
   get admin() { return !!this.s?.user.roles.includes('Admin'); }
+  /** Un membre de l'équipe n'est ni averti ni suspendu : on lui retire d'abord son accès. */
+  get staff() { return this.admin || !!this.s?.user.roles.includes('Moderator'); }
 
   load() {
     const id = this.id;
@@ -213,7 +226,7 @@ export class AdminUserSheetComponent {
     const first = !this.s;
     this.s = s;
     const artisan = this.artisan;
-    const role = this.admin ? t('Administrateur') : artisan ? s.trades.map(x => t(x)).join(', ') || t('Artisan') : t('Client');
+    const role = this.admin ? t('Administrateur') : this.staff ? t('Modérateur') : artisan ? s.trades.map(x => t(x)).join(', ') || t('Artisan') : t('Client');
     const date = new DatePipe(this.locale).transform(s.user.createdAt, 'MMMM y');
     this.about = [role, s.user.cityName ? t(s.user.cityName) : '', t('inscrit en {date}', { date })].filter(Boolean).join(' · ');
     this.minis = [
@@ -240,10 +253,12 @@ export class AdminUserSheetComponent {
   quoteStatus(s: number) { return [t('En attente'), t('Accepté'), t('Refusé'), t('Travaux en cours'), t('Terminé'), t('Annulé')][s]; }
   quoteTone(s: number) { return s === 1 || s === 3 || s === 4 ? '' : s === 0 ? 'warm' : 'gray'; }
 
-  warn(reason: string) { this.act(this.api.adminWarnUser(this.id, reason), t('Avertissement envoyé.')); }
-  suspend(reason: string) { this.act(this.api.adminSuspendUser(this.id, reason), t('Compte suspendu.')); }
+  warn(d: Decision) { this.act(this.api.adminWarnUser(this.id, d.reason), t('Avertissement envoyé.')); }
+  feature(d: Decision) { this.act(this.api.adminFeature(this.id, d.days ?? 30), t('Artisan mis en avant.')); }
+  stopFeaturing() { this.act(this.api.adminStopFeaturing(this.id), t('Mise en avant arrêtée.')); }
+  suspend(d: Decision) { this.act(this.api.adminSuspendUser(this.id, d.reason, d.days), t('Compte suspendu.')); }
   reactivate() { this.act(this.api.adminReactivateUser(this.id), t('Compte réactivé.')); }
-  withdraw(id: string, reason: string) { this.act(this.api.adminWithdrawListing(id, reason), t('Annonce retirée.')); }
+  withdraw(id: string, d: Decision) { this.act(this.api.adminWithdrawListing(id, d.reason), t('Annonce retirée.')); }
   restore(l: AdminListing) { this.act(this.api.adminRestoreListing(l.id), t('Annonce remise en ligne.')); }
   hide(id: string) { this.act(this.api.adminHideReview(id), t('Avis masqué.')); }
   dismiss(r: AdminUserReport) { this.act(this.api.adminResolveReport(r.id, 'dismiss'), t('Signalement rejeté.')); }

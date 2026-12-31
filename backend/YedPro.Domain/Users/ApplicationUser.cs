@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity;
 
 namespace YedPro.Domain.Users;
@@ -21,6 +22,9 @@ public class ApplicationUser : IdentityUser<Guid>
     /// par le serveur pour cet utilisateur (notifications, notifications push quand l'appli est fermée).
     /// </summary>
     public string Language { get; set; } = "fr";
+
+    /// <summary>Fin d'une suspension limitée dans le temps ; null sinon (une suspension sans fin est un verrou sans date).</summary>
+    public DateTimeOffset? SuspendedUntil { get; set; }
 
     // Relation 1-1 optionnelle : rempli uniquement si l'utilisateur est artisan.
     public ArtisanProfile? ArtisanProfile { get; set; }
@@ -48,14 +52,29 @@ public class ApplicationUser : IdentityUser<Guid>
     {
         var end = LockoutEnd ?? DateTimeOffset.MaxValue;
         if (IsSuspension(end, now)) return AccountErrors.Suspended;
+        if (SuspendedUntil is { } until && until > now) return AccountErrors.SuspendedUntil(until);
         return AccountErrors.TooManyAttempts(Math.Max(1, (int)Math.Ceiling((end - now).TotalMinutes)));
     }
 
     /// <summary>Verrou dû aux essais de mot de passe : levé quand le mot de passe est réinitialisé (pas une suspension).</summary>
-    public bool HasTemporaryLockout(DateTimeOffset now) => LockoutEnd is { } end && !IsSuspension(end, now);
+    public bool HasTemporaryLockout(DateTimeOffset now) => LockoutEnd is not null && !IsSuspended(now);
 
     /// <summary>Suspendu par un administrateur (et pas seulement verrouillé après des essais ratés).</summary>
-    public bool IsSuspended(DateTimeOffset now) => LockoutEnd is { } end && IsSuspension(end, now);
+    public bool IsSuspended(DateTimeOffset now) => SuspendedUntil > now || (LockoutEnd is { } end && IsSuspension(end, now));
+
+    /// <summary>La même règle, pour les requêtes en base.</summary>
+    public static Expression<Func<ApplicationUser, bool>> SuspendedAt(DateTimeOffset now)
+    {
+        var limit = SuspensionThreshold(now);
+        return u => u.LockoutEnd >= limit || u.SuspendedUntil > now;
+    }
+
+    /// <summary>Le contraire de <see cref="SuspendedAt"/>.</summary>
+    public static Expression<Func<ApplicationUser, bool>> NotSuspendedAt(DateTimeOffset now)
+    {
+        var limit = SuspensionThreshold(now);
+        return u => (u.LockoutEnd == null || u.LockoutEnd < limit) && (u.SuspendedUntil == null || u.SuspendedUntil <= now);
+    }
 
     /// <summary>Un verrou qui finit après cette date est une suspension.</summary>
     public static DateTimeOffset SuspensionThreshold(DateTimeOffset now) => now.AddYears(1);

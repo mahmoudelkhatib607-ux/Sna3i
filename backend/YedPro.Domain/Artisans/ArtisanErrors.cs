@@ -14,4 +14,6 @@ public static class ArtisanErrors
 
     /// <summary>Profil, compte ou réalisation introuvable (réponse standard).</summary>
     public static readonly Error NotFound = Error.NotFound();
+
+    public static readonly Error UnknownFeatureDuration = Error.Validation("Durée inconnue.");
 }

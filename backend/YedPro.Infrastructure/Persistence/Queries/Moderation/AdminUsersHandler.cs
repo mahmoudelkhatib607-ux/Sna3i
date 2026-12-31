@@ -6,21 +6,63 @@ namespace YedPro.Infrastructure.Persistence.Queries.Moderation;
 internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) : IQueryHandler<GetAdminUsersQuery, AdminUsersPageDto>
 {
     private const int MaxTake = 100;
-    private const string NoAccent = "Latin1_General_CI_AI";
 
     public async Task<Result<AdminUsersPageDto>> Handle(GetAdminUsersQuery query, CancellationToken ct)
     {
-        var users = Filter(query.Filter);
+        var users = AdminUserFilter.Apply(db, query.Filter, clock.GetUtcNow());
         var total = await users.CountAsync(ct);
         var page = Sort(users, query.Filter.Sort).ThenByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
             .Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, MaxTake));
         return new AdminUsersPageDto(total, await RowsAsync(page, ct));
     }
 
-    private IQueryable<ApplicationUser> Filter(AdminUsersFilter f)
+    private IOrderedQueryable<ApplicationUser> Sort(IQueryable<ApplicationUser> users, AdminUserSort sort)
     {
-        var now = clock.GetUtcNow();
-        var suspensionLimit = ApplicationUser.SuspensionThreshold(now);
+        var reported = AdminUserFilter.ReportedUsers(db);
+        return sort switch
+        {
+            AdminUserSort.MostActive => users.OrderByDescending(u => db.Posts.Count(p => p.AuthorId == u.Id) + db.Listings.Count(l => l.SellerId == u.Id)),
+            AdminUserSort.MostReported => users.OrderByDescending(u => reported.Count(id => id == u.Id)),
+            // Un compte sans avis (note 0) ou sans profil d'artisan passe après.
+            AdminUserSort.BestRated => users.OrderByDescending(u => u.ArtisanProfile!.AverageRating).ThenByDescending(u => u.ArtisanProfile!.ReviewsCount),
+            AdminUserSort.LastSeen => users.OrderByDescending(u => u.LastSeenAt),
+            _ => users.OrderByDescending(u => u.CreatedAt)
+        };
+    }
+
+    private async Task<List<AdminUserRowDto>> RowsAsync(IQueryable<ApplicationUser> page, CancellationToken ct)
+    {
+        var users = await AdminUserProjection.ToDtosAsync(db, page, clock.GetUtcNow(), ct);
+        var ids = users.Select(u => u.Id).ToList();
+        var facts = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new
+        {
+            u.Id, Governorate = u.City != null ? u.City.Governorate : null,
+            Verified = u.ArtisanProfile != null && u.ArtisanProfile.IsVerified,
+            Rating = u.ArtisanProfile != null ? u.ArtisanProfile.AverageRating : 0,
+            Reviews = u.ArtisanProfile != null ? u.ArtisanProfile.ReviewsCount : 0,
+            Posts = db.Posts.Count(p => p.AuthorId == u.Id), Listings = db.Listings.Count(l => l.SellerId == u.Id),
+            Warnings = db.AdminActions.Count(a => a.UserId == u.Id && a.Kind == AdminActionKind.UserWarned)
+        }).ToDictionaryAsync(u => u.Id, ct);
+        var trades = (await db.ArtisanTrades.AsNoTracking().Where(t => ids.Contains(t.ArtisanProfileUserId))
+            .Select(t => new { t.ArtisanProfileUserId, t.Trade.Name }).ToListAsync(ct)).ToLookup(t => t.ArtisanProfileUserId, t => t.Name);
+        var reports = (await AdminUserFilter.ReportedUsers(db).Where(id => ids.Contains(id)).ToListAsync(ct)).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+
+        return users.Select(u => new AdminUserRowDto(u)
+        {
+            Governorate = facts[u.Id].Governorate, Trades = trades[u.Id].Order().ToArray(), IsVerified = facts[u.Id].Verified,
+            Rating = facts[u.Id].Rating, ReviewsCount = facts[u.Id].Reviews, PostsCount = facts[u.Id].Posts,
+            ListingsCount = facts[u.Id].Listings, WarningsCount = facts[u.Id].Warnings, OpenReportsCount = reports.GetValueOrDefault(u.Id)
+        }).ToList();
+    }
+}
+
+/// <summary>Filtres de la liste des comptes, communs à l'écran et à l'export.</summary>
+internal static class AdminUserFilter
+{
+    private const string NoAccent = "Latin1_General_CI_AI";
+
+    public static IQueryable<ApplicationUser> Apply(AppDbContext db, AdminUsersFilter f, DateTimeOffset now)
+    {
         var users = db.Users.AsNoTracking();
 
         var text = f.Q?.Trim();
@@ -33,12 +75,12 @@ internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) 
         if (f.CityId is { } city) users = users.Where(u => u.CityId == city);
         if (f.TradeId is { } trade) users = users.Where(u => u.ArtisanProfile!.ArtisanTrades.Any(t => t.TradeId == trade));
 
-        if (f.Suspended) users = users.Where(u => u.LockoutEnd >= suspensionLimit);
-        var reported = ReportedUsers();
+        if (f.Suspended) users = users.Where(ApplicationUser.SuspendedAt(now));
+        var reported = ReportedUsers(db);
         users = f.Status switch
         {
-            AdminUserStatus.Active => users.Where(u => u.LockoutEnd == null || u.LockoutEnd < suspensionLimit),
-            AdminUserStatus.Suspended => users.Where(u => u.LockoutEnd >= suspensionLimit),
+            AdminUserStatus.Active => users.Where(ApplicationUser.NotSuspendedAt(now)),
+            AdminUserStatus.Suspended => users.Where(ApplicationUser.SuspendedAt(now)),
             AdminUserStatus.Warned => users.Where(u => db.AdminActions.Any(a => a.UserId == u.Id && a.Kind == AdminActionKind.UserWarned)),
             AdminUserStatus.Reported => users.Where(u => reported.Contains(u.Id)),
             _ => users
@@ -49,6 +91,7 @@ internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) 
             AdminUserBadge.NotVerified => users.Where(u => u.ArtisanProfile != null && !u.ArtisanProfile.IsVerified),
             AdminUserBadge.Pending => users.Where(u => u.ArtisanProfile != null && !u.ArtisanProfile.IsVerified
                 && db.VerificationDocuments.Any(d => d.UserId == u.Id && d.Status == DocumentStatus.Pending)),
+            AdminUserBadge.Featured => users.Where(u => u.ArtisanProfile!.FeaturedUntil > now.UtcDateTime),
             _ => users
         };
         users = f.Content switch
@@ -81,53 +124,14 @@ internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) 
         };
     }
 
-    private IOrderedQueryable<ApplicationUser> Sort(IQueryable<ApplicationUser> users, AdminUserSort sort)
-    {
-        var reported = ReportedUsers();
-        return sort switch
-        {
-            AdminUserSort.MostActive => users.OrderByDescending(u => db.Posts.Count(p => p.AuthorId == u.Id) + db.Listings.Count(l => l.SellerId == u.Id)),
-            AdminUserSort.MostReported => users.OrderByDescending(u => reported.Count(id => id == u.Id)),
-            // Un compte sans avis (note 0) ou sans profil d'artisan passe après.
-            AdminUserSort.BestRated => users.OrderByDescending(u => u.ArtisanProfile!.AverageRating).ThenByDescending(u => u.ArtisanProfile!.ReviewsCount),
-            AdminUserSort.LastSeen => users.OrderByDescending(u => u.LastSeenAt),
-            _ => users.OrderByDescending(u => u.CreatedAt)
-        };
-    }
-
     /// <summary>Un identifiant par signalement à traiter : le compte visé, ou l'auteur du contenu visé.</summary>
-    private IQueryable<Guid> ReportedUsers()
+    public static IQueryable<Guid> ReportedUsers(AppDbContext db)
     {
         var open = db.Reports.Where(r => r.Status == ReportStatus.Open);
         return open.Where(r => r.TargetType == ReportTargetType.User).Select(r => r.TargetId)
             .Concat(open.Where(r => r.TargetType == ReportTargetType.Post).Join(db.Posts, r => r.TargetId, p => p.Id, (r, p) => p.AuthorId))
             .Concat(open.Where(r => r.TargetType == ReportTargetType.Comment).Join(db.PostComments, r => r.TargetId, c => c.Id, (r, c) => c.UserId))
             .Concat(open.Where(r => r.TargetType == ReportTargetType.Listing).Join(db.Listings, r => r.TargetId, l => l.Id, (r, l) => l.SellerId));
-    }
-
-    private async Task<List<AdminUserRowDto>> RowsAsync(IQueryable<ApplicationUser> page, CancellationToken ct)
-    {
-        var users = await AdminUserProjection.ToDtosAsync(db, page, clock.GetUtcNow(), ct);
-        var ids = users.Select(u => u.Id).ToList();
-        var facts = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new
-        {
-            u.Id, Governorate = u.City != null ? u.City.Governorate : null,
-            Verified = u.ArtisanProfile != null && u.ArtisanProfile.IsVerified,
-            Rating = u.ArtisanProfile != null ? u.ArtisanProfile.AverageRating : 0,
-            Reviews = u.ArtisanProfile != null ? u.ArtisanProfile.ReviewsCount : 0,
-            Posts = db.Posts.Count(p => p.AuthorId == u.Id), Listings = db.Listings.Count(l => l.SellerId == u.Id),
-            Warnings = db.AdminActions.Count(a => a.UserId == u.Id && a.Kind == AdminActionKind.UserWarned)
-        }).ToDictionaryAsync(u => u.Id, ct);
-        var trades = (await db.ArtisanTrades.AsNoTracking().Where(t => ids.Contains(t.ArtisanProfileUserId))
-            .Select(t => new { t.ArtisanProfileUserId, t.Trade.Name }).ToListAsync(ct)).ToLookup(t => t.ArtisanProfileUserId, t => t.Name);
-        var reports = (await ReportedUsers().Where(id => ids.Contains(id)).ToListAsync(ct)).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
-
-        return users.Select(u => new AdminUserRowDto(u)
-        {
-            Governorate = facts[u.Id].Governorate, Trades = trades[u.Id].Order().ToArray(), IsVerified = facts[u.Id].Verified,
-            Rating = facts[u.Id].Rating, ReviewsCount = facts[u.Id].Reviews, PostsCount = facts[u.Id].Posts,
-            ListingsCount = facts[u.Id].Listings, WarningsCount = facts[u.Id].Warnings, OpenReportsCount = reports.GetValueOrDefault(u.Id)
-        }).ToList();
     }
 }
 
@@ -140,7 +144,8 @@ internal static class AdminUserProjection
         var page = await users.Select(u => new
             {
                 u.Id, u.FullName, u.Email, u.PhoneNumber, u.AvatarUrl, City = u.City != null ? u.City.Name : null,
-                u.CreatedAt, u.LastSeenAt, Suspended = u.LockoutEnd >= suspensionLimit
+                u.CreatedAt, u.LastSeenAt, Suspended = u.LockoutEnd >= suspensionLimit || u.SuspendedUntil > now, u.SuspendedUntil,
+                FeaturedUntil = u.ArtisanProfile != null ? u.ArtisanProfile.FeaturedUntil : null
             }).ToListAsync(ct);
 
         var ids = page.Select(u => u.Id).ToList();
@@ -154,7 +159,11 @@ internal static class AdminUserProjection
         {
             var s = u.Suspended ? suspensions.GetValueOrDefault(u.Id) : null;
             return new AdminUserDto(u.Id, u.FullName, u.Email, u.PhoneNumber, u.AvatarUrl, u.City,
-                roles[u.Id].Order().ToArray(), u.CreatedAt, u.LastSeenAt, u.Suspended, s?.SuspendedAt, s?.Reason, s?.By);
+                roles[u.Id].Order().ToArray(), u.CreatedAt, u.LastSeenAt, u.Suspended, s?.SuspendedAt, s?.Reason, s?.By)
+            {
+                SuspendedUntil = u.Suspended ? u.SuspendedUntil : null,
+                FeaturedUntil = u.FeaturedUntil > now.UtcDateTime ? u.FeaturedUntil : null
+            };
         }).ToList();
     }
 }

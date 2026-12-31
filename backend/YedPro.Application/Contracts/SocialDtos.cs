@@ -26,8 +26,9 @@ public record ReportAdminDto(
     string Reason,
     string? Details,
     DateTime CreatedAt,
-    Guid ReporterId,
-    string ReporterName,
+    /// <summary>Null : repéré automatiquement (mot interdit).</summary>
+    Guid? ReporterId,
+    string? ReporterName,
     /// <summary>Auteur du contenu (ou utilisateur signalé).</summary>
     Guid? TargetUserId,
     string? TargetUserName,
@@ -35,7 +36,8 @@ public record ReportAdminDto(
     /// <summary>Nombre de signalements ouverts sur la même cible.</summary>
     int SameTargetCount);
 
-public record SuspendUserDto(string? Reason);
+/// <summary><paramref name="Days"/> : 1, 7 ou 30 ; vide pour une suspension sans fin.</summary>
+public record SuspendUserDto(string? Reason, int? Days = null);
 
 /// <summary>Compte vu par l'administrateur, avec la suspension en cours (null si elle date d'avant la tenue de l'historique).</summary>
 public record AdminUserDto(
@@ -51,7 +53,13 @@ public record AdminUserDto(
     bool IsSuspended,
     DateTime? SuspendedAt,
     string? SuspensionReason,
-    string? SuspendedByName);
+    string? SuspendedByName)
+{
+    /// <summary>Fin d'une suspension limitée.</summary>
+    public DateTimeOffset? SuspendedUntil { get; init; }
+    /// <summary>Artisan mis en avant jusqu'à cette date.</summary>
+    public DateTime? FeaturedUntil { get; init; }
+}
 
 /// <summary>Ligne de la liste des comptes : le compte, avec ce qu'il a publié et ce qu'on lui reproche.</summary>
 public sealed record AdminUserRowDto : AdminUserDto
@@ -76,4 +84,7 @@ public record ResolveReportDto
 {
     /// <summary>dismiss | delete | suspend</summary>
     [Required] public string Action { get; init; } = "dismiss";
+    /// <summary>Suspension : motif (celui du signalement par défaut) et durée en jours (vide : sans fin).</summary>
+    public string? Reason { get; init; }
+    public int? Days { get; init; }
 }

@@ -37,6 +37,9 @@ internal sealed class GetAdminActionsHandler(AppDbContext db) : IQueryHandler<Ge
         AdminActionGroup.Verifications => [AdminActionKind.ArtisanVerified, AdminActionKind.VerificationRejected],
         AdminActionGroup.Contents => [AdminActionKind.ReviewHidden, AdminActionKind.PostDeleted, AdminActionKind.CommentDeleted,
             AdminActionKind.ListingDeleted, AdminActionKind.ListingWithdrawn, AdminActionKind.ListingRestored],
+        AdminActionGroup.Settings => [AdminActionKind.ArtisanFeatured, AdminActionKind.ArtisanUnfeatured, AdminActionKind.BroadcastSent,
+            AdminActionKind.CatalogAdded, AdminActionKind.CatalogChanged, AdminActionKind.CatalogRemoved, AdminActionKind.StaffAdded,
+            AdminActionKind.StaffRemoved, AdminActionKind.BannedWordAdded, AdminActionKind.BannedWordRemoved, AdminActionKind.DataExported],
         AdminActionGroup.Reports => [AdminActionKind.ReportDismissed],
         _ => null
     };

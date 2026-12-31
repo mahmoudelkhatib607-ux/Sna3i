@@ -12,5 +12,9 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
 
 internal sealed class TradeConfiguration : IEntityTypeConfiguration<Trade>
 {
-    public void Configure(EntityTypeBuilder<Trade> b) => b.HasIndex(t => t.Slug).IsUnique();
+    public void Configure(EntityTypeBuilder<Trade> b)
+    {
+        b.HasIndex(t => t.Slug).IsUnique();
+        b.Property(t => t.NameAr).HasMaxLength(Trade.NameMaxLength);
+    }
 }

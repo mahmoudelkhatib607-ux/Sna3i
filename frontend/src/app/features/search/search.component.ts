@@ -156,7 +156,7 @@ const MAP_MAX = 200;
                   {{ a.fullName }}
                   @if (a.isVerified) { <span class="verified-badge"><app-icon name="check" [size]="10" /></span> }
                 </a>
-                <div class="res-line">{{ tradeLabel(a) }}</div>
+                <div class="res-line">{{ tradeLabel(a) }}@if (a.isFeatured) { · <span class="feat"><app-icon name="trophy" [size]="13" /> {{ 'Mis en avant' | t }}</span> }</div>
                 <div class="res-line">
                   @if (a.distanceKm != null) { <span class="dist"><app-icon name="place" [size]="13" /> {{ distance(a.distanceKm) }}</span> · }
                   @else if (a.cityName) { {{ a.cityName | t }} · }
@@ -248,6 +248,8 @@ const MAP_MAX = 200;
     .dist { display: inline-flex; align-items: center; gap: 2px; color: var(--ink); font-weight: 600; }
     .avail { color: #1E7B34; font-weight: 600; }
     .busy { color: #C4122F; font-weight: 600; }
+    .feat { color: #6B4700; font-weight: 600; white-space: nowrap; }
+    .feat app-icon { vertical-align: -2px; }
     .urg { display: inline-flex; align-items: center; gap: 2px; color: #C4122F; font-weight: 600; }
     .res-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .map-card { padding: 0; overflow: hidden; }

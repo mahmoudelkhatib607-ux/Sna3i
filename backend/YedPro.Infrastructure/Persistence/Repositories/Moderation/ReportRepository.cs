@@ -10,6 +10,9 @@ internal sealed class ReportRepository(AppDbContext db) : IReportRepository
 
     public void Add(Report report) => db.Reports.Add(report);
 
+    public Task<bool> HasOpenAutomaticReportAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default) =>
+        db.Reports.AnyAsync(r => r.ReporterId == null && r.TargetType == targetType && r.TargetId == targetId && r.Status == ReportStatus.Open, ct);
+
     public Task<bool> HasOpenReportAsync(Guid reporterId, ReportTargetType targetType, Guid targetId, CancellationToken ct = default) =>
         db.Reports.AnyAsync(r => r.ReporterId == reporterId && r.TargetType == targetType
                                  && r.TargetId == targetId && r.Status == ReportStatus.Open, ct);

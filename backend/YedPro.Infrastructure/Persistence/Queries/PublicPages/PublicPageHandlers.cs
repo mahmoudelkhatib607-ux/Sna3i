@@ -85,7 +85,7 @@ internal sealed class PublicTradeHandler(AppDbContext db) : IQueryHandler<Public
 
     public async Task<Result<PublicTrade>> Handle(PublicTradeQuery query, CancellationToken ct)
     {
-        var trades = await db.Trades.AsNoTracking().Select(t => new { t.Id, t.Name }).ToListAsync(ct);
+        var trades = await db.Trades.AsNoTracking().Where(t => !t.IsArchived).Select(t => new { t.Id, t.Name }).ToListAsync(ct);
         var trade = trades.FirstOrDefault(t => Slug.Of(t.Name) == query.TradeSlug);
         if (trade is null) return Error.NotFound();
         string? governorate = null;
@@ -125,7 +125,7 @@ internal sealed class SitemapHandler(AppDbContext db) : IQueryHandler<SitemapQue
 
         // Seulement les couples métier / gouvernorat où il y a quelqu'un : pas de page vide dans le plan.
         var covered = await artisans.Where(p => p.User.City != null)
-            .SelectMany(p => p.ArtisanTrades, (p, t) => new { t.Trade.Name, p.User.City!.Governorate })
+            .SelectMany(p => p.ArtisanTrades.Where(t => !t.Trade.IsArchived), (p, t) => new { t.Trade.Name, p.User.City!.Governorate })
             .Distinct().ToListAsync(ct);
 
         var entries = new List<SitemapEntry> { new("/feed"), new("/search"), new("/marketplace") };

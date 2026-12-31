@@ -1,7 +1,7 @@
 namespace YedPro.Domain.Marketplace;
 
 /// <summary>Contenu d'une annonce tel que saisi par le vendeur (publication ou modification).</summary>
-public sealed record ListingContent(string Title, decimal Price, ListingCategory Category, ListingCondition Condition,
+public sealed record ListingContent(string Title, decimal Price, int CategoryId, ListingCondition Condition,
     int CityId, string? Description, IReadOnlyList<string> Photos);
 
 /// <summary>
@@ -28,7 +28,8 @@ public sealed class Listing : AggregateRoot<Guid>
     public decimal Price { get; private set; }
     /// <summary>Ancien prix, affiché barré après une baisse.</summary>
     public decimal? PreviousPrice { get; private set; }
-    public ListingCategory Category { get; private set; }
+    /// <summary>Rayon (<see cref="ListingCategory"/>).</summary>
+    public int CategoryId { get; private set; }
     public ListingCondition Condition { get; private set; }
     public int CityId { get; private set; }
     public City City { get; private set; } = null!;
@@ -44,7 +45,7 @@ public sealed class Listing : AggregateRoot<Guid>
     public bool IsWithdrawn => WithdrawnAt is not null;
 
     /// <summary>
-    /// Met un article en vente (ville déjà vérifiée) : une à <see cref="MaxPhotos"/> photos téléversées sur YedPro,
+    /// Met un article en vente (ville et rayon déjà vérifiés) : une à <see cref="MaxPhotos"/> photos téléversées sur YedPro,
     /// au plus <see cref="MaxPublishedPerDay"/> annonces en 24 h (<paramref name="publishedLast24h"/> : déjà publiées).
     /// </summary>
     public static Result<Listing> Publish(Guid sellerId, ListingContent content, int publishedLast24h, DateTime nowUtc)
@@ -52,7 +53,9 @@ public sealed class Listing : AggregateRoot<Guid>
         var valid = Check(content, known: []);
         if (valid.IsFailure) return valid.Error;
         if (publishedLast24h >= MaxPublishedPerDay) return ListingErrors.DailyLimitReached;
-        return New(sellerId, content, nowUtc);
+        var listing = New(sellerId, content, nowUtc);
+        listing.Raise(new ListingWritten(listing.Id, listing.Title, listing.Description, nowUtc));
+        return listing;
     }
 
     /// <summary>Jeu de démo (<c>DemoMarketplace</c>) : ses photos sont livrées avec le site, pas téléversées.</summary>
@@ -73,7 +76,7 @@ public sealed class Listing : AggregateRoot<Guid>
     public bool IsSoldBy(Guid userId) => SellerId == userId;
 
     /// <summary>Le vendeur modifie son annonce. Une baisse de prix garde l'ancien (affiché barré), une hausse l'efface.</summary>
-    public Result EditBy(Guid sellerId, ListingContent content)
+    public Result EditBy(Guid sellerId, ListingContent content, DateTime nowUtc)
     {
         if (!IsSoldBy(sellerId)) return ListingErrors.NotSeller;
         var valid = Check(content, known: Photos);
@@ -83,6 +86,7 @@ public sealed class Listing : AggregateRoot<Guid>
         else if (content.Price > Price) PreviousPrice = null;
         Price = content.Price;
         Fill(content);
+        Raise(new ListingWritten(Id, Title, Description, nowUtc));
         return Result.Success();
     }
 
@@ -141,7 +145,7 @@ public sealed class Listing : AggregateRoot<Guid>
     private void Fill(ListingContent content)
     {
         Title = content.Title.Trim();
-        Category = content.Category;
+        CategoryId = content.CategoryId;
         Condition = content.Condition;
         CityId = content.CityId;
         Description = string.IsNullOrWhiteSpace(content.Description) ? null : content.Description.Trim();
@@ -154,7 +158,6 @@ public sealed class Listing : AggregateRoot<Guid>
     {
         if (content.Title.Trim().Length < TitleMinLength) return ListingErrors.TitleTooShort;
         if (content.Price is < 0 or > MaxPrice) return ListingErrors.InvalidPrice;
-        if (!Enum.IsDefined(content.Category)) return ListingErrors.UnknownCategory;
         if (!Enum.IsDefined(content.Condition)) return ListingErrors.UnknownCondition;
         if (content.Photos.Count == 0) return ListingErrors.PhotoRequired;
         if (content.Photos.Count > MaxPhotos) return ListingErrors.TooManyPhotos;

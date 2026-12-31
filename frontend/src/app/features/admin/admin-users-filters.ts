@@ -15,7 +15,7 @@ export const noFilters = (): UserFilters => Object.fromEntries(FILTER_KEYS.map(k
 const options = (o: Record<string, string>): Option[] => Object.entries(o).map(([value, label]) => ({ value, label }));
 
 export const roleChoice = (): Choice => ({
-  key: 'role', label: t('Rôle'), any: t('Tous les rôles'), options: options({ Artisan: t('Artisans'), Client: t('Clients'), Admin: t('Administrateurs') })
+  key: 'role', label: t('Rôle'), any: t('Tous les rôles'), options: options({ Artisan: t('Artisans'), Client: t('Clients'), Admin: t('Administrateurs'), Moderator: t('Modérateurs') })
 });
 export const statusChoice = (): Choice => ({
   key: 'status', label: t('État du compte'), any: t('Tous les comptes'),
@@ -26,7 +26,7 @@ export const sortChoice = (): Choice => ({
   options: options({ MostActive: t('Plus actifs'), MostReported: t('Plus signalés'), BestRated: t('Mieux notés'), LastSeen: t('Dernière visite') })
 });
 export const moreChoices = (): Choice[] => [
-  { key: 'badge', label: t('Badge vérifié'), any: t('Avec ou sans badge'), options: options({ Verified: t('Vérifiés'), NotVerified: t('Non vérifiés'), Pending: t('Pièces à contrôler') }) },
+  { key: 'badge', label: t('Badge'), any: t('Avec ou sans badge'), options: options({ Verified: t('Vérifiés'), NotVerified: t('Non vérifiés'), Pending: t('Pièces à contrôler'), Featured: t('Mis en avant') }) },
   { key: 'content', label: t('Contenu'), any: t('Avec ou sans contenu'), options: options({ Posts: t('Avec des publications'), Listings: t('Avec des annonces'), None: t('N’a rien publié') }) },
   { key: 'joined', label: t('Inscription'), any: t('N’importe quand'), options: [{ value: '7', label: t('Inscrits en 7 jours') }, { value: '30', label: t('Inscrits en 30 jours') }, { value: '365', label: t('Inscrits en 12 mois') }] },
   { key: 'visit', label: t('Dernière visite'), any: t('N’importe quand'), options: options({ Week: t('Venus cette semaine'), Old: t('Pas venus depuis 30 jours'), Never: t('Jamais venus') }) },

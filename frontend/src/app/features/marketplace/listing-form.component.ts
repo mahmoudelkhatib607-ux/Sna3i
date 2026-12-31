@@ -16,7 +16,7 @@ import { ToastService } from '../../shared/toast.service';
 import { CameraComponent } from '../messages/camera.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
-import { CATEGORIES, CONDITIONS } from './catalog';
+import { CONDITIONS, categoriesFor } from './catalog';
 
 interface Picture { preview: string; /** Photo choisie, pas encore envoyée. */ file?: File; /** Adresse en ligne. */ url?: string; }
 
@@ -150,7 +150,7 @@ export class ListingFormComponent implements OnInit, OnDestroy {
   /** Annonce à modifier (absente : nouvelle annonce). */
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
-  readonly cats = CATEGORIES;
+  cats = categoriesFor(null);
   readonly conditions = CONDITIONS;
   readonly max = MAX_PHOTOS;
   cities: City[] = [];
@@ -183,6 +183,7 @@ export class ListingFormComponent implements OnInit, OnDestroy {
       const l = await firstValueFrom(this.api.listing(this.id));
       if (!l.isMine) { this.missing = true; return; }
       this.photos = l.photos.map(url => ({ preview: url, url }));
+      this.cats = categoriesFor(l.category);
       this.form.setValue({ title: l.title, price: l.price, category: l.category, condition: l.condition, cityId: l.cityId, description: l.description ?? '' });
     } catch { this.missing = !!this.id; }
     finally { this.loading = false; }

@@ -5,8 +5,11 @@ using YedPro.Application.Moderation.Queries;
 
 namespace YedPro.Api.Controllers;
 
-/// <summary>Back-office (CDC §4.10). Réservé au rôle Admin. Chaque décision est gardée dans l'historique.</summary>
-[Authorize(Roles = Roles.Admin)]
+/// <summary>
+/// Back-office (CDC §4.10), pour l'équipe : un modérateur traite les contenus, les signalements et les badges ; suspendre un
+/// compte, voir la liste des comptes et l'historique restent réservés à l'administrateur. Chaque décision est gardée.
+/// </summary>
+[Authorize(Roles = Roles.Staff)]
 [ApiController]
 [Route("admin")]
 public class AdminController : ApiControllerBase
@@ -54,21 +57,26 @@ public class AdminController : ApiControllerBase
     /// ou suspend (suspendre l'auteur). S'applique à tous les signalements ouverts sur la même cible.
     /// </summary>
     [HttpPost("reports/{id:guid}/resolve")]
-    public Task<IActionResult> ResolveReport(Guid id, ResolveReportDto dto) =>
-        SendNoContent(new ResolveReportCommand(CurrentUserId, id, dto.Action));
+    public async Task<IActionResult> ResolveReport(Guid id, ResolveReportDto dto) =>
+        dto.Action == "suspend" && !User.IsInRole(Roles.Admin)
+            ? Forbid()
+            : await SendNoContent(new ResolveReportCommand(CurrentUserId, id, dto.Action, dto.Reason, dto.Days));
 
     /// <summary>GET /admin/users — comptes, avec recherche, filtres et tri ; par pages.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet("users")]
     public Task<ActionResult<AdminUsersPageDto>> Users([FromQuery] AdminUsersFilter filter,
         [FromQuery] int skip = 0, [FromQuery] int take = 30) =>
         Send(new GetAdminUsersQuery(filter, skip, take));
 
-    /// <summary>Suspendre un compte, avec un motif. Impossible pour soi-même et pour un autre administrateur.</summary>
+    /// <summary>Suspendre un compte, avec un motif, pour 1, 7 ou 30 jours ou sans fin. Impossible pour soi-même et pour un autre administrateur.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("users/{id:guid}/suspend")]
     public Task<IActionResult> Suspend(Guid id, SuspendUserDto dto) =>
-        SendNoContent(new SuspendUserCommand(CurrentUserId, id, dto.Reason));
+        SendNoContent(new SuspendUserCommand(CurrentUserId, id, dto.Reason, dto.Days));
 
     /// <summary>Réactiver un compte suspendu.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("users/{id:guid}/reactivate")]
     public Task<IActionResult> Reactivate(Guid id) =>
         SendNoContent(new ReactivateUserCommand(CurrentUserId, id));
@@ -85,7 +93,7 @@ public class AdminController : ApiControllerBase
 
     /// <summary>GET /admin/listings — toutes les annonces, signalées d'abord ; filtres et recherche ; par pages.</summary>
     [HttpGet("listings")]
-    public Task<ActionResult<AdminListingsPageDto>> Listings([FromQuery] string? q, [FromQuery] ListingCategory? category = null,
+    public Task<ActionResult<AdminListingsPageDto>> Listings([FromQuery] string? q, [FromQuery] int? category = null,
         [FromQuery] AdminListingState state = AdminListingState.All, [FromQuery] string? governorate = null,
         [FromQuery] int skip = 0, [FromQuery] int take = 30) =>
         Send(new GetAdminListingsQuery(q, category, state, governorate, skip, take));
@@ -101,6 +109,7 @@ public class AdminController : ApiControllerBase
         SendNoContent(new RestoreListingCommand(CurrentUserId, id));
 
     /// <summary>GET /admin/actions — historique : qui a fait quoi, et quand. Lecture seule.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet("actions")]
     public Task<ActionResult<AdminActionsPageDto>> Actions([FromQuery] string? q, [FromQuery] Guid? adminId = null,
         [FromQuery] AdminActionGroup group = AdminActionGroup.All, [FromQuery] int skip = 0, [FromQuery] int take = 30) =>

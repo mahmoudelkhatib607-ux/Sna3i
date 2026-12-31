@@ -34,6 +34,7 @@ import { apiError } from '../../core/http/api-error';
           <a routerLink="/register" class="btn btn-green create">{{ 'Créer nouveau compte' | t }}</a>
         </form>
         <p class="below" [innerHTML]="'<strong>Vous êtes artisan ?</strong> Créez votre vitrine et recevez des demandes de devis.' | thtml"></p>
+        <a class="help-link" routerLink="/aide">{{ 'Un problème pour vous connecter ? Contactez YedPro' | t }}</a>
         <app-lang-switch class="langs" />
       </section>
     </div>
@@ -64,6 +65,7 @@ import { apiError } from '../../core/http/api-error';
     .sep { height: 1px; background: #DADDE1; margin: 8px 0 12px; }
     .create { align-self: center; height: 48px; padding: 0 16px; font-size: 17px; }
     .below { font-size: 14px; margin-top: 28px; color: var(--ink); }
+    .help-link { display: inline-block; font-size: 14px; font-weight: 500; }
     .langs { display: block; margin-top: 20px; }
 
     @media (max-width: 900px) {

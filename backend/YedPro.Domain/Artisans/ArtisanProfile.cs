@@ -32,6 +32,9 @@ public class ArtisanProfile : IHasDomainEvents
     public bool IsVerified { get; set; }
     public DateTime? VerifiedAt { get; set; }
 
+    /// <summary>Mis en avant par un administrateur jusqu'à cette date : affiché en premier dans la recherche, avec une mention.</summary>
+    public DateTime? FeaturedUntil { get; private set; }
+
     // Note moyenne mise en cache (recalculée à chaque nouvel avis).
     public double AverageRating { get; set; }
     public int ReviewsCount { get; set; }
@@ -76,6 +79,19 @@ public class ArtisanProfile : IHasDomainEvents
         VerifiedAt = nowUtc;
         _domainEvents.Add(new ArtisanVerified(UserId, nowUtc));
     }
+
+    /// <summary>Durées de mise en avant proposées, en jours.</summary>
+    public static readonly int[] FeatureDays = [7, 30, 90];
+
+    /// <summary>Un administrateur met l'artisan en avant pour quelques jours, à partir de maintenant.</summary>
+    public Result Feature(int days, DateTime nowUtc)
+    {
+        if (!FeatureDays.Contains(days)) return ArtisanErrors.UnknownFeatureDuration;
+        FeaturedUntil = nowUtc.AddDays(days);
+        return Result.Success();
+    }
+
+    public void StopFeaturing() => FeaturedUntil = null;
 
     /// <summary>Un administrateur refuse la vérification (pièces illisibles…) : le badge n'est pas attribué.</summary>
     public void RejectVerification(VerificationRejectionNote note, DateTime nowUtc) =>

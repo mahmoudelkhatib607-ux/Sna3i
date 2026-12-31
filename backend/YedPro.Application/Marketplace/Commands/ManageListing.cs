@@ -19,6 +19,7 @@ internal sealed class ManageListingHandler(IListingRepository listings, TimeProv
     public async Task<Result<Guid>> Handle(PublishListingCommand cmd, CancellationToken ct)
     {
         if (!await listings.CityExistsAsync(cmd.Content.CityId, ct)) return ListingErrors.UnknownCity;
+        if (!await listings.IsCategoryOpenAsync(cmd.Content.CategoryId, ct)) return ListingErrors.UnknownCategory;
         var now = clock.GetUtcNow().UtcDateTime;
         var publishedLast24h = await listings.CountPublishedSinceAsync(cmd.SellerId, now.AddDays(-1), ct);
         var listing = Listing.Publish(cmd.SellerId, cmd.Content, publishedLast24h, now);
@@ -34,7 +35,10 @@ internal sealed class ManageListingHandler(IListingRepository listings, TimeProv
         if (listing is null) return Error.NotFound();
         if (!listing.IsSoldBy(cmd.SellerId)) return ListingErrors.NotSeller;
         if (!await listings.CityExistsAsync(cmd.Content.CityId, ct)) return ListingErrors.UnknownCity;
-        return listing.EditBy(cmd.SellerId, cmd.Content).ToUnit();
+        // Une annonce peut rester dans un rayon masqué depuis.
+        if (cmd.Content.CategoryId != listing.CategoryId && !await listings.IsCategoryOpenAsync(cmd.Content.CategoryId, ct))
+            return ListingErrors.UnknownCategory;
+        return listing.EditBy(cmd.SellerId, cmd.Content, clock.GetUtcNow().UtcDateTime).ToUnit();
     }
 
     public async Task<Result<Unit>> Handle(ChangeListingStatusCommand cmd, CancellationToken ct)

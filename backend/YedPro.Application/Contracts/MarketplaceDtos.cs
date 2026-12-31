@@ -7,7 +7,7 @@ public record SaveListingDto
 {
     [Required, MinLength(Listing.TitleMinLength), MaxLength(Listing.TitleMaxLength)] public string Title { get; init; } = "";
     [Range(0, 10_000_000)] public decimal Price { get; init; }
-    public ListingCategory Category { get; init; }
+    public int Category { get; init; }
     public ListingCondition Condition { get; init; }
     [Range(1, int.MaxValue)] public int CityId { get; init; }
     [MaxLength(Listing.DescriptionMaxLength)] public string? Description { get; init; }
@@ -19,7 +19,7 @@ public record ChangeListingStatusDto(ListingStatus Status);
 public record ContactSellerDto([Required, MinLength(1), MaxLength(2000)] string Message);
 
 /// <summary>Annonce dans une grille.</summary>
-public record ListingCardDto(Guid Id, string Title, decimal Price, decimal? PreviousPrice, ListingCategory Category,
+public record ListingCardDto(Guid Id, string Title, decimal Price, decimal? PreviousPrice, int Category,
     ListingCondition Condition, ListingStatus Status, string City, string Photo, DateTime CreatedAt, bool Saved, bool IsMine)
 {
     /// <summary>Retirée par un administrateur (visible par le vendeur seulement), avec le motif.</summary>
@@ -31,7 +31,7 @@ public record ListingSellerDto(Guid Id, string Name, string? AvatarUrl, bool IsA
     int ReviewsCount, DateTime MemberSince, int ActiveListings);
 
 /// <summary>Page d'une annonce. La carte montre la ville, jamais l'adresse du vendeur.</summary>
-public record ListingDto(Guid Id, string Title, decimal Price, decimal? PreviousPrice, ListingCategory Category,
+public record ListingDto(Guid Id, string Title, decimal Price, decimal? PreviousPrice, int Category,
     ListingCondition Condition, ListingStatus Status, int CityId, string City, string Governorate,
     double Latitude, double Longitude, string? Description, IReadOnlyList<string> Photos, DateTime CreatedAt,
     ListingSellerDto Seller)

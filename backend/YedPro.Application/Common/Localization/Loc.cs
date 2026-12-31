@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 
 namespace YedPro.Application.Common.Localization;
@@ -28,6 +29,7 @@ public static class Loc
     {
         lang = Langs.Normalize(lang);
         var template = lang == Langs.Fr ? text.Template
+            : Names.TryGetValue(text.Template, out var name) ? name
             : Texts.TryGetValue(text.Template, out var tr) ? (lang == Langs.Ar ? tr.Ar : tr.Aeb)
             : Catalog.TunisianPlaces.ArabicName(text.Template) ?? text.Template;
         if (text.Args.Length == 0) return template;
@@ -38,6 +40,15 @@ public static class Loc
             _ => a
         }).ToArray();
         return string.Format(CultureInfo.InvariantCulture, template, args);
+    }
+
+    /// <summary>Noms arabes donnés par l'administrateur (métiers ajoutés) ; lus au démarrage, puis à chaque changement.</summary>
+    private static readonly ConcurrentDictionary<string, string> Names = new();
+
+    public static void SetName(string french, string? arabic)
+    {
+        if (arabic is null) Names.TryRemove(french, out _);
+        else Names[french] = arabic;
     }
 
     /// <summary>Gabarit français → (arabe, derja). Tournures neutres (sans verbe genré) quand c'est possible.</summary>
@@ -125,6 +136,12 @@ public static class Loc
         ["« {0} » est de nouveau visible."] = ("إعلان «{0}» ظاهر من جديد.", "الإعلان «{0}» رجع يظهر."),
 
         // Modération
+        ["Vous avez accès à l'administration de YedPro"] = ("أصبح بإمكانك دخول إدارة YedPro", "ولّيت تنجم تدخل لإدارة YedPro"),
+        ["Vous êtes administrateur."] = ("دورك: مدير.", "الدور متاعك: مدير."),
+        ["Vous êtes modérateur."] = ("دورك: مشرف.", "الدور متاعك: مشرف."),
+        ["Nouvelle demande d'aide"] = ("طلب مساعدة جديد", "طلب مساعدة جديد"),
+        ["Réponse à une demande d'aide"] = ("ردّ على طلب مساعدة", "رد على طلب مساعدة"),
+        ["YedPro vous a répondu"] = ("ردّ من فريق YedPro", "جاك رد من YedPro"),
         ["Avertissement de YedPro"] = ("تنبيه من YedPro", "تنبيه من YedPro"),
 
         // Réseau social

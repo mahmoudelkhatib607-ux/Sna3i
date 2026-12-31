@@ -7,6 +7,9 @@ public interface IListingRepository
     void Add(Listing listing);
     void Remove(Listing listing);
 
+    /// <summary>Rayon proposé (existant et pas masqué).</summary>
+    Task<bool> IsCategoryOpenAsync(int categoryId, CancellationToken ct = default);
+
     Task<bool> CityExistsAsync(int cityId, CancellationToken ct = default);
 
     /// <summary>Annonces publiées par le vendeur après cette date (limite quotidienne).</summary>

@@ -62,6 +62,11 @@ export async function loadDictionary(): Promise<void> {
   html.dir = LANG_INFO.dir;
 }
 
+/** Noms arabes donnés par l'administrateur (métiers, catégories) : ils passent avant le dictionnaire. */
+export function addNames(names: [string, string][]): void {
+  if (LANG !== 'fr') dict = { ...dict, ...Object.fromEntries(names) };
+}
+
 /** Enregistre la langue choisie et recharge la page dans cette langue. */
 export function switchLanguage(lang: Lang): void {
   try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* stockage indisponible */ }

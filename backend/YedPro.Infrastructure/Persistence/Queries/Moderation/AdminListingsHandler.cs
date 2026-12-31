@@ -20,7 +20,7 @@ internal sealed class GetAdminListingsHandler(AppDbContext db) : IQueryHandler<G
             AdminListingState.Reported => reported,
             _ => db.Listings
         };
-        if (query.Category is { } category) q = q.Where(l => l.Category == category);
+        if (query.CategoryId is { } category) q = q.Where(l => l.CategoryId == category);
         if (!string.IsNullOrWhiteSpace(query.Governorate)) q = q.Where(l => l.City.Governorate == query.Governorate);
         var text = query.Text?.Trim();
         if (!string.IsNullOrEmpty(text))
@@ -46,11 +46,11 @@ internal static class AdminListingProjection
     {
         var rows = await listings.AsNoTracking().Select(l => new
         {
-            l.Id, l.Title, l.Price, l.Photos, l.Category, l.Status, City = l.City.Name, l.City.Governorate, l.SellerId,
+            l.Id, l.Title, l.Price, l.Photos, l.CategoryId, l.Status, City = l.City.Name, l.City.Governorate, l.SellerId,
             Seller = l.Seller.FullName, l.CreatedAt, l.WithdrawnAt, l.WithdrawalReason,
             Reports = db.Reports.Count(r => r.Status == ReportStatus.Open && r.TargetType == ReportTargetType.Listing && r.TargetId == l.Id)
         }).ToListAsync(ct);
-        return rows.Select(l => new AdminListingDto(l.Id, l.Title, l.Price, l.Photos[0], l.Category, l.Status, l.City, l.Governorate,
+        return rows.Select(l => new AdminListingDto(l.Id, l.Title, l.Price, l.Photos[0], l.CategoryId, l.Status, l.City, l.Governorate,
             l.SellerId, l.Seller, l.CreatedAt, l.Reports, l.WithdrawnAt, l.WithdrawalReason)).ToList();
     }
 }

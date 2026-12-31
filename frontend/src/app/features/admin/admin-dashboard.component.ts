@@ -7,6 +7,7 @@ import { AdminDashboard, AdminGovernorate, AdminKpi } from '../../core/models/mo
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { num, t } from '../../core/i18n/i18n';
+import { ExportButtonComponent } from './export-button.component';
 import { AdminBadgesService } from './admin-badges.service';
 import { MapValue, TunisiaMapComponent } from './tunisia-map.component';
 import { TrendChartComponent } from './trend-chart.component';
@@ -23,7 +24,7 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, IconComponent, TunisiaMapComponent, TrendChartComponent, I18N],
+  imports: [DatePipe, RouterLink, IconComponent, TunisiaMapComponent, TrendChartComponent, ExportButtonComponent, I18N],
   styleUrl: './admin.css',
   template: `
   <header class="a-head">
@@ -69,6 +70,11 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
         <b>{{ (d.reportedListings ? 'Traiter' : 'Voir') | t }}</b>
       </a>
     </div>
+
+    @if (badges.stats()?.waitingSupport; as n) {
+      <a class="card help" routerLink="/admin/aide"><span class="todo-ic"><app-icon name="comment" [size]="20" /></span>
+        <span><strong>{{ n | tn: '{n} demande d’aide' : '{n} demandes d’aide' }}</strong><small class="muted">{{ 'attend une réponse' | t }}</small></span><b>{{ 'Répondre' | t }}</b></a>
+    }
 
     <section class="card">
       <div class="block-head">
@@ -138,7 +144,7 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
 
     @if (badges.stats(); as s) {
       <section class="card">
-        <h2>{{ 'Autres chiffres' | t }}</h2>
+        <div class="block-head"><h2>{{ 'Autres chiffres' | t }}</h2><app-export-button class="a-end" kind="quotes" [label]="'Exporter les devis' | t" /></div>
         <dl class="others">
           <div><dd>{{ n(s.verified) }}</dd><dt>{{ 'Vérifiés' | t }}</dt></div>
           <div><dd>{{ n(s.posts) }}</dd><dt>{{ 'Publications' | t }}</dt></div>
@@ -163,6 +169,9 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
     .up { color: #0B6B1B; } .down { color: #C5162E; }
     .todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
     .todo a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--ink); text-decoration: none; }
+    .help { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; color: var(--ink); text-decoration: none; }
+    .help small { display: block; font-size: 13px; }
+    .help b { margin-inline-start: auto; color: var(--blue-text); font-weight: 600; }
     .todo a:hover { background: #FAFBFC; }
     .todo small { display: block; font-size: 13px; }
     .todo b { margin-inline-start: auto; color: var(--blue-text); font-weight: 600; }

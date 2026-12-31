@@ -14,6 +14,8 @@ public record ArtisanCardDto(
     Availability Availability)
 {
     public bool AcceptsUrgent { get; init; }
+    /// <summary>Mis en avant par YedPro : affiché en premier, avec une mention.</summary>
+    public bool IsFeatured { get; init; }
     /// <summary>Distance en km depuis la position de recherche (à l'échelle de la ville).</summary>
     public double? DistanceKm { get; init; }
     /// <summary>Position approximative pour la carte (centre-ville légèrement décalé, jamais l'adresse).</summary>

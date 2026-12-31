@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YedPro.Application.Users.Commands;
@@ -22,6 +23,10 @@ public class UsersController : ApiControllerBase
     [HttpPut("me/language")]
     public Task<IActionResult> SetLanguage(LanguageDto dto) =>
         SendNoContent(new SetLanguageCommand(CurrentUserId, dto.Language));
+
+    /// <summary>GET /users/me/roles — mes rôles du moment (l'accès à l'administration peut changer après la connexion).</summary>
+    [HttpGet("me/roles")]
+    public IReadOnlyList<string> MyRoles() => User.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToArray();
 
     /// <summary>GET /users/presence?ids=a,b,c — en ligne / dernière activité (100 ids max).</summary>
     [HttpGet("presence")]

@@ -71,7 +71,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
           <span class="side-label">{{ 'Vérification' | t }}</span>
         </a>
       }
-      @if (auth.isAdmin) {
+      @if (auth.isStaff) {
         <a class="side-item" routerLink="/admin">
           <app-color-icon name="admin" [size]="36" />
           <span class="side-label">{{ 'Administration' | t }}</span>

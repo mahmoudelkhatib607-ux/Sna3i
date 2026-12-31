@@ -8,6 +8,9 @@ import { apiError } from '../../core/http/api-error';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
+import { AuthService } from '../../core/services/auth.service';
+import { suspendReasons } from './admin-action-text';
+import { Decision, ReasonDialogComponent, suspensionDurations } from './reason-dialog.component';
 import { AdminBadgesService } from './admin-badges.service';
 
 interface ReportedReview { id: string; artisanId: string; client: string; rating: number; comment?: string | null; }
@@ -16,7 +19,7 @@ interface ReportedReview { id: string; artisanId: string; client: string; rating
 @Component({
   selector: 'app-admin-reports',
   standalone: true,
-  imports: [DatePipe, RouterLink, I18N],
+  imports: [DatePipe, RouterLink, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
   <header class="a-head"><h1 class="m-hide">{{ 'Signalements' | t }}</h1></header>
@@ -29,9 +32,9 @@ interface ReportedReview { id: string; artisanId: string; client: string; rating
         @if (r.sameTargetCount > 1) { <span class="rp-count">{{ r.sameTargetCount | tn: '{n} signalement' : '{n} signalements' }}</span> }
         <span class="muted small rp-date">{{ r.createdAt | date:'d MMM, HH:mm' }}</span>
       </div>
-      <div class="small" [innerHTML]="'Visé : <strong>{target}</strong> · signalé par {reporter}' | thtml: { target: r.targetUserName || '—', reporter: r.reporterName }"></div>
+      <div class="small" [innerHTML]="'Visé : <strong>{target}</strong> · signalé par {reporter}' | thtml: { target: r.targetUserName || '—', reporter: r.reporterName || robot }"></div>
       @if (r.excerpt) { <blockquote class="rp-excerpt" dir="auto">{{ r.excerpt }}</blockquote> }
-      @if (r.details) { <div class="small muted">{{ 'Précisions :' | t }} <span dir="auto">{{ r.details }}</span></div> }
+      @if (r.details) { <div class="small muted">{{ (r.reporterId ? 'Précisions :' : 'Mot repéré :') | t }} <span dir="auto">{{ r.details }}</span></div> }
       <div class="rp-actions">
         @if (r.targetType === 0) { <a class="btn btn-flat btn-sm" [routerLink]="['/publications', r.targetId]" target="_blank">{{ 'Voir la publication' | t }}</a> }
         @if (r.targetType === 3) { <a class="btn btn-flat btn-sm" [routerLink]="['/marketplace', r.targetId]" target="_blank">{{ 'Voir l’annonce' | t }}</a> }
@@ -42,13 +45,18 @@ interface ReportedReview { id: string; artisanId: string; client: string; rating
         @if (r.targetType !== 1) {
           <button class="btn btn-secondary btn-sm" [disabled]="busy[r.id]" (click)="resolve(r, 'delete')">{{ 'Supprimer le contenu' | t }}</button>
         }
-        @if (r.targetUserId) {
-          <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[r.id]" (click)="resolve(r, 'suspend')">{{ 'Suspendre le compte' | t }}</button>
+        @if (r.targetUserId && auth.isAdmin) {
+          <button class="btn btn-primary btn-sm rp-danger" [disabled]="busy[r.id]" (click)="aim(r)">{{ 'Suspendre le compte' | t }}</button>
         }
       </div>
     </div>
   }
   @if (loaded && !reports.length) { <p class="muted">{{ 'Aucun signalement en attente.' | t }}</p> }
+
+  @if (target; as r) {
+    <app-reason-dialog [heading]="'Suspendre {name}' | t: { name: r.targetUserName }" [hint]="'La personne ne pourra plus se connecter. Son profil et ses publications sont cachés.' | t" [confirmLabel]="'Suspendre le compte' | t"
+      [suggestions]="reasons" [durations]="durations" [days]="7" [danger]="true" [busy]="!!busy[r.id]" (confirmed)="suspend(r, $event)" (cancel)="aim(null)" />
+  }
 
   <h2>{{ 'Avis signalés' | t }}</h2>
   @for (r of reported; track r.id) {
@@ -86,6 +94,12 @@ export class AdminReportsComponent implements OnInit {
   reports: AdminReport[] = [];
   reported: ReportedReview[] = [];
   loaded = false;
+  readonly auth = inject(AuthService);
+  readonly robot = t('YedPro (automatique)');
+  readonly reasons = suspendReasons();
+  readonly durations = suspensionDurations();
+  /** Signalement dont on suspend l'auteur du contenu : la boîte de motif est ouverte. */
+  target: AdminReport | null = null;
   busy: Record<string, boolean> = {};
 
   ngOnInit() { this.refresh(); }
@@ -98,19 +112,18 @@ export class AdminReportsComponent implements OnInit {
   }
   typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce')][k] ?? t('Contenu'); }
 
-  resolve(r: AdminReport, action: 'dismiss' | 'delete' | 'suspend') {
-    const msg = action === 'suspend' ? t('Suspendre le compte de {name} ?', { name: r.targetUserName })
-      : action === 'delete' ? t('Supprimer définitivement ce contenu ?') : null;
-    if (msg && !confirm(msg)) return;
-    this.act(r.id, this.api.adminResolveReport(r.id, action),
-      action === 'suspend' ? t('Compte suspendu.') : action === 'delete' ? t('Contenu supprimé.') : t('Signalement rejeté.'));
+  resolve(r: AdminReport, action: 'dismiss' | 'delete') {
+    if (action === 'delete' && !confirm(t('Supprimer définitivement ce contenu ?'))) return;
+    this.act(r.id, this.api.adminResolveReport(r.id, action), action === 'delete' ? t('Contenu supprimé.') : t('Signalement rejeté.'));
   }
+  aim(r: AdminReport | null) { this.target = r; }
+  suspend(r: AdminReport, d: Decision) { this.act(r.id, this.api.adminResolveReport(r.id, 'suspend', d.reason, d.days), t('Compte suspendu.')); }
   hide(r: ReportedReview) { this.act(r.id, this.api.adminHideReview(r.id), t('Avis masqué.')); }
 
   private act(id: string, call: Observable<unknown>, done: string) {
     this.busy[id] = true;
     call.subscribe({
-      next: () => { this.busy[id] = false; this.toast.show(done); this.refresh(); this.badges.refresh(); },
+      next: () => { this.busy[id] = false; this.target = null; this.toast.show(done); this.refresh(); this.badges.refresh(); },
       error: e => { this.busy[id] = false; this.toast.show(apiError(e, t('Action impossible. Réessayez.'))); }
     });
   }

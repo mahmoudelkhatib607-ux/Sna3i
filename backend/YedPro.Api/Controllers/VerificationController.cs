@@ -57,7 +57,7 @@ public class VerificationController : ApiControllerBase
     [HttpGet("documents/{id:guid}/file")]
     public async Task<IActionResult> File(Guid id)
     {
-        var file = await Dispatcher.Send(new GetVerificationFileQuery(id, CurrentUserId, User.IsInRole(Roles.Admin)),
+        var file = await Dispatcher.Send(new GetVerificationFileQuery(id, CurrentUserId, User.IsStaff()),
             HttpContext.RequestAborted);
         if (file.IsFailure) return ToActionResult(file.Error);
         Response.Headers["X-Content-Type-Options"] = "nosniff";

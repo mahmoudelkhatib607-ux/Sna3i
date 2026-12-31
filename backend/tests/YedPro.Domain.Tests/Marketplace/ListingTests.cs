@@ -11,7 +11,7 @@ public class ListingTests
     private const string Photo = "https://localhost:7100/uploads/2026/12/a.jpg";
 
     private static ListingContent Content(string title = "  Perceuse à percussion ", decimal price = 180, int photos = 1,
-        ListingCategory category = ListingCategory.Tools, string url = Photo) =>
+        int category = StandardCategories.Tools, string url = Photo) =>
         new(title, price, category, ListingCondition.Good, 1, "  ", Enumerable.Repeat(url, photos).ToList());
 
     private static Listing Published(decimal price = 180) => Listing.Publish(Seller, Content(price: price), 0, Now).Value;
@@ -31,7 +31,6 @@ public class ListingTests
     {
         Assert.Equal(ListingErrors.TitleTooShort, Listing.Publish(Seller, Content(title: " ab "), 0, Now).Error);
         Assert.Equal(ListingErrors.InvalidPrice, Listing.Publish(Seller, Content(price: -1), 0, Now).Error);
-        Assert.Equal(ListingErrors.UnknownCategory, Listing.Publish(Seller, Content(category: (ListingCategory)99), 0, Now).Error);
         Assert.Equal(ListingErrors.PhotoRequired, Listing.Publish(Seller, Content(photos: 0), 0, Now).Error);
         Assert.Equal(ListingErrors.TooManyPhotos, Listing.Publish(Seller, Content(photos: 11), 0, Now).Error);
         Assert.Equal(ListingErrors.InvalidPhoto, Listing.Publish(Seller, Content(url: "https://ailleurs.tn/a.jpg"), 0, Now).Error);
@@ -46,13 +45,13 @@ public class ListingTests
     {
         var listing = Published();
 
-        Assert.True(listing.EditBy(Seller, Content(price: 150)).IsSuccess);
+        Assert.True(listing.EditBy(Seller, Content(price: 150), Now).IsSuccess);
         Assert.Equal((150m, (decimal?)180m), (listing.Price, listing.PreviousPrice));
 
-        listing.EditBy(Seller, Content(title: "Perceuse Bosch", price: 150));
+        listing.EditBy(Seller, Content(title: "Perceuse Bosch", price: 150), Now);
         Assert.Equal((decimal?)180m, listing.PreviousPrice);
 
-        listing.EditBy(Seller, Content(price: 200));
+        listing.EditBy(Seller, Content(price: 200), Now);
         Assert.Null(listing.PreviousPrice);
     }
 
@@ -61,7 +60,7 @@ public class ListingTests
     {
         var listing = Published();
 
-        Assert.Equal(ListingErrors.NotSeller, listing.EditBy(Buyer, Content()).Error);
+        Assert.Equal(ListingErrors.NotSeller, listing.EditBy(Buyer, Content(), Now).Error);
         Assert.Equal(ListingErrors.NotSeller, listing.ChangeStatusBy(Buyer, ListingStatus.Sold).Error);
         Assert.Equal(ListingErrors.UnknownStatus, listing.ChangeStatusBy(Seller, (ListingStatus)9).Error);
     }
@@ -72,8 +71,8 @@ public class ListingTests
         const string shipped = "http://localhost:4200/demo/articles/1.jpg";
         var listing = Listing.ForDemo(Seller, Content(url: shipped), 250, Now);
 
-        Assert.True(listing.EditBy(Seller, Content(url: shipped)).IsSuccess);
-        Assert.Equal(ListingErrors.InvalidPhoto, listing.EditBy(Seller, Content(url: "http://localhost:4200/demo/autre.jpg")).Error);
+        Assert.True(listing.EditBy(Seller, Content(url: shipped), Now).IsSuccess);
+        Assert.Equal(ListingErrors.InvalidPhoto, listing.EditBy(Seller, Content(url: "http://localhost:4200/demo/autre.jpg"), Now).Error);
     }
 
     [Fact]
@@ -85,7 +84,7 @@ public class ListingTests
         Assert.Equal(ListingErrors.CannotContactSelf, listing.RecordInquiry(Seller, conversation, Now).Error);
         listing.ChangeStatusBy(Seller, ListingStatus.Reserved);
         Assert.True(listing.RecordInquiry(Buyer, conversation, Now).IsSuccess);
-        var inquired = Assert.IsType<ListingInquired>(Assert.Single(listing.GetDomainEvents()));
+        var inquired = Assert.Single(listing.GetDomainEvents().OfType<ListingInquired>());
         Assert.Equal((listing.Id, Seller, Buyer, conversation), (inquired.ListingId, inquired.SellerId, inquired.BuyerId, inquired.ConversationId));
 
         listing.ChangeStatusBy(Seller, ListingStatus.Sold);

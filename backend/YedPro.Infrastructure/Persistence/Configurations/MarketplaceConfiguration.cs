@@ -9,6 +9,8 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
     {
         b.HasIndex(l => new { l.Status, l.CreatedAt });
         b.HasIndex(l => new { l.SellerId, l.CreatedAt });
+        b.Property(l => l.CategoryId).HasColumnName("Category"); // sans clé étrangère : un rayon utilisé ne se supprime pas (cas d'utilisation)
+        b.HasIndex(l => l.CategoryId);
         b.Property(l => l.Title).HasMaxLength(Listing.TitleMaxLength);
         b.Property(l => l.Description).HasMaxLength(Listing.DescriptionMaxLength);
         b.Property(l => l.WithdrawalReason).HasMaxLength(Listing.WithdrawalReasonMaxLength);

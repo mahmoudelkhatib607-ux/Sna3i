@@ -2,22 +2,7 @@ import { formatDate } from '@angular/common';
 import { LANG_INFO, num, t, tn } from '../../core/i18n/i18n';
 import { ListingCondition } from '../../core/models/models';
 
-/** Rayons de la marketplace ; `id` = valeur de ListingCategory côté serveur. */
-export const CATEGORIES: readonly { id: number; label: string; icon: string }[] = [
-  { id: 0, get label() { return t('Outils et machines'); }, icon: 'toolbox' },
-  { id: 1, get label() { return t('Matériaux de construction'); }, icon: 'layers' },
-  { id: 2, get label() { return t('Carrelage et faïence'); }, icon: 'grid' },
-  { id: 3, get label() { return t('Peinture et enduits'); }, icon: 'brush' },
-  { id: 4, get label() { return t('Plomberie et sanitaires'); }, icon: 'drop' },
-  { id: 5, get label() { return t('Électricité et éclairage'); }, icon: 'bulb' },
-  { id: 6, get label() { return t('Bois et panneaux'); }, icon: 'tree' },
-  { id: 7, get label() { return t('Portes et fenêtres'); }, icon: 'window' },
-  { id: 8, get label() { return t('Fer forgé et métal'); }, icon: 'fire' },
-  { id: 9, get label() { return t('Meubles et créations d’artisans'); }, icon: 'couch' },
-  { id: 10, get label() { return t('Matériel de chantier'); }, icon: 'truck' },
-  { id: 11, get label() { return t('Autres'); }, icon: 'box' }
-];
-export const categoryName = (id: number) => CATEGORIES.find(c => c.id === id)?.label ?? '';
+export { CATEGORIES, categoriesFor, categoryName } from '../../core/services/catalog';
 
 export const CONDITIONS: readonly { id: ListingCondition; label: string }[] = [
   { id: 0, get label() { return t('Neuf'); } }, { id: 1, get label() { return t('Comme neuf'); } }, { id: 2, get label() { return t('Bon état'); } }, { id: 3, get label() { return t('Usé, fonctionne'); } }

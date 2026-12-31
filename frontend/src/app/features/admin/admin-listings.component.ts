@@ -14,7 +14,8 @@ import { t } from '../../core/i18n/i18n';
 import { CATEGORIES, categoryName, priceText } from '../marketplace/catalog';
 import { AdminBadgesService } from './admin-badges.service';
 import { listingState, withdrawReasons } from './admin-action-text';
-import { ReasonDialogComponent } from './reason-dialog.component';
+import { ExportButtonComponent } from './export-button.component';
+import { Decision, ReasonDialogComponent } from './reason-dialog.component';
 
 const PAGE = 20;
 const STATES: AdminListingState[] = ['All', 'Online', 'Reserved', 'Sold', 'Reported', 'Withdrawn'];
@@ -23,12 +24,13 @@ const STATES: AdminListingState[] = ['All', 'Online', 'Reserved', 'Sold', 'Repor
 @Component({
   selector: 'app-admin-listings',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, IconComponent, ReasonDialogComponent, I18N],
+  imports: [DatePipe, FormsModule, RouterLink, IconComponent, ExportButtonComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
   <header class="a-head">
     <div><h1 class="m-hide">{{ 'Annonces de la marketplace' | t }}</h1>
       @if (page) { <p>{{ page.all | tn: '{n} annonce' : '{n} annonces' }} · {{ page.reported | tn: '{n} signalée' : '{n} signalées' }}</p> }</div>
+    <app-export-button class="a-end" kind="listings" [label]="'Exporter en Excel' | t" />
   </header>
   <div class="card">
     <form class="a-filters" (ngSubmit)="load()">
@@ -146,7 +148,7 @@ export class AdminListingsComponent implements OnInit {
 
   ask(l: AdminListing) { this.target = l; }
   close() { this.target = null; }
-  withdraw(l: AdminListing, reason: string) { this.act(this.api.adminWithdrawListing(l.id, reason), t('Annonce retirée.')); }
+  withdraw(l: AdminListing, d: Decision) { this.act(this.api.adminWithdrawListing(l.id, d.reason), t('Annonce retirée.')); }
   restore(l: AdminListing) { this.act(this.api.adminRestoreListing(l.id), t('Annonce remise en ligne.')); }
 
   private act(call: ReturnType<ApiService['adminRestoreListing']>, done: string) {

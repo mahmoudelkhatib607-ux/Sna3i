@@ -114,7 +114,7 @@ export class MobileBarComponent {
     // Dans l'administration, on remonte d'un niveau : une fiche vers la liste (avec ses filtres), une rubrique vers le tableau de bord.
     const sheet = this.path.startsWith('/admin/utilisateurs/');
     if (this.path.startsWith('/admin/') && !(sheet && this.visited > 1)) {
-      this.router.navigateByUrl(sheet ? '/admin/utilisateurs' : '/admin');
+      this.router.navigateByUrl(sheet ? (this.auth.isAdmin ? '/admin/utilisateurs' : '/admin/signalements') : '/admin');
       return;
     }
     if (this.visited > 1) this.location.back();

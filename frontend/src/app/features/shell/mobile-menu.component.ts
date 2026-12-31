@@ -51,6 +51,7 @@ interface Shortcut { icon: string; label: string; link: string; }
         <a class="mm-row" routerLink="/enregistrements"><app-icon name="bookmark" [size]="24" /><span>{{ 'Enregistrements' | t }}</span></a>
         <a class="mm-row" routerLink="/parametres/blocages"><app-icon name="block" [size]="24" /><span>{{ 'Personnes bloquées' | t }}</span></a>
       }
+      <a class="mm-row" routerLink="/aide"><app-icon name="info" [size]="24" /><span>{{ 'Contacter YedPro' | t }}</span></a>
       <button class="mm-row" (click)="langOpen = !langOpen" [attr.aria-expanded]="langOpen">
         <app-icon name="globe" [size]="24" /><span>{{ 'Langue' | t }}<small>{{ langLabel }}</small></span>
         <app-icon [name]="langOpen ? 'chevronUp' : 'chevronDown'" [size]="20" />
@@ -138,7 +139,7 @@ export class MobileMenuComponent {
     ] : []),
     { icon: 'verify', label: t('Vérification du compte'), link: '/verification' },
     { icon: 'notifications', label: t('Notifications'), link: '/notifications' },
-    ...(this.auth.isAdmin ? [{ icon: 'admin', label: t('Administration'), link: '/admin' }] : [])
+    ...(this.auth.isStaff ? [{ icon: 'admin', label: t('Administration'), link: '/admin' }] : [])
   ];
 
   get pushState(): string {

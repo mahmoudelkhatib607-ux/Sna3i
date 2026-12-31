@@ -1,4 +1,4 @@
-// Scénario déterministe du test de contrat : appelle les 105 endpoints HTTP de l'API YedPro
+// Scénario déterministe du test de contrat : appelle les 158 endpoints HTTP de l'API YedPro
 // (cas nominaux et cas d'erreur) et enregistre chaque réponse normalisée.
 //
 //   node run.mjs <apiUrl> <fichier de sortie> [dossier de la DLL lancée]
@@ -14,7 +14,7 @@ import { httpRequest, multipart } from './http.mjs';
 import { createNormalizer } from './normalize.mjs';
 
 // ---------------------------------------------------------------------------------------------
-// Les 105 endpoints du contrat (méthode + route) : la couverture est vérifiée en fin d'exécution.
+// Les 158 endpoints du contrat (méthode + route) : la couverture est vérifiée en fin d'exécution.
 // ---------------------------------------------------------------------------------------------
 export const ENDPOINTS = `
 GET /appointments
@@ -145,11 +145,41 @@ POST /marketplace/{id}/contact
 POST /marketplace/{id}/save
 DELETE /marketplace/{id}/save
 GET /site/marketplace/{id}
+GET /catalog
+GET /admin/trades
+POST /admin/trades
+PUT /admin/trades/{id}
+DELETE /admin/trades/{id}
+GET /admin/categories
+POST /admin/categories
+PUT /admin/categories/{id}
+DELETE /admin/categories/{id}
+GET /admin/words
+POST /admin/words
+DELETE /admin/words/{id}
+GET /admin/team
+POST /admin/team
+DELETE /admin/team/{id}
+GET /admin/broadcasts
+GET /admin/broadcasts/audience
+POST /admin/broadcasts
+POST /admin/artisans/{id}/feature
+DELETE /admin/artisans/{id}/feature
+GET /admin/exports/users
+GET /admin/exports/quotes
+GET /admin/exports/listings
+GET /admin/support
+POST /admin/support/{id}/reply
+POST /admin/support/{id}/close
+POST /support
+GET /support/mine
+POST /support/{id}/messages
+GET /users/me/roles
 `.trim().split('\n').map(l => l.trim());
 
 const GUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 const endpointKey = (method, path) =>
-  `${method} ${path.split('?')[0].replace(GUID_RE, '{}').replace(/^\/hashtags\/.+/, '/hashtags/{}').replace(/\/+$/, '').toLowerCase()}`;
+  `${method} ${path.split('?')[0].replace(GUID_RE, '{}').replace(/^(\/admin\/(?:trades|categories|words))\/\d+$/, '$1/{}').replace(/^\/hashtags\/.+/, '/hashtags/{}').replace(/\/+$/, '').toLowerCase()}`;
 const ENDPOINT_KEYS = new Map(ENDPOINTS.map(e => {
   const [m, p] = e.split(' ');
   return [endpointKey(m, p.replace(/\{[^}]+\}/g, '00000000-0000-0000-0000-000000000000')), e];
@@ -649,7 +679,7 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   r = await call('Annonce : vendue par un client', 'POST', '/marketplace', { as: tok.C, json: { ...ad, title: 'Sac de ciment', price: 0, category: 1 }, expect: 200 });
   const AD2 = r.body?.id ?? ABSENT;
   await call('Marketplace : liste publique', 'GET', '/marketplace?q=porte%20massif&category=7&maxPrice=300&sort=1&sellerId=' + id.A, { expect: 200 });
-  await call('Marketplace : catégorie inconnue', 'GET', '/marketplace?category=99', { expect: 400 });
+  await call('Marketplace : catégorie inconnue', 'GET', '/marketplace?category=99', { expect: 200 });
   await call('Annonce : fiche publique', 'GET', `/marketplace/${AD}`, { expect: 200 });
   await call('Annonce : page du site', 'GET', `/site/marketplace/${AD}`, { expect: 200 });
   await call('Annonce : fiche inexistante', 'GET', `/marketplace/${ABSENT}`, { expect: 404 });
@@ -748,6 +778,87 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Historique par un client', 'GET', '/admin/actions', { as: tok.C, expect: 403 });
   await call('Tableau de bord (admin)', 'GET', '/admin/dashboard?days=7', { as: tok.AD, expect: 200 });
   await call('Tableau de bord sans jeton', 'GET', '/admin/dashboard', { expect: 401 });
+
+  // ===== 17 bis. Réglages de l'administration =====
+  log('[run] réglages de l’administration, aide');
+  const nb = async (label, path, as = tok.AD) => (await call(label, 'GET', path, { as, expect: 200 })).body;
+  await call('Suspension : durée inconnue', 'POST', `/admin/users/${id.H}/suspend`, { as: tok.AD, json: { reason: 'Test', days: 5 }, expect: 400 });
+  await call('Suspension de 7 jours', 'POST', `/admin/users/${id.H}/suspend`, { as: tok.AD, json: { reason: 'Test', days: 7 }, expect: 204 });
+  await call('Suspension levée', 'POST', `/admin/users/${id.H}/reactivate`, { as: tok.AD, expect: 204 });
+
+  await call('Catalogue public', 'GET', '/catalog', { expect: 200 });
+  await call('Métier : ajout par un client', 'POST', '/admin/trades', { as: tok.C, json: { name: 'Vitrier' }, expect: 403 });
+  await call('Métier : nom trop court', 'POST', '/admin/trades', { as: tok.AD, json: { name: 'ab' }, expect: 400 });
+  const TR = (await call('Métier : ajout', 'POST', '/admin/trades', { as: tok.AD, json: { name: 'Vitrier', nameAr: 'بلّار' }, expect: 200 })).body;
+  await call('Métier : nom déjà pris', 'POST', '/admin/trades', { as: tok.AD, json: { name: 'vitrier' }, expect: 409 });
+  await call('Métier : masqué', 'PUT', `/admin/trades/${TR}`, { as: tok.AD, json: { name: 'Vitrier', nameAr: 'بلّار', isArchived: true }, expect: 204 });
+  await call('Métiers proposés (sans le masqué)', 'GET', '/trades', { expect: 200 });
+  await call('Demande dans un métier masqué', 'POST', '/job-requests', { as: tok.C, json: { title: 'Changer une vitre', description: 'Vitre cassée dans la cuisine.', tradeId: TR, cityId: 1 }, expect: 400 });
+  await call('Métiers (admin)', 'GET', '/admin/trades', { as: tok.AD, expect: 200 });
+  await call('Métier utilisé : suppression refusée', 'DELETE', '/admin/trades/1', { as: tok.AD, expect: 409 });
+  await call('Métier : suppression', 'DELETE', `/admin/trades/${TR}`, { as: tok.AD, expect: 204 });
+  await call('Métier : déjà supprimé', 'DELETE', `/admin/trades/${TR}`, { as: tok.AD, expect: 404 });
+
+  const CT = (await call('Catégorie : ajout', 'POST', '/admin/categories', { as: tok.AD, json: { name: 'Jardin', nameAr: 'حديقة', icon: 'tree' }, expect: 200 })).body;
+  await call('Catégorie : nom déjà pris', 'POST', '/admin/categories', { as: tok.AD, json: { name: 'Jardin' }, expect: 409 });
+  await call('Catégorie : masquée', 'PUT', `/admin/categories/${CT}`, { as: tok.AD, json: { name: 'Jardin et piscine', icon: 'tree', isArchived: true }, expect: 204 });
+  await call('Annonce dans une catégorie masquée', 'POST', '/marketplace', { as: tok.A, json: { ...ad, category: CT }, expect: 400 });
+  await call('Catégories (admin)', 'GET', '/admin/categories', { as: tok.AD, expect: 200 });
+  await call('Catégorie utilisée : suppression refusée', 'DELETE', '/admin/categories/7', { as: tok.AD, expect: 409 });
+  await call('Catégorie : suppression', 'DELETE', `/admin/categories/${CT}`, { as: tok.AD, expect: 204 });
+
+  await call('Mot interdit : trop court', 'POST', '/admin/words', { as: tok.AD, json: { text: 'a', kind: 0 }, expect: 400 });
+  await call('Mot interdit : ajout', 'POST', '/admin/words', { as: tok.AD, json: { text: 'Chèque volé', kind: 1 }, expect: 204 });
+  await call('Mot interdit : déjà là', 'POST', '/admin/words', { as: tok.AD, json: { text: 'cheque VOLE', kind: 1 }, expect: 409 });
+  const word = (await nb('Mots interdits', '/admin/words')).find(w => w.text === 'Chèque volé')?.id ?? 0;
+  const PW = idOf(await call('Publication avec un mot interdit', 'POST', '/posts', { as: tok.A, json: { description: 'Paiement par CHEQUE VOLE accepté', tradeId: 1, cityId: 1 }, expect: 200 }));
+  const auto = (await nb('Signalement automatique', '/admin/reports')).find(x => x.targetId === PW);
+  if (!auto) unexpected.push({ step: 'Signalement automatique', expected: 'un signalement', got: 'aucun' });
+  await call('Signalement automatique traité', 'POST', `/admin/reports/${auto?.id ?? ABSENT}/resolve`, { as: tok.AD, json: { action: 'delete' }, expect: 204 });
+  await call('Mot interdit : retrait', 'DELETE', `/admin/words/${word}`, { as: tok.AD, expect: 204 });
+
+  await call('Équipe : compte inconnu', 'POST', '/admin/team', { as: tok.AD, json: { email: `personne@${DOMAIN}`, role: 'Moderator' }, expect: 404 });
+  await call('Équipe : rôle inconnu', 'POST', '/admin/team', { as: tok.AD, json: { email: `client@${DOMAIN}`, role: 'Chef' }, expect: 400 });
+  await call('Équipe : nouveau modérateur', 'POST', '/admin/team', { as: tok.AD, json: { email: `client@${DOMAIN}`, role: 'Moderator' }, expect: 204 });
+  await call('Équipe', 'GET', '/admin/team', { as: tok.AD, expect: 200 });
+  await call('Mes rôles (modérateur)', 'GET', '/users/me/roles', { as: tok.C, expect: 200 });
+  await call('Modérateur : signalements', 'GET', '/admin/reports', { as: tok.C, expect: 200 });
+  await call('Modérateur : comptes', 'GET', '/admin/users', { as: tok.C, expect: 403 });
+  await call('Équipe : retrait', 'DELETE', `/admin/team/${id.C}`, { as: tok.AD, expect: 204 });
+  await call('Ancien modérateur : signalements', 'GET', '/admin/reports', { as: tok.C, expect: 403 });
+  await call('Équipe : se retirer soi-même', 'DELETE', `/admin/team/${id.AD}`, { as: tok.AD, expect: 400 });
+
+  await call('Mise en avant : durée inconnue', 'POST', `/admin/artisans/${id.A}/feature`, { as: tok.AD, json: { days: 8 }, expect: 400 });
+  await call('Mise en avant', 'POST', `/admin/artisans/${id.A}/feature`, { as: tok.AD, json: { days: 30 }, expect: 204 });
+  await call('Comptes mis en avant', 'GET', '/admin/users?badge=Featured', { as: tok.AD, expect: 200 });
+  r = await call('Recherche : mis en avant d’abord', 'GET', '/artisans?take=2', { expect: 200 });
+  if (r.body?.[0]?.userId !== id.A || !r.body[0].isFeatured) unexpected.push({ step: 'Recherche : mis en avant d’abord', expected: id.A, got: r.body?.[0]?.userId });
+  await call('Fin de la mise en avant', 'DELETE', `/admin/artisans/${id.A}/feature`, { as: tok.AD, expect: 204 });
+
+  await call('Message à tous : destinataires', 'GET', '/admin/broadcasts/audience?tradeId=5&governorate=Sfax', { as: tok.AD, expect: 200 });
+  await call('Message à tous : vide', 'POST', '/admin/broadcasts', { as: tok.AD, json: { title: ' ', body: 'x' }, expect: 400 });
+  await call('Message à tous : par un client', 'POST', '/admin/broadcasts', { as: tok.C, json: { title: 'x', body: 'x' }, expect: 403 });
+  await call('Message à tous : clients de Tunis', 'POST', '/admin/broadcasts', { as: tok.AD, json: { title: 'Nouveau', body: 'La marketplace est ouverte.', titleAr: 'جديد', bodyAr: 'السوق مفتوح.', role: 'Client', governorate: 'Tunis' }, expect: 200 });
+  await call('Messages envoyés', 'GET', '/admin/broadcasts', { as: tok.AD, expect: 200 });
+
+  await call('Export Excel : devis', 'GET', '/admin/exports/quotes', { as: tok.AD, expect: 200 });
+  await call('Export Excel : comptes filtrés', 'GET', '/admin/exports/users?role=Artisan&governorate=Tunis', { as: tok.AD, expect: 200 });
+  await call('Export Excel : annonces', 'GET', '/admin/exports/listings', { as: tok.AD, expect: 200 });
+  await call('Export inconnu', 'GET', '/admin/exports/secrets', { as: tok.AD, expect: 404 });
+
+  await call('Aide : sans compte ni e-mail', 'POST', '/support', { json: { topic: 0, message: 'Je ne peux plus entrer.' }, expect: 400 });
+  await call('Aide : sans compte', 'POST', '/support', { json: { topic: 0, message: 'Je ne peux plus entrer.', name: 'Visiteur', email: `visiteur@${DOMAIN}` }, expect: 204 });
+  await call('Aide : demande', 'POST', '/support', { as: tok.C, json: { topic: 1, message: 'La photo ne part pas.' }, expect: 204 });
+  const HELP = (await nb('Mes demandes d’aide', '/support/mine', tok.C))[0]?.id ?? ABSENT;
+  await call('Aide : compléter la demande d’un autre', 'POST', `/support/${HELP}/messages`, { as: tok.A, json: { message: 'intrus' }, expect: 404 });
+  await call('Aide : compléter', 'POST', `/support/${HELP}/messages`, { as: tok.C, json: { message: 'Sur téléphone.' }, expect: 204 });
+  await call('Demandes d’aide par un client', 'GET', '/admin/support', { as: tok.C, expect: 403 });
+  const guest = (await nb('Demandes d’aide (équipe)', '/admin/support?status=Waiting')).items.find(x => !x.userId)?.id ?? ABSENT;
+  await call('Aide : répondre à un visiteur', 'POST', `/admin/support/${guest}/reply`, { as: tok.AD, json: { message: 'Bonjour' }, expect: 400 });
+  await call('Aide : réponse', 'POST', `/admin/support/${HELP}/reply`, { as: tok.AD, json: { message: 'C’est réparé.' }, expect: 204 });
+  await call('Aide : réponse reçue', 'GET', '/support/mine', { as: tok.C, expect: 200 });
+  await call('Aide : fermée', 'POST', `/admin/support/${guest}/close`, { as: tok.AD, expect: 204 });
+  await call('Historique des réglages', 'GET', '/admin/actions?group=Settings', { as: tok.AD, expect: 200 });
 
   // ===== 18. Vérification (téléphone, pièces, badge) =====
   await call('Langue de l’artisan : arabe', 'PUT', '/users/me/language', { as: tok.A, json: { language: 'ar' }, expect: 204 });

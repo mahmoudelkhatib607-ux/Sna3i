@@ -15,6 +15,7 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
 
     public async Task<Result<IReadOnlyList<ArtisanCardDto>>> Handle(SearchArtisansQuery search, CancellationToken ct)
     {
+        var now = DateTime.UtcNow;
         var suspended = SocialRules.Suspended(db);
         var query = db.ArtisanProfiles.AsNoTracking().Where(p => !suspended.Contains(p.UserId));
         if (search.ViewerId is { } me)
@@ -57,12 +58,13 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
         {
             // Phase 1 : positions (ville) de tous les candidats, tri par distance en mémoire.
             var points = await query.Where(p => p.User.City != null)
-                .Select(p => new { p.UserId, p.User.City!.Latitude, p.User.City.Longitude, p.IsVerified, p.AverageRating })
+                .Select(p => new { p.UserId, p.User.City!.Latitude, p.User.City.Longitude, p.IsVerified, p.AverageRating, Featured = p.FeaturedUntil > now })
                 .ToListAsync(ct);
             var ranked = points
-                .Select(x => new { x.UserId, x.IsVerified, x.AverageRating, D = Geo.DistanceKm(lat!.Value, lng!.Value, x.Latitude, x.Longitude) })
+                .Select(x => new { x.UserId, x.IsVerified, x.AverageRating, x.Featured, D = Geo.DistanceKm(lat!.Value, lng!.Value, x.Latitude, x.Longitude) })
                 .Where(x => radiusKm is null || x.D <= radiusKm)
                 .OrderBy(x => Math.Round(x.D, 1))
+                .ThenByDescending(x => !topRated && x.Featured)
                 .ThenByDescending(x => topRated ? x.AverageRating : (x.IsVerified ? 1 : 0))
                 .ThenByDescending(x => x.AverageRating)
                 .Skip(skip);
@@ -75,7 +77,7 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
         {
             query = topRated
                 ? query.OrderByDescending(p => p.AverageRating).ThenByDescending(p => p.ReviewsCount)
-                : query.OrderByDescending(p => p.IsVerified).ThenByDescending(p => p.AverageRating);
+                : query.OrderByDescending(p => p.FeaturedUntil > now).ThenByDescending(p => p.IsVerified).ThenByDescending(p => p.AverageRating);
             var paged = query.Skip(skip);
             if (take > 0) paged = paged.Take(take);
             ids = await paged.Select(p => p.UserId).ToListAsync(ct);
@@ -90,6 +92,7 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
                 p.ArtisanTrades.Select(at => at.Trade.Name).ToArray(),
                 p.AverageRating, p.ReviewsCount, p.IsVerified, p.Availability),
             p.AcceptsUrgent,
+            Featured = p.FeaturedUntil > now,
             Lat = p.User.City != null ? (double?)p.User.City.Latitude : null,
             Lng = p.User.City != null ? (double?)p.User.City.Longitude : null
         }).ToListAsync(ct);
@@ -103,6 +106,7 @@ internal sealed class SearchArtisansHandler(AppDbContext db)
             return c.Card with
             {
                 AcceptsUrgent = c.AcceptsUrgent,
+                IsFeatured = c.Featured,
                 DistanceKm = distances.TryGetValue(id, out var d) ? d : null,
                 Lat = jLat,
                 Lng = jLng

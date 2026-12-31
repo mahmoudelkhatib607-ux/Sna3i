@@ -1,7 +1,7 @@
 namespace YedPro.Application.Moderation.Commands;
 
-/// <summary>L'administrateur suspend directement un compte, avec un motif (verrouillage sans date de fin).</summary>
-public sealed record SuspendUserCommand(Guid AdminId, Guid UserId, string? Reason) : ICommand;
+/// <summary>L'administrateur suspend directement un compte, avec un motif, pour quelques jours ou sans fin.</summary>
+public sealed record SuspendUserCommand(Guid AdminId, Guid UserId, string? Reason, int? Days = null) : ICommand;
 
 /// <summary>L'administrateur réactive un compte suspendu. Sans effet si le compte n'est pas suspendu.</summary>
 public sealed record ReactivateUserCommand(Guid AdminId, Guid UserId) : ICommand;
@@ -11,7 +11,7 @@ internal sealed class SuspendUserHandler(IAccountSuspension accounts, ISuspensio
 {
     public async Task<Result<Unit>> Handle(SuspendUserCommand cmd, CancellationToken ct)
     {
-        var done = await AccountSuspender.SuspendAsync(accounts, history, journal, cmd.UserId, cmd.AdminId, cmd.Reason,
+        var done = await AccountSuspender.SuspendAsync(accounts, history, journal, cmd.UserId, cmd.AdminId, cmd.Reason, cmd.Days,
             clock.GetUtcNow().UtcDateTime, ct);
         return done.IsFailure ? done.Error : Unit.Value;
     }

@@ -34,6 +34,7 @@ const PAGE = 30;
         <option value="Verifications">{{ 'Vérifications' | t }}</option>
         <option value="Contents">{{ 'Contenus retirés ou supprimés' | t }}</option>
         <option value="Reports">{{ 'Signalements rejetés' | t }}</option>
+        <option value="Settings">{{ 'Réglages, équipe et messages' | t }}</option>
       </select>
       <button class="btn btn-secondary" type="submit"><app-icon name="search" [size]="18" /> {{ 'Rechercher' | t }}</button>
     </form>
@@ -46,8 +47,8 @@ const PAGE = 30;
           <span class="a-ic" [class.red]="k.red"><app-icon [name]="k.icon" [size]="20" /></span>
           <div>
             @if (a.userId) { <a class="who" [routerLink]="['/admin/utilisateurs', a.userId]"><strong>{{ text(a) }}</strong></a> } @else { <strong>{{ text(a) }}</strong> }
-            @if (a.subject) { <p dir="auto">« {{ a.subject }} »</p> }
-            @if (a.reason) { <p>{{ 'Motif :' | t }} <span dir="auto">{{ a.reason | t }}</span></p> }
+            @if (a.subject) { <p dir="auto">« {{ a.subject | t }} »</p> }
+            @if (a.reason) { <p>@if (a.kind !== 12) { {{ 'Motif :' | t }} }<span dir="auto">{{ a.reason | t }}</span></p> }
           </div>
           <time [attr.datetime]="a.createdAt">{{ a.createdAt | date:'HH:mm' }}</time>
         </div>

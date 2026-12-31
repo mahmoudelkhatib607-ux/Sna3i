@@ -33,10 +33,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<Suspension> Suspensions => Set<Suspension>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
+    public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
+    public DbSet<BannedWord> BannedWords => Set<BannedWord>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
     public DbSet<JobRequest> JobRequests => Set<JobRequest>();
     public DbSet<JobRequestPhoto> JobRequestPhotos => Set<JobRequestPhoto>();
     public DbSet<JobRequestResponse> JobRequestResponses => Set<JobRequestResponse>();
     public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<ListingCategory> ListingCategories => Set<ListingCategory>();
     public DbSet<SavedListing> SavedListings => Set<SavedListing>();
     public DbSet<AvailabilitySlot> AvailabilitySlots => Set<AvailabilitySlot>();
     public DbSet<Appointment> Appointments => Set<Appointment>();

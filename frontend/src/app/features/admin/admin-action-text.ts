@@ -16,7 +16,18 @@ const KINDS: readonly Kind[] = [
   { icon: 'trash', red: true, get full() { return t('{admin} a supprimé un commentaire de {name}'); }, get short() { return t('Commentaire supprimé'); } },
   { icon: 'trash', red: true, get full() { return t('{admin} a supprimé une annonce de {name}'); }, get short() { return t('Annonce supprimée'); } },
   { icon: 'market', red: true, get full() { return t('{admin} a retiré une annonce de {name}'); }, get short() { return t('Annonce retirée'); } },
-  { icon: 'market', get full() { return t('{admin} a remis en ligne une annonce de {name}'); }, get short() { return t('Annonce remise en ligne'); } }
+  { icon: 'market', get full() { return t('{admin} a remis en ligne une annonce de {name}'); }, get short() { return t('Annonce remise en ligne'); } },
+  { icon: 'trophy', get full() { return t('{admin} a mis en avant {name}'); }, get short() { return t('Mis en avant'); } },
+  { icon: 'trophy', get full() { return t('{admin} a arrêté la mise en avant de {name}'); }, get short() { return t('Mise en avant arrêtée'); } },
+  { icon: 'campaign', get full() { return t('{admin} a envoyé un message à tous'); }, get short() { return t('Message à tous'); } },
+  { icon: 'wrench', get full() { return t('{admin} a ajouté un métier ou une catégorie'); }, get short() { return t('Ajouté'); } },
+  { icon: 'wrench', get full() { return t('{admin} a modifié un métier ou une catégorie'); }, get short() { return t('Modifié'); } },
+  { icon: 'trash', red: true, get full() { return t('{admin} a supprimé un métier ou une catégorie'); }, get short() { return t('Supprimé'); } },
+  { icon: 'shield', get full() { return t('{admin} a donné un accès à {name}'); }, get short() { return t('Accès donné'); } },
+  { icon: 'shield', red: true, get full() { return t('{admin} a retiré l’accès de {name}'); }, get short() { return t('Accès retiré'); } },
+  { icon: 'eyeOff', get full() { return t('{admin} a ajouté un mot interdit'); }, get short() { return t('Mot ajouté'); } },
+  { icon: 'eyeOff', get full() { return t('{admin} a retiré un mot interdit'); }, get short() { return t('Mot retiré'); } },
+  { icon: 'download', get full() { return t('{admin} a téléchargé une liste Excel'); }, get short() { return t('Liste Excel'); } }
 ];
 
 export const actionKind = (a: AdminAction): Kind => KINDS[a.kind] ?? { icon: 'info', full: '{admin} — {name}', short: '' };

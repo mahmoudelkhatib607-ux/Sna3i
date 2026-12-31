@@ -20,7 +20,7 @@ public class MarketplaceController : ApiControllerBase
     /// <summary>GET /marketplace — annonces à vendre, par texte, rayon, lieu, prix, état ou vendeur.</summary>
     [AllowAnonymous]
     [HttpGet]
-    public Task<ActionResult<IReadOnlyList<ListingCardDto>>> Search([FromQuery] string? q, [FromQuery] ListingCategory? category,
+    public Task<ActionResult<IReadOnlyList<ListingCardDto>>> Search([FromQuery] string? q, [FromQuery] int? category,
         [FromQuery] string? governorate, [FromQuery] int? cityId, [FromQuery] decimal? minPrice, [FromQuery] decimal? maxPrice,
         [FromQuery] ListingCondition? condition, [FromQuery] Guid? sellerId, [FromQuery] ListingSort sort = ListingSort.Recent,
         [FromQuery] int page = 1, [FromQuery] int size = 24) =>
@@ -29,7 +29,7 @@ public class MarketplaceController : ApiControllerBase
     /// <summary>GET /marketplace/{id} — une annonce (lien permanent).</summary>
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
-    public Task<ActionResult<ListingDto>> Get(Guid id) => Send(new GetListingQuery(ViewerId, id, User.IsInRole(Roles.Admin)));
+    public Task<ActionResult<ListingDto>> Get(Guid id) => Send(new GetListingQuery(ViewerId, id, User.IsStaff()));
 
     /// <summary>GET /marketplace/mine — mes annonces, vendues comprises.</summary>
     [HttpGet("mine")]

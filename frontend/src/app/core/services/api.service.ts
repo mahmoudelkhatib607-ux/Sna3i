@@ -3,6 +3,7 @@ import { HttpClient, HttpEventType, HttpParams } from '@angular/common/http';
 import { from, map, retry, switchMap, tap, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AdminBroadcast, AdminCatalogItem, AdminSupportRequest, BannedWord, CatalogKind, StaffMember, SupportRequest,
   AdminActionGroup, AdminActionsPage, AdminDashboard, AdminListingsPage, AdminListingState, AdminUserRow, AdminUserSheet, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
@@ -26,6 +27,8 @@ export interface NewJobRequest {
 }
 
 export interface ReactResult { likesCount: number; liked: boolean; myReaction: ReactionType | null; topReactions: ReactionType[]; }
+
+type CatalogInput = { name: string; nameAr: string; icon: string; isArchived: boolean };
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -270,7 +273,8 @@ export class ApiService {
   adminUsers(filters: Record<string, string>, skip: number, take: number) {
     return this.http.get<{ total: number; items: AdminUserRow[] }>(`${this.api}/admin/users`, { params: { ...filters, skip, take } });
   }
-  adminSuspendUser(id: string, reason: string) { return this.http.post(`${this.api}/admin/users/${id}/suspend`, { reason }); }
+  /** `days` : null = sans fin. */
+  adminSuspendUser(id: string, reason: string, days: number | null) { return this.http.post(`${this.api}/admin/users/${id}/suspend`, { reason, days }); }
   adminReactivateUser(id: string) { return this.http.post(`${this.api}/admin/users/${id}/reactivate`, {}); }
   adminDashboard(days: number) { return this.http.get<AdminDashboard>(`${this.api}/admin/dashboard`, { params: { days } }); }
   adminListings(f: { q: string; category: number | null; state: AdminListingState; governorate: string; skip: number; take: number }) {
@@ -285,7 +289,43 @@ export class ApiService {
     const { adminId, ...rest } = f;
     return this.http.get<AdminActionsPage>(`${this.api}/admin/actions`, { params: adminId ? { ...rest, adminId } : rest });
   }
-  adminResolveReport(id: string, action: 'dismiss' | 'delete' | 'suspend') {
-    return this.http.post(`${this.api}/admin/reports/${id}/resolve`, { action });
+  adminResolveReport(id: string, action: 'dismiss' | 'delete' | 'suspend', reason?: string, days?: number | null) {
+    return this.http.post(`${this.api}/admin/reports/${id}/resolve`, { action, reason, days });
   }
+
+  // ---- Administration : réglages ----
+  adminFeature(id: string, days: number) { return this.http.post(`${this.api}/admin/artisans/${id}/feature`, { days }); }
+  adminStopFeaturing(id: string) { return this.http.delete(`${this.api}/admin/artisans/${id}/feature`); }
+  adminExport(kind: 'users' | 'quotes' | 'listings', filters: Record<string, string>) {
+    return this.http.get(`${this.api}/admin/exports/${kind}`, { params: filters, responseType: 'blob' });
+  }
+  adminCatalog(kind: CatalogKind) { return this.http.get<AdminCatalogItem[]>(`${this.api}/admin/${kind}`); }
+  adminAddCatalog(kind: CatalogKind, item: CatalogInput) { return this.http.post<number>(`${this.api}/admin/${kind}`, item); }
+  adminChangeCatalog(kind: CatalogKind, id: number, item: CatalogInput) { return this.http.put(`${this.api}/admin/${kind}/${id}`, item); }
+  adminRemoveCatalog(kind: CatalogKind, id: number) { return this.http.delete(`${this.api}/admin/${kind}/${id}`); }
+  adminAudience(a: { role: string; tradeId: number | null; governorate: string }) {
+    const params: Record<string, string | number> = {};
+    if (a.role) params['role'] = a.role;
+    if (a.tradeId !== null) params['tradeId'] = a.tradeId;
+    if (a.governorate) params['governorate'] = a.governorate;
+    return this.http.get<{ count: number }>(`${this.api}/admin/broadcasts/audience`, { params });
+  }
+  adminBroadcasts() { return this.http.get<AdminBroadcast[]>(`${this.api}/admin/broadcasts`); }
+  adminSendBroadcast(message: object) { return this.http.post<{ count: number }>(`${this.api}/admin/broadcasts`, message); }
+  adminTeam() { return this.http.get<StaffMember[]>(`${this.api}/admin/team`); }
+  adminAddStaff(email: string, role: string) { return this.http.post(`${this.api}/admin/team`, { email, role }); }
+  adminRemoveStaff(id: string) { return this.http.delete(`${this.api}/admin/team/${id}`); }
+  adminWords() { return this.http.get<BannedWord[]>(`${this.api}/admin/words`); }
+  adminAddWord(text: string, kind: number) { return this.http.post(`${this.api}/admin/words`, { text, kind }); }
+  adminRemoveWord(id: number) { return this.http.delete(`${this.api}/admin/words/${id}`); }
+  adminSupport(status: number, skip: number, take: number) {
+    return this.http.get<{ total: number; items: AdminSupportRequest[] }>(`${this.api}/admin/support`, { params: { status, skip, take } });
+  }
+  adminAnswerSupport(id: string, message: string) { return this.http.post(`${this.api}/admin/support/${id}/reply`, { message }); }
+  adminCloseSupport(id: string) { return this.http.post(`${this.api}/admin/support/${id}/close`, {}); }
+
+  // ---- Contacter YedPro ----
+  askSupport(request: { topic: number; message: string; name?: string; email?: string }) { return this.http.post(`${this.api}/support`, request); }
+  mySupport() { return this.http.get<SupportRequest[]>(`${this.api}/support/mine`); }
+  addToSupport(id: string, message: string) { return this.http.post(`${this.api}/support/${id}/messages`, { message }); }
 }

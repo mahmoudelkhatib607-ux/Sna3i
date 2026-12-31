@@ -149,5 +149,5 @@ public class PostsController(FileStorageService storage) : ApiControllerBase
     [Authorize]
     [HttpDelete("{postId:guid}/comments/{commentId:guid}")]
     public Task<IActionResult> DeleteComment(Guid postId, Guid commentId) =>
-        SendNoContent(new DeleteCommentCommand(CurrentUserId, postId, commentId, User.IsInRole(Roles.Admin)));
+        SendNoContent(new DeleteCommentCommand(CurrentUserId, postId, commentId, User.IsStaff()));
 }

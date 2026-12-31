@@ -3,7 +3,7 @@ import { ApiService } from '../../core/services/api.service';
 
 export interface AdminStats {
   users: number; artisans: number; verified: number; posts: number; conversations: number; quotes: number; acceptedQuotes: number;
-  reviews: number; openReports: number; pendingVerifications: number; openJobRequests: number; upcomingAppointments: number;
+  reviews: number; openReports: number; pendingVerifications: number; openJobRequests: number; upcomingAppointments: number; waitingSupport: number;
 }
 
 /** Compteurs de l'administration : pastilles du menu et « autres chiffres ». À relire après chaque décision. */

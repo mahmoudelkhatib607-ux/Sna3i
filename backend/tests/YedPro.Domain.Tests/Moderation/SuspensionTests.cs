@@ -45,6 +45,23 @@ public class SuspensionTests
     }
 
     [Fact]
+    public void Une_suspension_peut_durer_1_7_ou_30_jours()
+    {
+        Assert.Equal(Now.AddDays(7), Suspension.Decide(_user, false, _admin, "Test", Now, 7).Value.EndsAt);
+        Assert.Null(Suspension.Decide(_user, false, _admin, "Test", Now).Value.EndsAt);
+        Assert.Equal(ReportErrors.UnknownDuration, Suspension.Decide(_user, false, _admin, "Test", Now, 5).Error);
+    }
+
+    [Fact]
+    public void Une_suspension_limitee_prend_fin_toute_seule()
+    {
+        var end = new DateTimeOffset(Now).AddDays(7);
+        var user = new ApplicationUser { LockoutEnd = end, SuspendedUntil = end };
+        Assert.True(user.IsSuspended(end.AddMinutes(-5)));
+        Assert.False(user.IsSuspended(end.AddMinutes(1)));
+    }
+
+    [Fact]
     public void Un_verrou_de_quelques_minutes_n_est_pas_une_suspension()
     {
         var now = new DateTimeOffset(Now);

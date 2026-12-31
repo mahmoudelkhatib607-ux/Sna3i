@@ -11,6 +11,9 @@ internal sealed class ListingRepository(AppDbContext db) : IListingRepository
 
     public void Remove(Listing listing) => db.Listings.Remove(listing);
 
+    public Task<bool> IsCategoryOpenAsync(int categoryId, CancellationToken ct = default) =>
+        db.ListingCategories.AnyAsync(c => c.Id == categoryId && !c.IsArchived, ct);
+
     public async Task<bool> CityExistsAsync(int cityId, CancellationToken ct = default) =>
         await db.Cities.FindAsync([cityId], ct) is not null;
 

@@ -33,4 +33,6 @@ public sealed record AdminStatsDto(
     int OpenReports,
     int PendingVerifications,
     int OpenJobRequests,
-    int UpcomingAppointments);
+    int UpcomingAppointments,
+    /// <summary>Demandes d'aide qui attendent une réponse.</summary>
+    int WaitingSupport);

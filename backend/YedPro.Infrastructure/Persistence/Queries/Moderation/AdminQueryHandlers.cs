@@ -73,7 +73,7 @@ internal sealed class GetOpenReportsHandler(AppDbContext db)
     {
         var open = await db.Reports.AsNoTracking().Where(r => r.Status == ReportStatus.Open)
             .OrderByDescending(r => r.CreatedAt).Take(200)
-            .Select(r => new { r.Id, r.TargetType, r.TargetId, r.Reason, r.Details, r.CreatedAt, r.ReporterId, ReporterName = r.Reporter.FullName })
+            .Select(r => new { r.Id, r.TargetType, r.TargetId, r.Reason, r.Details, r.CreatedAt, r.ReporterId, ReporterName = r.Reporter != null ? r.Reporter.FullName : null })
             .ToListAsync(ct);
         if (open.Count == 0) return Result.Success<IReadOnlyList<ReportAdminDto>>(Array.Empty<ReportAdminDto>());
 
@@ -128,6 +128,7 @@ internal sealed class GetAdminStatsHandler(AppDbContext db, TimeProvider clock) 
         var upcomingAppointments = await db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Confirmed && a.StartAt > now, ct);
 
         return new AdminStatsDto(users, artisans, verified, posts, conversations, quotes, acceptedQuotes, reviews,
-            openReports, pendingVerifications, openJobRequests, upcomingAppointments);
+            openReports, pendingVerifications, openJobRequests, upcomingAppointments,
+            await db.SupportRequests.CountAsync(r => r.Status == SupportStatus.Waiting, ct));
     }
 }

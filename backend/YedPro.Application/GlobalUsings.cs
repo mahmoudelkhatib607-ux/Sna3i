@@ -11,6 +11,7 @@ global using YedPro.Domain.Marketplace;
 global using YedPro.Domain.Social;
 global using YedPro.Domain.Reviews;
 global using YedPro.Domain.Moderation;
+global using YedPro.Domain.Support;
 global using YedPro.Domain.Notifications;
 global using YedPro.Application.Contracts;
 global using YedPro.Application.Common.Abstractions;

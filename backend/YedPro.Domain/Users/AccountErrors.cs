@@ -8,6 +8,9 @@ public static class AccountErrors
     public static readonly Error EmailTaken = Error.Conflict("Un compte existe déjà avec cet email.");
     public static readonly Error InvalidCredentials = Error.Unauthorized("Email ou mot de passe incorrect.");
     public static readonly Error Suspended = Error.Forbidden("Ce compte a été suspendu. Contactez le support YedPro.");
+    /// <summary>Suspension limitée : la personne sait quand elle pourra revenir.</summary>
+    public static Error SuspendedUntil(DateTimeOffset end) => Error.Forbidden(
+        $"Ce compte est suspendu jusqu'au {TunisTime.ToLocal(end.UtcDateTime).ToString("dd/MM/yyyy HH:mm", TunisTime.Fr)}. Contactez le support YedPro.");
     public static readonly Error UnsupportedLanguage = Error.Validation("Langue non prise en charge.");
     public static readonly Error CannotBlockSelf = Error.Validation("Vous ne pouvez pas vous bloquer vous-même.");
 

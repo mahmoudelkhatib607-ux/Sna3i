@@ -12,10 +12,14 @@ public sealed class Report : AggregateRoot<Guid>
     /// <summary>Longueur maximale des précisions facultatives.</summary>
     public const int DetailsMaxLength = 1000;
 
+    /// <summary>Motif d'un signalement automatique (le mot repéré est dans les précisions).</summary>
+    public const string AutomaticReason = "Mot interdit";
+
     private Report() { } // EF Core
 
-    public Guid ReporterId { get; private set; }
-    public ApplicationUser Reporter { get; private set; } = null!;
+    /// <summary>Null : contenu repéré automatiquement (mot interdit).</summary>
+    public Guid? ReporterId { get; private set; }
+    public ApplicationUser? Reporter { get; private set; }
     public ReportTargetType TargetType { get; private set; }
     public Guid TargetId { get; private set; }
     public string Reason { get; private set; } = string.Empty;
@@ -51,6 +55,18 @@ public sealed class Report : AggregateRoot<Guid>
             CreatedAt = nowUtc
         };
     }
+
+    /// <summary>Contenu repéré automatiquement parce qu'il contient un mot interdit.</summary>
+    public static Report FileAutomatically(ReportTargetType targetType, Guid targetId, string word, DateTime nowUtc) => new()
+    {
+        Id = Guid.NewGuid(),
+        TargetType = targetType,
+        TargetId = targetId,
+        Reason = AutomaticReason,
+        Details = word,
+        Status = ReportStatus.Open,
+        CreatedAt = nowUtc
+    };
 
     /// <summary>
     /// Mesure demandée par l'administrateur (dismiss, delete, suspend). La suppression ne vaut que

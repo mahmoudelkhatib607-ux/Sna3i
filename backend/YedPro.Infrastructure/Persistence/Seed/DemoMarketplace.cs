@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using static YedPro.Domain.Marketplace.ListingCategory;
+using static YedPro.Domain.Marketplace.StandardCategories;
 using static YedPro.Domain.Marketplace.ListingCondition;
 
 namespace YedPro.Infrastructure.Persistence.Seed;
@@ -16,7 +16,7 @@ public static class DemoMarketplace
     /// <param name="Trade">Métier du vendeur, ou <see cref="Client"/> pour un particulier.</param>
     /// <param name="HoursAgo">Âge de l'annonce.</param>
     /// <param name="Was">Ancien prix, si le prix a baissé.</param>
-    private sealed record Ad(int HoursAgo, string Trade, string Title, decimal Price, ListingCategory Category, ListingCondition Condition,
+    private sealed record Ad(int HoursAgo, string Trade, string Title, decimal Price, int Category, ListingCondition Condition,
         string Text, string[] Photos, decimal? Was = null);
 
     private static readonly Ad[] Ads =

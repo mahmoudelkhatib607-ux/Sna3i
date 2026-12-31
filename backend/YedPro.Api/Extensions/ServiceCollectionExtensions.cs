@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -41,12 +42,19 @@ public static class ServiceCollectionExtensions
                         ctx.Token = accessToken;
                     return Task.CompletedTask;
                 },
-                // Compte supprimé ou suspendu depuis la connexion : le jeton est refusé (401).
+                // Compte supprimé ou suspendu depuis la connexion : le jeton est refusé (401). Le rôle dans l'équipe vient de la
+                // base, pas du jeton : un accès donné ou retiré vaut tout de suite.
                 OnTokenValidated = async ctx =>
                 {
                     var accounts = ctx.HttpContext.RequestServices.GetRequiredService<ActiveAccounts>();
-                    if (ctx.Principal is null || !await accounts.IsActiveAsync(ctx.Principal.GetUserId()))
+                    if (ctx.Principal?.Identity is not ClaimsIdentity identity || await accounts.GetAsync(ctx.Principal.GetUserId()) is not { IsActive: true } account)
+                    {
                         ctx.Fail("Compte suspendu ou supprimé.");
+                        return;
+                    }
+                    foreach (var claim in identity.FindAll(c => c.Type == identity.RoleClaimType && c.Value is (Roles.Admin or Roles.Moderator)).ToList())
+                        identity.RemoveClaim(claim);
+                    if (account.StaffRole is { } role) identity.AddClaim(new Claim(identity.RoleClaimType, role));
                 }
             };
         });

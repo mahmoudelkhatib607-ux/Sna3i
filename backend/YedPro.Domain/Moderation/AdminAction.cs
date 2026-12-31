@@ -14,7 +14,18 @@ public enum AdminActionKind
     CommentDeleted = 8,
     ListingDeleted = 9,
     ListingWithdrawn = 10,
-    ListingRestored = 11
+    ListingRestored = 11,
+    ArtisanFeatured = 12,
+    ArtisanUnfeatured = 13,
+    BroadcastSent = 14,
+    CatalogAdded = 15,    // métier ou catégorie
+    CatalogChanged = 16,
+    CatalogRemoved = 17,
+    StaffAdded = 18,
+    StaffRemoved = 19,
+    BannedWordAdded = 20,
+    BannedWordRemoved = 21,
+    DataExported = 22
 }
 
 /// <summary>

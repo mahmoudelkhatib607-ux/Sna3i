@@ -6,6 +6,7 @@ import messages from './messages';
 import search from './search';
 import marketplace from './marketplace';
 import admin from './admin';
+import backoffice from './backoffice';
 import pro from './pro';
 import api from './api';
 import places from './places';
@@ -14,5 +15,5 @@ import errors from './errors';
 import publicPages from './public';
 
 /** Dictionnaire complet (chargé à la demande quand cette langue est choisie). */
-const dict: Dict = { ...places, ...api, ...auth, ...errors, ...publicPages, ...feed, ...messages, ...search, ...marketplace, ...admin, ...pro, ...shell, ...common };
+const dict: Dict = { ...places, ...api, ...auth, ...errors, ...publicPages, ...feed, ...messages, ...search, ...marketplace, ...admin, ...backoffice, ...pro, ...shell, ...common };
 export default dict;

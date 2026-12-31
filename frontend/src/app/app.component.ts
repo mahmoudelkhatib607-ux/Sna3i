@@ -74,7 +74,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
             <app-icon [name]="t4.isActive ? 'work' : 'workOutline'" [size]="26" />
           </a>
         }
-        @if (auth.isAdmin) {
+        @if (auth.isStaff) {
           <a routerLink="/admin" routerLinkActive="active" #t5="routerLinkActive" class="tab" [attr.data-tip]="'Administration' | t">
             <app-icon [name]="t5.isActive ? 'shield' : 'shieldOutline'" [size]="26" />
           </a>
@@ -142,7 +142,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
                   <span><strong>{{ 'Profil professionnel' | t }}</strong><small>{{ 'Métiers, bio, disponibilité' | t }}</small></span>
                 </a>
               }
-              @if (auth.isAdmin) {
+              @if (auth.isStaff) {
                 <a class="menu-item" routerLink="/admin" (click)="menu=null">
                   <app-color-icon name="admin" [size]="36" />
                   <span><strong>{{ 'Administration' | t }}</strong><small>{{ 'Vérifications et modération' | t }}</small></span>
@@ -229,7 +229,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
                   <app-icon name="chevronRight" [size]="22" class="muted rtl-flip" />
                 </a>
               }
-              @if (auth.isAdmin) {
+              @if (auth.isStaff) {
                 <a class="menu-item" routerLink="/admin" (click)="menu=null">
                   <span class="side-ic gray"><app-icon name="shield" [size]="20" /></span>
                   <span class="side-label">{{ 'Administration' | t }}</span>
@@ -239,6 +239,11 @@ type Menu = 'apps' | 'notif' | 'account' | null;
               <a class="menu-item" routerLink="/notifications" (click)="menu=null">
                 <span class="side-ic gray"><app-icon name="bell" [size]="20" /></span>
                 <span class="side-label">{{ 'Notifications' | t }}</span>
+                <app-icon name="chevronRight" [size]="22" class="muted rtl-flip" />
+              </a>
+              <a class="menu-item" routerLink="/aide" (click)="menu=null">
+                <span class="side-ic gray"><app-icon name="info" [size]="20" /></span>
+                <span class="side-label">{{ 'Contacter YedPro' | t }}</span>
                 <app-icon name="chevronRight" [size]="22" class="muted rtl-flip" />
               </a>
               <button class="menu-item" (click)="langOpen = !langOpen" [attr.aria-expanded]="langOpen">
@@ -463,6 +468,7 @@ export class AppComponent implements OnInit {
     effect(() => {
       if (this.auth.isLoggedIn()) {
         this.rt.connect();
+        this.auth.refreshRoles().subscribe();
         this.api.unreadCount().subscribe(c => this.rt.unread.set(c));
       } else {
         this.rt.disconnect();
@@ -499,6 +505,7 @@ export class AppComponent implements OnInit {
     if (this.auth.isArtisan) r.push(t('Artisan'));
     if (this.auth.isClient) r.push(t('Client'));
     if (this.auth.isAdmin) r.push(t('Administrateur'));
+    else if (this.auth.isStaff) r.push(t('Modérateur'));
     return r.join(' · ') || t('Membre');
   }
 
@@ -565,11 +572,11 @@ export class AppComponent implements OnInit {
     else this.router.navigate(['/notifications']);
   }
   notifIcon(type: number) {
-    return ['chat', 'quote', 'star', 'personAdd', 'check', 'comment', 'work', 'clock', 'like', 'campaign'][type] ?? 'bell';
+    return ['chat', 'quote', 'star', 'personAdd', 'check', 'comment', 'work', 'clock', 'like', 'campaign', 'campaign', 'info'][type] ?? 'bell';
   }
   notifColor(type: number) {
     return ['linear-gradient(135deg,#00B2FF,#006AFF)', '#F5A623', '#F7B928', '#1877F2', '#45BD62',
-      '#9360F7', '#FB724B', '#2ABBA7', '#1877F2', '#C5162E'][type] ?? '#1877F2';
+      '#9360F7', '#FB724B', '#2ABBA7', '#1877F2', '#C5162E', '#1877F2', '#2ABBA7'][type] ?? '#1877F2';
   }
 
   logout() {

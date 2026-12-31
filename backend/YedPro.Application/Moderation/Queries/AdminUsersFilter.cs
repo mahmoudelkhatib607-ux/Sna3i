@@ -3,8 +3,8 @@ namespace YedPro.Application.Moderation.Queries;
 /// <summary>Active : non suspendu. Warned : averti au moins une fois. Reported : au moins un signalement à traiter.</summary>
 public enum AdminUserStatus { All, Active, Suspended, Warned, Reported }
 
-/// <summary>Pending : pièces déposées, pas encore contrôlées.</summary>
-public enum AdminUserBadge { All, Verified, NotVerified, Pending }
+/// <summary>Pending : pièces déposées, pas encore contrôlées. Featured : mis en avant en ce moment.</summary>
+public enum AdminUserBadge { All, Verified, NotVerified, Pending, Featured }
 
 public enum AdminUserContent { All, Posts, Listings, None }
 

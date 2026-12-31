@@ -31,7 +31,7 @@ internal sealed class GetAdminUserSheetHandler(AppDbContext db, TimeProvider clo
         var reportRows = await reports.OrderBy(r => r.Status).ThenByDescending(r => r.CreatedAt).Take(ListSize)
             .Select(r => new
             {
-                Report = r, Reporter = r.Reporter.FullName,
+                Report = r, Reporter = r.Reporter != null ? r.Reporter.FullName : null,
                 Excerpt = r.TargetType == ReportTargetType.Post ? db.Posts.Where(p => p.Id == r.TargetId).Select(p => p.Description).FirstOrDefault()
                     : r.TargetType == ReportTargetType.Comment ? db.PostComments.Where(c => c.Id == r.TargetId).Select(c => c.Body).FirstOrDefault()
                     : r.TargetType == ReportTargetType.Listing ? db.Listings.Where(l => l.Id == r.TargetId).Select(l => l.Title).FirstOrDefault()

@@ -34,7 +34,7 @@ public record AdminDashboardDto(
     IReadOnlyList<AdminTradeDemandDto> Trades);
 
 /// <summary>Annonce vue par l'administrateur (<paramref name="Reports"/> : signalements ouverts).</summary>
-public record AdminListingDto(Guid Id, string Title, decimal Price, string Photo, ListingCategory Category, ListingStatus Status,
+public record AdminListingDto(Guid Id, string Title, decimal Price, string Photo, int Category, ListingStatus Status,
     string City, string Governorate, Guid SellerId, string SellerName, DateTime CreatedAt, int Reports,
     DateTime? WithdrawnAt, string? WithdrawalReason);
 
@@ -52,7 +52,7 @@ public record AdminActionsPageDto(int Total, IReadOnlyList<AdminNameDto> Admins,
 
 /// <summary>Signalement reçu par un utilisateur : lui-même, une publication, un commentaire ou une annonce.</summary>
 public record AdminUserReportDto(Guid Id, ReportTargetType TargetType, Guid TargetId, string Reason, string? Details,
-    DateTime CreatedAt, ReportStatus Status, string ReporterName, string? Excerpt);
+    DateTime CreatedAt, ReportStatus Status, string? ReporterName, string? Excerpt);
 
 public record AdminUserPostDto(Guid Id, string Text, string? Photo, DateTime CreatedAt, int Likes, int Comments);
 

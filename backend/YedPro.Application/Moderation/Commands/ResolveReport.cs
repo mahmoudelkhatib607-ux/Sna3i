@@ -4,7 +4,7 @@ namespace YedPro.Application.Moderation.Commands;
 /// L'administrateur traite un signalement : dismiss (rejeter), delete (supprimer le contenu) ou suspend
 /// (suspendre l'auteur). La décision s'applique à tous les signalements ouverts sur la même cible.
 /// </summary>
-public sealed record ResolveReportCommand(Guid AdminId, Guid ReportId, string? Action) : ICommand;
+public sealed record ResolveReportCommand(Guid AdminId, Guid ReportId, string? Action, string? Reason = null, int? Days = null) : ICommand;
 
 internal sealed class ResolveReportHandler(IReportRepository reports, IReportTargets targets,
     IAccountSuspension accounts, ISuspensionRepository suspensions, IAdminJournal journal, TimeProvider clock)
@@ -31,7 +31,7 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
                 await targets.DeleteCommentAsync(report.TargetId, ct);
                 break;
             case ReportDecision.SuspendAuthor:
-                var suspended = await SuspendAuthorAsync(report, cmd.AdminId, ct);
+                var suspended = await SuspendAuthorAsync(report, cmd, ct);
                 if (suspended.IsFailure) return suspended.Error;
                 break;
         }
@@ -58,12 +58,13 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
         return Unit.Value;
     }
 
-    /// <summary>L'auteur du contenu (ou le compte signalé) est suspendu, sauf s'il est administrateur. Le motif est celui du signalement.</summary>
-    private async Task<Result> SuspendAuthorAsync(Report report, Guid adminId, CancellationToken ct)
+    /// <summary>L'auteur du contenu (ou le compte signalé) est suspendu, sauf s'il est administrateur. Sans autre motif, c'est celui du signalement.</summary>
+    private async Task<Result> SuspendAuthorAsync(Report report, ResolveReportCommand cmd, CancellationToken ct)
     {
         var authorId = await targets.FindAuthorAsync(report.TargetType, report.TargetId, ct);
         if (authorId is not { } author) return ReportErrors.AuthorNotFound;
-        return await AccountSuspender.SuspendAsync(accounts, suspensions, journal, author, adminId, report.Reason,
+        return await AccountSuspender.SuspendAsync(accounts, suspensions, journal, author, cmd.AdminId,
+            string.IsNullOrWhiteSpace(cmd.Reason) ? report.Reason : cmd.Reason, cmd.Days,
             clock.GetUtcNow().UtcDateTime, ct);
     }
 }

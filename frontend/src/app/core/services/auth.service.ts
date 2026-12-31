@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap } from 'rxjs';
+import { background } from '../http/api-error';
 import { environment } from '../../../environments/environment';
 import { AuthResponse } from '../models/models';
 
@@ -25,6 +26,8 @@ export class AuthService {
   get isArtisan() { return this.hasRole('Artisan'); }
   get isClient() { return this.hasRole('Client'); }
   get isAdmin() { return this.hasRole('Admin'); }
+  /** Équipe : administrateur ou modérateur. */
+  get isStaff() { return this.isAdmin || this.hasRole('Moderator'); }
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.api}/auth/login`, { email, password })
@@ -34,6 +37,17 @@ export class AuthService {
   register(payload: any): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.api}/auth/register`, payload)
       .pipe(tap(r => this.persist(r)));
+  }
+
+  /** Rôles du moment : un accès à l'administration peut être donné ou retiré après la connexion. */
+  refreshRoles(): Observable<boolean> {
+    return this.http.get<string[]>(`${this.api}/users/me/roles`, { context: background() }).pipe(
+      map(roles => {
+        const cur = this._auth();
+        if (cur && [...cur.roles].sort().join() !== [...roles].sort().join()) this.persist({ ...cur, roles });
+        return true;
+      }),
+      catchError(() => of(false)));
   }
 
   logout(): void {

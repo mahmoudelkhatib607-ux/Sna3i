@@ -23,8 +23,16 @@
 .a-log .a-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--blue-soft); color: var(--blue-text); }
 .a-log .a-ic.red { background: #FDE8EB; color: #B3122A; }
 .a-log > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.a-log strong + .a-st { margin-inline-start: 6px; }
 .a-log p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .a-log time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.a-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; margin-bottom: 12px; }
+.a-form h2 { font-size: 17px; margin: 0; }
+.a-form .a-log { padding: 10px 0; }
+.a-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.a-grid label { margin: 0; font-weight: 400; }
+.a-grid label span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+.a-grid select, .a-grid input { width: 100%; }
 /* Un nom ou un motif en français reste aligné à droite quand l'interface est en arabe. */
 :host-context([dir=rtl]) h1[dir=auto] { text-align: right; }
 :host-context([dir=rtl]) p[dir=auto] { text-align: right; }

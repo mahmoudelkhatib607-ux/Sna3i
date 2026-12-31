@@ -49,6 +49,9 @@ END");
             await db.SaveChangesAsync();
         }
 
+        // Noms arabes donnés par l'administrateur, pour les notifications.
+        foreach (var trade in await db.Trades.AsNoTracking().Where(t => t.NameAr != null).ToListAsync()) Loc.SetName(trade.Name, trade.NameAr);
+
         await SeedPlacesAsync(db);
         await IndexExistingHashtagsAsync(db);
         await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());

@@ -117,10 +117,10 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     if (n.linkUrl) this.router.navigateByUrl(n.linkUrl);
   }
   icon(type: number) {
-    return ['chat', 'quote', 'star', 'personAdd', 'check', 'comment', 'work', 'clock', 'like'][type] ?? 'bell';
+    return ['chat', 'quote', 'star', 'personAdd', 'check', 'comment', 'work', 'clock', 'like', 'campaign'][type] ?? 'bell';
   }
   color(type: number) {
     return ['linear-gradient(135deg,#00B2FF,#006AFF)', '#F5A623', '#F7B928', '#1877F2', '#45BD62',
-      '#9360F7', '#FB724B', '#2ABBA7', '#1877F2'][type] ?? '#1877F2';
+      '#9360F7', '#FB724B', '#2ABBA7', '#1877F2', '#C5162E'][type] ?? '#1877F2';
   }
 }

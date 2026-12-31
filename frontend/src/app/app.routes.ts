@@ -35,6 +35,14 @@ export const routes: Routes = [
   { path: 'profile', title: () => t('Profil professionnel'), canActivate: [authGuard], loadComponent: () => import('./features/artisan/profile-edit.component').then(m => m.ProfileEditComponent) },
   { matcher: messagesUrl, title: () => t('Messages'), canActivate: [authGuard], loadComponent: () => import('./features/messages/messages.component').then(m => m.MessagesComponent) },
   { path: 'notifications', title: () => t('Notifications'), canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
-  { path: 'admin', title: () => t('Administration'), canActivate: [roleGuard], data: { role: 'Admin' }, loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent) },
+  { path: 'admin', title: () => t('Administration'), canActivate: [roleGuard], data: { role: 'Admin' }, loadComponent: () => import('./features/admin/admin-shell.component').then(m => m.AdminShellComponent), children: [
+    { path: '', pathMatch: 'full', title: () => t('Tableau de bord'), loadComponent: () => import('./features/admin/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
+    { path: 'annonces', title: () => t('Annonces'), loadComponent: () => import('./features/admin/admin-listings.component').then(m => m.AdminListingsComponent) },
+    { path: 'utilisateurs', title: () => t('Utilisateurs'), loadComponent: () => import('./features/admin/admin-users.component').then(m => m.AdminUsersComponent) },
+    { path: 'utilisateurs/:id', title: () => t('Fiche utilisateur'), loadComponent: () => import('./features/admin/admin-user-sheet.component').then(m => m.AdminUserSheetComponent) },
+    { path: 'historique', title: () => t('Historique'), loadComponent: () => import('./features/admin/admin-history.component').then(m => m.AdminHistoryComponent) },
+    { path: 'signalements', title: () => t('Signalements'), loadComponent: () => import('./features/admin/admin-reports.component').then(m => m.AdminReportsComponent) },
+    { path: 'verifications', title: () => t('Vérifications'), loadComponent: () => import('./features/admin/admin-verifications.component').then(m => m.AdminVerificationsComponent) }
+  ] },
   { path: '**', redirectTo: 'feed' }
 ];

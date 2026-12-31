@@ -53,7 +53,24 @@ public record AdminUserDto(
     string? SuspensionReason,
     string? SuspendedByName);
 
-public record AdminUsersPageDto(int Total, IReadOnlyList<AdminUserDto> Items);
+/// <summary>Ligne de la liste des comptes : le compte, avec ce qu'il a publié et ce qu'on lui reproche.</summary>
+public sealed record AdminUserRowDto : AdminUserDto
+{
+    public AdminUserRowDto(AdminUserDto user) : base(user) { }
+
+    public string? Governorate { get; init; }
+    public IReadOnlyList<string> Trades { get; init; } = [];
+    public bool IsVerified { get; init; }
+    public double Rating { get; init; }
+    public int ReviewsCount { get; init; }
+    public int PostsCount { get; init; }
+    public int ListingsCount { get; init; }
+    /// <summary>Signalements à traiter : le compte lui-même, ses publications, ses commentaires et ses annonces.</summary>
+    public int OpenReportsCount { get; init; }
+    public int WarningsCount { get; init; }
+}
+
+public record AdminUsersPageDto(int Total, IReadOnlyList<AdminUserRowDto> Items);
 
 public record ResolveReportDto
 {

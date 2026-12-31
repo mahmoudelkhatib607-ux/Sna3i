@@ -11,7 +11,7 @@ internal sealed class SearchListingsHandler(AppDbContext db) : IQueryHandler<Sea
 
     public async Task<Result<IReadOnlyList<ListingCardDto>>> Handle(SearchListingsQuery query, CancellationToken ct)
     {
-        var q = ListingProjection.Visible(db, query.ViewerId).Where(l => l.Status != ListingStatus.Sold);
+        var q = ListingProjection.Visible(db, query.ViewerId).Where(l => l.Status != ListingStatus.Sold && l.WithdrawnAt == null);
         if (query.Category is { } category) q = q.Where(l => l.Category == category);
         if (query.Condition is { } condition) q = q.Where(l => l.Condition == condition);
         if (query.CityId is { } cityId) q = q.Where(l => l.CityId == cityId);
@@ -43,7 +43,9 @@ internal sealed class GetListingHandler(AppDbContext db) : IQueryHandler<GetList
     public async Task<Result<ListingDto>> Handle(GetListingQuery query, CancellationToken ct)
     {
         var me = query.ViewerId ?? Guid.Empty;
-        var l = await ListingProjection.Visible(db, query.ViewerId).Where(x => x.Id == query.ListingId)
+        // L'administrateur voit aussi les annonces retirées et celles des comptes suspendus.
+        var visible = query.AsAdmin ? db.Listings.AsNoTracking() : ListingProjection.Visible(db, query.ViewerId);
+        var l = await visible.Where(x => x.Id == query.ListingId)
             .Select(x => new
             {
                 Listing = x,
@@ -56,7 +58,7 @@ internal sealed class GetListingHandler(AppDbContext db) : IQueryHandler<GetList
                         x.Seller.ArtisanProfile.IsVerified, x.Seller.ArtisanProfile.AverageRating, x.Seller.ArtisanProfile.ReviewsCount
                     }
                 },
-                Active = db.Listings.Count(o => o.SellerId == x.SellerId && o.Status != ListingStatus.Sold),
+                Active = db.Listings.Count(o => o.SellerId == x.SellerId && o.Status != ListingStatus.Sold && o.WithdrawnAt == null),
                 Saved = db.SavedListings.Any(s => s.ListingId == x.Id && s.UserId == me)
             }).FirstOrDefaultAsync(ct);
         if (l is null) return Error.NotFound();
@@ -70,6 +72,8 @@ internal sealed class GetListingHandler(AppDbContext db) : IQueryHandler<GetList
         {
             IsMine = x.SellerId == query.ViewerId,
             Saved = l.Saved,
+            IsWithdrawn = x.IsWithdrawn,
+            WithdrawalReason = x.WithdrawalReason,
             MyConversationId = query.ViewerId is { } viewer && viewer != x.SellerId
                 ? await ListingMessaging.CardOf(db, viewer, x.Id).Select(m => (Guid?)m.ConversationId).FirstOrDefaultAsync(ct)
                 : null
@@ -100,14 +104,17 @@ internal sealed class GetSavedListingsHandler(AppDbContext db) : IQueryHandler<G
 
 internal static class ListingProjection
 {
-    /// <summary>Annonces que cet utilisateur (ou un visiteur) peut voir : vendeur ni suspendu, ni bloqué avec lui.</summary>
+    /// <summary>
+    /// Annonces que cet utilisateur (ou un visiteur) peut voir : vendeur ni suspendu, ni bloqué avec lui, et annonce pas
+    /// retirée par un administrateur (sauf la sienne).
+    /// </summary>
     public static IQueryable<Listing> Visible(AppDbContext db, Guid? viewerId)
     {
         var suspended = SocialRules.Suspended(db);
         var q = db.Listings.AsNoTracking().Where(l => !suspended.Contains(l.SellerId));
-        if (viewerId is not { } me) return q;
+        if (viewerId is not { } me) return q.Where(l => l.WithdrawnAt == null);
         var blocked = SocialRules.BlockedWith(db, me);
-        return q.Where(l => !blocked.Contains(l.SellerId));
+        return q.Where(l => !blocked.Contains(l.SellerId) && (l.WithdrawnAt == null || l.SellerId == me));
     }
 
     public static async Task<List<ListingCardDto>> CardsAsync(AppDbContext db, IQueryable<Listing> q, Guid? viewerId, CancellationToken ct)
@@ -116,9 +123,14 @@ internal static class ListingProjection
         var rows = await q.Select(l => new
         {
             l.Id, l.Title, l.Price, l.PreviousPrice, l.Category, l.Condition, l.Status, City = l.City.Name, l.Photos, l.CreatedAt,
+            l.WithdrawnAt, l.WithdrawalReason,
             Saved = db.SavedListings.Any(s => s.ListingId == l.Id && s.UserId == me), Mine = l.SellerId == me
         }).ToListAsync(ct);
         return rows.Select(l => new ListingCardDto(l.Id, l.Title, l.Price, l.PreviousPrice, l.Category, l.Condition, l.Status,
-            l.City, l.Photos[0], l.CreatedAt, l.Saved, l.Mine)).ToList();
+            l.City, l.Photos[0], l.CreatedAt, l.Saved, l.Mine)
+        {
+            IsWithdrawn = l.WithdrawnAt is not null,
+            WithdrawalReason = l.Mine ? l.WithdrawalReason : null
+        }).ToList();
     }
 }

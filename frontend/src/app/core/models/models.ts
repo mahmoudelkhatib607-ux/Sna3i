@@ -2,7 +2,7 @@ export type Availability = 0 | 1;
 /** 0 en attente · 1 accepté · 2 refusé · 3 travaux en cours · 4 terminé · 5 annulé par l'artisan */
 export type QuoteStatus = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 message · 1 devis · 2 avis · 3 abonné · 4 vérification · 5 mention · 6 demande de travaux · 7 rendez-vous · 8 réaction/commentaire/partage */
-export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 /** 0 J'aime · 1 J'adore · 2 Bravo · 3 Haha · 4 Wouah · 5 Triste */
 export type ReactionType = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 publication · 1 utilisateur · 2 commentaire */
@@ -24,6 +24,45 @@ export interface AdminUser {
   id: string; fullName: string; email?: string | null; phoneNumber?: string | null; avatarUrl?: string | null; cityName?: string | null;
   roles: string[]; createdAt: string; lastSeenAt?: string | null;
   isSuspended: boolean; suspendedAt?: string | null; suspensionReason?: string | null; suspendedByName?: string | null;
+}
+/** Ligne de la liste des comptes. */
+export interface AdminUserRow extends AdminUser {
+  governorate?: string | null; trades: string[]; isVerified: boolean; rating: number; reviewsCount: number;
+  postsCount: number; listingsCount: number; openReportsCount: number; warningsCount: number;
+}
+export interface AdminKpi { total: number; added: number; previous: number; }
+export interface AdminGovernorate { name: string; artisans: number; clients: number; listings: number; jobRequests: number; acceptedQuotes: number; }
+export interface AdminWeek { from: string; signUps: number; jobRequests: number; listings: number; quotes: number; }
+export interface AdminDashboard {
+  days: number; artisans: AdminKpi; clients: AdminKpi; listings: AdminKpi; jobRequests: AdminKpi; acceptedQuotes: AdminKpi;
+  openReports: number; oldestReportAt?: string | null; pendingVerifications: number; reportedListings: number;
+  governorates: AdminGovernorate[]; weeks: AdminWeek[]; trades: { trade: string; count: number }[];
+}
+export interface AdminListing {
+  id: string; title: string; price: number; photo: string; category: number; status: ListingStatus; city: string; governorate: string;
+  sellerId: string; sellerName: string; createdAt: string; reports: number; withdrawnAt?: string | null; withdrawalReason?: string | null;
+}
+export interface AdminListingsPage { total: number; all: number; reported: number; items: AdminListing[]; }
+export type AdminListingState = 'All' | 'Online' | 'Reserved' | 'Sold' | 'Reported' | 'Withdrawn';
+export interface AdminAction {
+  id: string; adminId: string; adminName: string; kind: number; userId?: string | null; userName?: string | null;
+  subject?: string | null; reason?: string | null; createdAt: string;
+}
+export interface AdminActionsPage { total: number; admins: { id: string; name: string }[]; items: AdminAction[]; }
+export type AdminActionGroup = 'All' | 'Suspensions' | 'Warnings' | 'Verifications' | 'Contents' | 'Reports';
+export interface AdminUserReport {
+  id: string; targetType: ReportTargetType; targetId: string; reason: string; details?: string | null; createdAt: string;
+  status: 0 | 1 | 2; reporterName: string; excerpt?: string | null;
+}
+export interface AdminUserSheet {
+  user: AdminUser; isVerified: boolean; trades: string[]; rating: number; reviewsCount: number; postsCount: number; listingsCount: number;
+  quotesCount: number; acceptedQuotesCount: number; jobRequestsCount: number; openReportsCount: number;
+  reports: AdminUserReport[];
+  posts: { id: string; text: string; photo?: string | null; createdAt: string; likes: number; comments: number }[];
+  listings: AdminListing[];
+  reviews: { id: string; client: string; rating: number; comment?: string | null; createdAt: string; isHidden: boolean; isReported: boolean }[];
+  quotes: { id: string; title: string; total: number; status: number; createdAt: string; other: string }[];
+  actions: AdminAction[];
 }
 export interface City { id: number; name: string; governorate: string; latitude: number; longitude: number; }
 
@@ -213,7 +252,7 @@ export type ListingStatus = 0 | 1 | 2;
 export interface ListingCard {
   id: string; title: string; price: number; previousPrice?: number | null; category: number;
   condition: ListingCondition; status: ListingStatus; city: string; photo: string; createdAt: string;
-  saved: boolean; isMine: boolean;
+  saved: boolean; isMine: boolean; isWithdrawn?: boolean; withdrawalReason?: string | null;
 }
 export interface Listing {
   id: string; title: string; price: number; previousPrice?: number | null; category: number;
@@ -223,7 +262,7 @@ export interface Listing {
     id: string; name: string; avatarUrl?: string | null; isArtisan: boolean; isVerified: boolean;
     rating: number; reviewsCount: number; memberSince: string; activeListings: number;
   };
-  isMine: boolean; saved: boolean; myConversationId?: string | null;
+  isMine: boolean; saved: boolean; myConversationId?: string | null; isWithdrawn?: boolean; withdrawalReason?: string | null;
 }
 export interface NewListing {
   title: string; price: number; category: number; condition: ListingCondition; cityId: number;

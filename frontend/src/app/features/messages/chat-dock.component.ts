@@ -121,7 +121,8 @@ export class ChatDockComponent {
   }
 
   /** Bulles visibles quand on est connecté, hors page Messages. */
-  get showHeads() { return this.auth.isLoggedIn() && !this.onMessagesPage(); }
+  /** Pas sur l'administration : le bouton y cacherait les actions en bout de ligne. */
+  get showHeads() { return this.auth.isLoggedIn() && !this.onMessagesPage() && !this.router.url.startsWith('/admin'); }
 
   newMessage() { this.router.navigate(['/messages']); }
 }

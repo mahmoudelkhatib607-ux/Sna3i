@@ -11,7 +11,7 @@ public sealed record SearchListingsQuery(Guid? ViewerId, string? Text, ListingCa
     : IQuery<IReadOnlyList<ListingCardDto>>;
 
 /// <summary>Une annonce, même vendue (lien permanent).</summary>
-public sealed record GetListingQuery(Guid? ViewerId, Guid ListingId) : IQuery<ListingDto>;
+public sealed record GetListingQuery(Guid? ViewerId, Guid ListingId, bool AsAdmin = false) : IQuery<ListingDto>;
 
 /// <summary>Mes annonces : à vendre d'abord, puis les vendues.</summary>
 public sealed record GetMyListingsQuery(Guid SellerId) : IQuery<IReadOnlyList<ListingCardDto>>;

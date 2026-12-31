@@ -3,7 +3,7 @@ import { HttpClient, HttpEventType, HttpParams } from '@angular/common/http';
 import { from, map, retry, switchMap, tap, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AdminUser, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
+  AdminActionGroup, AdminActionsPage, AdminDashboard, AdminListingsPage, AdminListingState, AdminUserRow, AdminUserSheet, ArtisanCard, ArtisanDetail, Contact, HashtagInfo, Post, PostComment, Story, Conversation, Message, Quote, QuoteRevision,
   QuoteLine, Review, AppNotification, Availability, ReactionType, ReportTargetType, Presence, UserLite,
   BlockedUser, AdminReport, QuoteDocument, JobRequest, AvailabilitySlot, FreeDay, Appointment, Dashboard,
   PortfolioItem, VerificationStatus, VerificationDocument, VerificationQueueItem, DocumentType, QuoteStatus,
@@ -266,11 +266,25 @@ export class ApiService {
   adminReportedReviews() { return this.http.get<any[]>(`${this.api}/admin/reviews/reported`); }
   adminHideReview(id: string) { return this.http.post(`${this.api}/admin/reviews/${id}/hide`, {}); }
   adminReports() { return this.http.get<AdminReport[]>(`${this.api}/admin/reports`); }
-  adminUsers(f: { q: string; role: string; suspended: boolean; skip: number; take: number }) {
-    return this.http.get<{ total: number; items: AdminUser[] }>(`${this.api}/admin/users`, { params: f });
+  /** `filters` : seulement les filtres choisis (q, role, governorate, status, sort…). */
+  adminUsers(filters: Record<string, string>, skip: number, take: number) {
+    return this.http.get<{ total: number; items: AdminUserRow[] }>(`${this.api}/admin/users`, { params: { ...filters, skip, take } });
   }
   adminSuspendUser(id: string, reason: string) { return this.http.post(`${this.api}/admin/users/${id}/suspend`, { reason }); }
   adminReactivateUser(id: string) { return this.http.post(`${this.api}/admin/users/${id}/reactivate`, {}); }
+  adminDashboard(days: number) { return this.http.get<AdminDashboard>(`${this.api}/admin/dashboard`, { params: { days } }); }
+  adminListings(f: { q: string; category: number | null; state: AdminListingState; governorate: string; skip: number; take: number }) {
+    const { category, ...rest } = f;
+    return this.http.get<AdminListingsPage>(`${this.api}/admin/listings`, { params: category === null ? rest : { ...rest, category } });
+  }
+  adminWithdrawListing(id: string, reason: string) { return this.http.post(`${this.api}/admin/listings/${id}/withdraw`, { reason }); }
+  adminRestoreListing(id: string) { return this.http.post(`${this.api}/admin/listings/${id}/restore`, {}); }
+  adminUserSheet(id: string) { return this.http.get<AdminUserSheet>(`${this.api}/admin/users/${id}`); }
+  adminWarnUser(id: string, reason: string) { return this.http.post(`${this.api}/admin/users/${id}/warn`, { reason }); }
+  adminActions(f: { q: string; adminId: string; group: AdminActionGroup; skip: number; take: number }) {
+    const { adminId, ...rest } = f;
+    return this.http.get<AdminActionsPage>(`${this.api}/admin/actions`, { params: adminId ? { ...rest, adminId } : rest });
+  }
   adminResolveReport(id: string, action: 'dismiss' | 'delete' | 'suspend') {
     return this.http.post(`${this.api}/admin/reports/${id}/resolve`, { action });
   }

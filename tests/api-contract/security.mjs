@@ -58,7 +58,9 @@ try {
     ['PUT', `/artisans/${target.user}`, { bio: 'intrus', yearsExperience: 1, cityId: 1, availability: 0, tradeIds: [1] }]
   ];
   const adminOnly = [
-    ['GET', '/admin/stats'], ['GET', '/admin/users'], ['GET', '/admin/reports'], ['GET', '/admin/verifications'], ['GET', '/admin/artisans/pending'],
+    ['GET', '/admin/stats'], ['GET', '/admin/dashboard'], ['GET', '/admin/listings'], ['GET', '/admin/actions'], ['GET', `/admin/users/${target.user}`],
+    ['POST', `/admin/users/${target.user}/warn`, { reason: 'x' }], ['POST', `/admin/listings/${target.post}/withdraw`, { reason: 'x' }], ['POST', `/admin/listings/${target.post}/restore`],
+    ['GET', '/admin/users'], ['GET', '/admin/reports'], ['GET', '/admin/verifications'], ['GET', '/admin/artisans/pending'],
     ['GET', '/admin/reviews/reported'], ['POST', `/admin/users/${target.user}/suspend`, { reason: 'x' }], ['POST', `/admin/users/${target.user}/reactivate`],
     ['POST', `/admin/artisans/${target.user}/verify`], ['POST', `/admin/artisans/${target.user}/reject`, { note: 'x' }]
   ];

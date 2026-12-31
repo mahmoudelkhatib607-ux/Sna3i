@@ -11,5 +11,6 @@ public enum NotificationType
     Mention = 5,      // @mention dans une publication ou un commentaire
     JobRequest = 6,   // demande de travaux
     Appointment = 7,  // rendez-vous
-    Social = 8        // réaction, commentaire ou partage sur une publication
+    Social = 8,       // réaction, commentaire ou partage sur une publication
+    Moderation = 9    // avertissement, annonce retirée ou remise par un administrateur
 }

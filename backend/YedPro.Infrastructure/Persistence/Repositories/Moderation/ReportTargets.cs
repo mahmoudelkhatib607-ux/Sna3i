@@ -31,6 +31,21 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
             _ => targetId
         };
 
+    public async Task<ReportTarget?> DescribeAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default)
+    {
+        var target = targetType switch
+        {
+            ReportTargetType.Post => await db.Posts.Where(p => p.Id == targetId)
+                .Select(p => new ReportTarget(p.AuthorId, p.Description)).FirstOrDefaultAsync(ct),
+            ReportTargetType.Comment => await db.PostComments.Where(c => c.Id == targetId)
+                .Select(c => new ReportTarget(c.UserId, c.Body)).FirstOrDefaultAsync(ct),
+            ReportTargetType.Listing => await db.Listings.Where(l => l.Id == targetId)
+                .Select(l => new ReportTarget(l.SellerId, l.Title)).FirstOrDefaultAsync(ct),
+            _ => new ReportTarget(targetId, null)
+        };
+        return target is { Excerpt: { } text } ? target with { Excerpt = SocialRules.Plain(text) } : target;
+    }
+
     public async Task DeletePostAsync(Guid postId, CancellationToken ct = default)
     {
         var post = await db.Posts.FindAsync([postId], ct);

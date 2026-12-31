@@ -72,6 +72,13 @@ POST /admin/reviews/{id}/hide
 POST /admin/users/{id}/reactivate
 POST /admin/users/{id}/suspend
 GET /admin/users
+GET /admin/users/{id}
+POST /admin/users/{id}/warn
+GET /admin/listings
+POST /admin/listings/{id}/withdraw
+POST /admin/listings/{id}/restore
+GET /admin/actions
+GET /admin/dashboard
 POST /artisans/me/avatar
 POST /artisans/me/before-after
 DELETE /artisans/me/before-after/{itemId}
@@ -663,6 +670,23 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Annonce : suppression', 'DELETE', `/marketplace/${AD2}`, { as: tok.C, expect: 204 });
   await call('Annonce : déjà supprimée', 'DELETE', `/marketplace/${AD2}`, { as: tok.C, expect: 404 });
 
+  // Annonces vues par l'administration : retrait (motif envoyé au vendeur), puis remise en ligne
+  await call('Annonces (admin)', 'GET', '/admin/listings?q=porte%20massif', { as: tok.AD, expect: 200 });
+  await call('Annonces (admin) par un artisan', 'GET', '/admin/listings', { as: tok.A, expect: 403 });
+  await call('Retrait par un client', 'POST', `/admin/listings/${AD}/withdraw`, { as: tok.C, json: { reason: 'Test' }, expect: 403 });
+  await call('Retrait sans motif', 'POST', `/admin/listings/${AD}/withdraw`, { as: tok.AD, json: { reason: ' ' }, expect: 400 });
+  await call('Retrait : annonce inexistante', 'POST', `/admin/listings/${ABSENT}/withdraw`, { as: tok.AD, json: { reason: 'Test' }, expect: 404 });
+  await call('Remise en ligne : pas retirée', 'POST', `/admin/listings/${AD}/restore`, { as: tok.AD, expect: 400 });
+  await call('Retrait de l’annonce', 'POST', `/admin/listings/${AD}/withdraw`, { as: tok.AD, json: { reason: 'Annonce trompeuse' }, expect: 204 });
+  await call('Annonce retirée : visiteur', 'GET', `/marketplace/${AD}`, { expect: 404 });
+  await call('Annonce retirée : page du site', 'GET', `/site/marketplace/${AD}`, { expect: 404 });
+  await call('Annonce retirée : vendeur', 'GET', `/marketplace/${AD}`, { as: tok.A, expect: 200 });
+  await call('Annonce retirée : administrateur', 'GET', `/marketplace/${AD}`, { as: tok.AD, expect: 200 });
+  await call('Annonce retirée : statut', 'PUT', `/marketplace/${AD}/status`, { as: tok.A, json: { status: 0 }, expect: 400 });
+  await call('Annonces retirées (admin)', 'GET', '/admin/listings?state=Withdrawn', { as: tok.AD, expect: 200 });
+  await call('Remise en ligne', 'POST', `/admin/listings/${AD}/restore`, { as: tok.AD, expect: 204 });
+  await call('Annonce remise : visiteur', 'GET', `/marketplace/${AD}`, { expect: 200 });
+
   // ===== 17. Signalements et modération =====
   log('[run] signalements, modération, vérification');
   await call('Signalement : type inconnu', 'POST', '/reports', { as: tok.C, json: { targetType: 7, targetId: P1, reason: 'Spam' }, expect: 400 });
@@ -679,6 +703,7 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   r = await call('Signalements ouverts (admin)', 'GET', '/admin/reports', { as: tok.AD, expect: 200 });
   const reports = Array.isArray(r.body) ? r.body : [];
   const reportOn = (target, type) => reports.find(x => x.targetId === target && x.targetType === type)?.id ?? ABSENT;
+  await call('Comptes signalés', 'GET', '/admin/users?status=Reported&sort=MostReported', { as: tok.AD, expect: 200 });
   await call('Signalements par un artisan', 'GET', '/admin/reports', { as: tok.A, expect: 403 });
   await call('Traitement : signalement inexistant', 'POST', `/admin/reports/${ABSENT}/resolve`, { as: tok.AD, json: { action: 'dismiss' }, expect: 404 });
   await call('Traitement : action inconnue', 'POST', `/admin/reports/${reportOn(P1, 0)}/resolve`, { as: tok.AD, json: { action: 'bannir' }, expect: 400 });
@@ -700,6 +725,9 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Suspension sans motif', 'POST', `/admin/users/${id.S2}/suspend`, { as: tok.AD, json: { reason: ' ' }, expect: 400 });
   await call('Un admin ne se suspend pas lui-même', 'POST', `/admin/users/${id.AD}/suspend`, { as: tok.AD, json: { reason: 'Test' }, expect: 400 });
   await call('Comptes suspendus', 'GET', '/admin/users?q=Suspendu&suspended=true', { as: tok.AD, expect: 200 });
+  await call('Comptes : filtres d’artisan', 'GET', '/admin/users?role=Artisan&governorate=Tunis&tradeId=1&badge=NotVerified&rating=High&sort=BestRated&take=3', { as: tok.AD, expect: 200 });
+  await call('Comptes : filtres d’activité', 'GET', '/admin/users?content=Posts&visit=Never&joined=365&status=Active&sort=MostActive&take=3', { as: tok.AD, expect: 200 });
+  await call('Comptes : filtre inconnu', 'GET', '/admin/users?status=Banni', { as: tok.AD, expect: 400 });
   await call('Comptes par un client', 'GET', '/admin/users', { as: tok.C, expect: 403 });
   await call('Réactivation par un client', 'POST', `/admin/users/${id.S1}/reactivate`, { as: tok.C, expect: 403 });
   await call('Réactivation', 'POST', `/admin/users/${id.S1}/reactivate`, { as: tok.AD, expect: 204 });
@@ -707,6 +735,19 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   await call('Connexion d’un compte réactivé', 'POST', '/auth/login', { json: { email: `suspendu1@${DOMAIN}`, password: NEW_PASSWORD }, expect: 200 });
   await call('Nouvelle suspension', 'POST', `/admin/users/${id.S1}/suspend`, { as: tok.AD, json: { reason: 'Récidive' }, expect: 204 });
   await call('Recherche de personnes suspendues', 'GET', '/users/search?q=Suspendu', { as: tok.C, expect: 200 });
+
+  await call('Avertissement sans motif', 'POST', `/admin/users/${id.C}/warn`, { as: tok.AD, json: { reason: '' }, expect: 400 });
+  await call('Avertissement d’un admin', 'POST', `/admin/users/${id.AD}/warn`, { as: tok.AD, json: { reason: 'Test' }, expect: 400 });
+  await call('Avertissement : compte inexistant', 'POST', `/admin/users/${ABSENT}/warn`, { as: tok.AD, json: { reason: 'Test' }, expect: 404 });
+  await call('Avertissement par un artisan', 'POST', `/admin/users/${id.C}/warn`, { as: tok.A, json: { reason: 'Test' }, expect: 403 });
+  await call('Avertissement', 'POST', `/admin/users/${id.C}/warn`, { as: tok.AD, json: { reason: 'Propos insultants' }, expect: 204 });
+  await call('Fiche d’un compte (admin)', 'GET', `/admin/users/${id.C}`, { as: tok.AD, expect: 200 });
+  await call('Fiche : compte inexistant', 'GET', `/admin/users/${ABSENT}`, { as: tok.AD, expect: 404 });
+  await call('Fiche par un client', 'GET', `/admin/users/${id.C}`, { as: tok.C, expect: 403 });
+  await call('Historique (admin)', 'GET', '/admin/actions', { as: tok.AD, expect: 200 });
+  await call('Historique par un client', 'GET', '/admin/actions', { as: tok.C, expect: 403 });
+  await call('Tableau de bord (admin)', 'GET', '/admin/dashboard?days=7', { as: tok.AD, expect: 200 });
+  await call('Tableau de bord sans jeton', 'GET', '/admin/dashboard', { expect: 401 });
 
   // ===== 18. Vérification (téléphone, pièces, badge) =====
   await call('Langue de l’artisan : arabe', 'PUT', '/users/me/language', { as: tok.A, json: { language: 'ar' }, expect: 204 });

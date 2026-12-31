@@ -57,10 +57,13 @@ import { ListingCardComponent } from './listing-card.component';
             <span>· {{ (l.status === 2 ? 'Vendu' : l.status === 1 ? 'Réservé' : 'Disponible') | t }}</span>
           </p>
           <p class="muted lp-when">{{ published(l.createdAt) }} · {{ l.city | t }}</p>
+          @if (l.isWithdrawn) {
+            <p class="lp-off"><strong>{{ 'Retirée par YedPro' | t }}</strong><br />{{ 'Motif :' | t }} <span dir="auto">{{ l.withdrawalReason }}</span></p>
+          }
 
           @if (l.isMine) {
             <div class="lp-mine">
-              @if (l.status !== 2) {
+              @if (l.isWithdrawn) {} @else if (l.status !== 2) {
                 <button class="btn btn-primary" [disabled]="busy" (click)="mark(2)"><app-icon name="check" [size]="18" /> {{ 'Marquer comme vendu' | t }}</button>
                 <button class="btn btn-ghost" [disabled]="busy" (click)="mark(l.status === 1 ? 0 : 1)">{{ (l.status === 1 ? 'Rendre disponible' : 'Marquer comme réservé') | t }}</button>
               } @else {
@@ -76,7 +79,7 @@ import { ListingCardComponent } from './listing-card.component';
                 <span><app-icon name="checkCircle" [size]="20" /> {{ 'Message envoyé à {name}' | t: { name: l.seller.name } }}</span>
                 <a class="btn btn-primary btn-block" [routerLink]="['/messages', l.myConversationId]"><app-icon name="chat" [size]="18" /> {{ 'Voir la discussion' | t }}</a>
               </div>
-            } @else if (l.status !== 2) {
+            } @else if (l.status !== 2 && !l.isWithdrawn) {
               @if (auth.isLoggedIn()) {
                 <form class="lp-msg" (ngSubmit)="send()">
                   <label for="lp-text"><app-icon name="chat" [size]="18" /> {{ 'Envoyer un message au vendeur' | t }}</label>
@@ -182,6 +185,7 @@ import { ListingCardComponent } from './listing-card.component';
     .lp-block { padding: 16px; border-bottom: 1px solid var(--line-soft); }
     h1 { font-size: 24px; margin: 0 0 6px; overflow-wrap: anywhere; }
     h2 { font-size: 17px; margin: 0 0 10px; }
+    .lp-off { background: #FDE8EB; color: #B3122A; border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; overflow-wrap: anywhere; }
     .lp-price { font-size: 17px; margin: 0; }
     .lp-price s { color: var(--muted); margin-inline: 6px; }
     .lp-when { margin: 4px 0 14px; }

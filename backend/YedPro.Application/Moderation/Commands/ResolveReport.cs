@@ -7,7 +7,8 @@ namespace YedPro.Application.Moderation.Commands;
 public sealed record ResolveReportCommand(Guid AdminId, Guid ReportId, string? Action) : ICommand;
 
 internal sealed class ResolveReportHandler(IReportRepository reports, IReportTargets targets,
-    IAccountSuspension accounts, ISuspensionRepository suspensions, TimeProvider clock) : ICommandHandler<ResolveReportCommand>
+    IAccountSuspension accounts, ISuspensionRepository suspensions, IAdminJournal journal, TimeProvider clock)
+    : ICommandHandler<ResolveReportCommand>
 {
     public async Task<Result<Unit>> Handle(ResolveReportCommand cmd, CancellationToken ct)
     {
@@ -17,6 +18,7 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
         var decision = report.Decide(cmd.Action);
         if (decision.IsFailure) return decision.Error;
 
+        var target = await targets.DescribeAsync(report.TargetType, report.TargetId, ct);
         switch (decision.Value)
         {
             case ReportDecision.DeleteContent when report.TargetType == ReportTargetType.Post:
@@ -34,6 +36,22 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
                 break;
         }
 
+        // Une suspension écrit elle-même sa ligne (AccountSuspender) ; un contenu déjà supprimé n'en a pas besoin.
+        AdminActionKind? kind = decision.Value switch
+        {
+            ReportDecision.Dismiss => AdminActionKind.ReportDismissed,
+            ReportDecision.SuspendAuthor => null,
+            _ when target is null => null,
+            _ => report.TargetType switch
+            {
+                ReportTargetType.Post => AdminActionKind.PostDeleted,
+                ReportTargetType.Listing => AdminActionKind.ListingDeleted,
+                _ => AdminActionKind.CommentDeleted
+            }
+        };
+        if (kind is { } done)
+            await journal.WriteAsync(cmd.AdminId, done, target?.AuthorId, target?.Excerpt, report.Reason, ct);
+
         var now = clock.GetUtcNow().UtcDateTime;
         foreach (var open in await reports.GetOpenOnTargetAsync(report.TargetType, report.TargetId, ct))
             open.Close(decision.Value, now);
@@ -45,7 +63,7 @@ internal sealed class ResolveReportHandler(IReportRepository reports, IReportTar
     {
         var authorId = await targets.FindAuthorAsync(report.TargetType, report.TargetId, ct);
         if (authorId is not { } author) return ReportErrors.AuthorNotFound;
-        return await AccountSuspender.SuspendAsync(accounts, suspensions, author, adminId, report.Reason,
+        return await AccountSuspender.SuspendAsync(accounts, suspensions, journal, author, adminId, report.Reason,
             clock.GetUtcNow().UtcDateTime, ct);
     }
 }

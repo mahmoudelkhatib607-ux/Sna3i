@@ -14,12 +14,6 @@ public sealed record GetReportedReviewsQuery : IQuery<IReadOnlyList<ReportedRevi
 /// <summary>Signalements ouverts (publications, commentaires, utilisateurs), avec un aperçu du contenu visé.</summary>
 public sealed record GetOpenReportsQuery : IQuery<IReadOnlyList<ReportAdminDto>>;
 
-/// <summary>
-/// Comptes, du plus récent au plus ancien. Recherche dans le nom, l'e-mail et le téléphone ; <paramref name="SuspendedOnly"/>
-/// pour les comptes suspendus ; <paramref name="Role"/> pour un seul rôle.
-/// </summary>
-public sealed record GetAdminUsersQuery(string? Text, bool SuspendedOnly, string? Role, int Skip, int Take) : IQuery<AdminUsersPageDto>;
-
 /// <summary>Tableau de bord : statistiques de base.</summary>
 public sealed record GetAdminStatsQuery : IQuery<AdminStatsDto>;
 

@@ -29,7 +29,7 @@ public class MarketplaceController : ApiControllerBase
     /// <summary>GET /marketplace/{id} — une annonce (lien permanent).</summary>
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
-    public Task<ActionResult<ListingDto>> Get(Guid id) => Send(new GetListingQuery(ViewerId, id));
+    public Task<ActionResult<ListingDto>> Get(Guid id) => Send(new GetListingQuery(ViewerId, id, User.IsInRole(Roles.Admin)));
 
     /// <summary>GET /marketplace/mine — mes annonces, vendues comprises.</summary>
     [HttpGet("mine")]

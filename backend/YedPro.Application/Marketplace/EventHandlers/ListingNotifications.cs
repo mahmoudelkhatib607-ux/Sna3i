@@ -18,3 +18,16 @@ internal sealed class NotifyListingInquired(IListingMessaging messaging, IRealti
             new PushOptions(Tag: $"msg-{e.ConversationId}", Type: "message", Urgency: "high"));
     }
 }
+
+/// <summary>Le vendeur apprend que son annonce a été retirée (avec le motif) ou remise en ligne par un administrateur.</summary>
+internal sealed class NotifyListingModeration(INotificationService notifications)
+    : IPostCommitHandler<ListingWithdrawn>, IPostCommitHandler<ListingRestored>
+{
+    public Task Handle(ListingWithdrawn e, CancellationToken ct) =>
+        notifications.PushAsync(e.SellerId, NotificationType.Moderation, "Annonce retirée",
+            Loc.T("« {0} » n'est plus en ligne. Motif : {1}", e.Title, e.Reason), "/marketplace/mes-annonces");
+
+    public Task Handle(ListingRestored e, CancellationToken ct) =>
+        notifications.PushAsync(e.SellerId, NotificationType.Moderation, "Annonce remise en ligne",
+            Loc.T("« {0} » est de nouveau visible.", e.Title), "/marketplace/mes-annonces");
+}

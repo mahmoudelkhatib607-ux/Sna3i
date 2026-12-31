@@ -53,6 +53,8 @@ END");
         await IndexExistingHashtagsAsync(db);
         await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
         await DemoMarketplace.ApplyAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
+        await DemoTunisia.ApplyAsync(db);
+        await DemoMarketplace.AddMoreAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
 
         await SeedAdministratorAsync(sp, users);
     }

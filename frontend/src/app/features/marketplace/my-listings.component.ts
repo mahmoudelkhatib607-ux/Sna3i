@@ -40,9 +40,10 @@ import { ListingCardComponent } from './listing-card.component';
           <div class="ml-info">
             <a [routerLink]="['/marketplace', l.id]" dir="auto"><strong>{{ l.title }}</strong></a>
             <span>{{ price(l.price) }} @if (l.previousPrice) { <s class="muted">{{ price(l.previousPrice) }}</s> }</span>
-            <small class="muted">{{ (l.status === 2 ? 'Vendu' : l.status === 1 ? 'Réservé' : 'Disponible') | t }} · {{ published(l.createdAt) }}</small>
+            @if (l.isWithdrawn) { <small class="ml-off"><strong>{{ 'Retirée par YedPro' | t }}</strong> — <span dir="auto">{{ l.withdrawalReason }}</span></small> }
+            @else { <small class="muted">{{ (l.status === 2 ? 'Vendu' : l.status === 1 ? 'Réservé' : 'Disponible') | t }} · {{ published(l.createdAt) }}</small> }
             <div class="ml-actions">
-              @if (l.status !== 2) {
+              @if (l.isWithdrawn) {} @else if (l.status !== 2) {
                 <button class="btn btn-secondary btn-sm" [disabled]="busy === l.id" (click)="mark(l, 2)"><app-icon name="check" [size]="16" /> {{ 'Marquer comme vendu' | t }}</button>
                 <button class="btn btn-ghost btn-sm" [disabled]="busy === l.id" (click)="mark(l, l.status === 1 ? 0 : 1)">{{ (l.status === 1 ? 'Rendre disponible' : 'Marquer comme réservé') | t }}</button>
               } @else {
@@ -68,6 +69,7 @@ import { ListingCardComponent } from './listing-card.component';
     .ml-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ml-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .ml-info > a { color: var(--ink); font-size: 17px; overflow-wrap: anywhere; }
+    .ml-off { color: #B3261E; background: #FDE8EB; border-radius: 6px; padding: 6px 10px; overflow-wrap: anywhere; }
     .ml-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
     @media (max-width: 768px) {
       .ml { margin: 0; padding: 0; }

@@ -20,6 +20,11 @@ public static class ListingErrors
     public static readonly Error CannotContactSelf = Error.Validation("C'est votre propre annonce.");
     public static readonly Error AlreadySold = Error.Validation("Cet article est déjà vendu.");
 
+    public static readonly Error Withdrawn = Error.Validation("Cette annonce a été retirée par un administrateur.");
+    public static readonly Error AlreadyWithdrawn = Error.Validation("Cette annonce est déjà retirée.");
+    public static readonly Error NotWithdrawn = Error.Validation("Cette annonce est déjà en ligne.");
+    public static readonly Error WithdrawalReasonRequired = Error.Validation("Écrivez le motif du retrait.");
+
     /// <summary>Seul le vendeur modifie ou retire son annonce.</summary>
     public static readonly Error NotSeller = Error.Forbidden();
 }

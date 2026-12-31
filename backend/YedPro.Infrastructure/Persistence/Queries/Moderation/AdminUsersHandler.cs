@@ -6,22 +6,138 @@ namespace YedPro.Infrastructure.Persistence.Queries.Moderation;
 internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) : IQueryHandler<GetAdminUsersQuery, AdminUsersPageDto>
 {
     private const int MaxTake = 100;
+    private const string NoAccent = "Latin1_General_CI_AI";
 
     public async Task<Result<AdminUsersPageDto>> Handle(GetAdminUsersQuery query, CancellationToken ct)
     {
-        var suspensionLimit = ApplicationUser.SuspensionThreshold(clock.GetUtcNow());
-        var users = db.Users.AsNoTracking();
-        var text = query.Text?.Trim();
-        if (!string.IsNullOrEmpty(text))
-            users = users.Where(u => u.FullName.Contains(text) || u.Email!.Contains(text) || u.PhoneNumber!.Contains(text));
-        if (query.SuspendedOnly) users = users.Where(u => u.LockoutEnd >= suspensionLimit);
-        if (!string.IsNullOrEmpty(query.Role))
-            users = users.Where(u => db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == query.Role)));
-
+        var users = Filter(query.Filter);
         var total = await users.CountAsync(ct);
-        var page = await users.OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
-            .Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, MaxTake))
-            .Select(u => new
+        var page = Sort(users, query.Filter.Sort).ThenByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
+            .Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, MaxTake));
+        return new AdminUsersPageDto(total, await RowsAsync(page, ct));
+    }
+
+    private IQueryable<ApplicationUser> Filter(AdminUsersFilter f)
+    {
+        var now = clock.GetUtcNow();
+        var suspensionLimit = ApplicationUser.SuspensionThreshold(now);
+        var users = db.Users.AsNoTracking();
+
+        var text = f.Q?.Trim();
+        if (!string.IsNullOrEmpty(text))
+            users = users.Where(u => EF.Functions.Collate(u.FullName, NoAccent).Contains(text) || u.Email!.Contains(text) || u.PhoneNumber!.Contains(text));
+        if (!string.IsNullOrEmpty(f.Role))
+            users = users.Where(u => db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == f.Role)));
+        if (f.Role == Roles.Client) users = users.Where(u => u.ArtisanProfile == null);
+        if (!string.IsNullOrEmpty(f.Governorate)) users = users.Where(u => u.City!.Governorate == f.Governorate);
+        if (f.CityId is { } city) users = users.Where(u => u.CityId == city);
+        if (f.TradeId is { } trade) users = users.Where(u => u.ArtisanProfile!.ArtisanTrades.Any(t => t.TradeId == trade));
+
+        if (f.Suspended) users = users.Where(u => u.LockoutEnd >= suspensionLimit);
+        var reported = ReportedUsers();
+        users = f.Status switch
+        {
+            AdminUserStatus.Active => users.Where(u => u.LockoutEnd == null || u.LockoutEnd < suspensionLimit),
+            AdminUserStatus.Suspended => users.Where(u => u.LockoutEnd >= suspensionLimit),
+            AdminUserStatus.Warned => users.Where(u => db.AdminActions.Any(a => a.UserId == u.Id && a.Kind == AdminActionKind.UserWarned)),
+            AdminUserStatus.Reported => users.Where(u => reported.Contains(u.Id)),
+            _ => users
+        };
+        users = f.Badge switch
+        {
+            AdminUserBadge.Verified => users.Where(u => u.ArtisanProfile!.IsVerified),
+            AdminUserBadge.NotVerified => users.Where(u => u.ArtisanProfile != null && !u.ArtisanProfile.IsVerified),
+            AdminUserBadge.Pending => users.Where(u => u.ArtisanProfile != null && !u.ArtisanProfile.IsVerified
+                && db.VerificationDocuments.Any(d => d.UserId == u.Id && d.Status == DocumentStatus.Pending)),
+            _ => users
+        };
+        users = f.Content switch
+        {
+            AdminUserContent.Posts => users.Where(u => db.Posts.Any(p => p.AuthorId == u.Id)),
+            AdminUserContent.Listings => users.Where(u => db.Listings.Any(l => l.SellerId == u.Id)),
+            AdminUserContent.None => users.Where(u => !db.Posts.Any(p => p.AuthorId == u.Id) && !db.Listings.Any(l => l.SellerId == u.Id)),
+            _ => users
+        };
+        if (f.Joined is > 0 and <= 3650)
+        {
+            var since = now.UtcDateTime.AddDays(-f.Joined.Value);
+            users = users.Where(u => u.CreatedAt >= since);
+        }
+        var week = now.UtcDateTime.AddDays(-7);
+        var month = now.UtcDateTime.AddDays(-30);
+        users = f.Visit switch
+        {
+            AdminUserVisit.Week => users.Where(u => u.LastSeenAt >= week),
+            AdminUserVisit.Old => users.Where(u => u.LastSeenAt < month),
+            AdminUserVisit.Never => users.Where(u => u.LastSeenAt == null),
+            _ => users
+        };
+        return f.Rating switch
+        {
+            AdminUserRating.High => users.Where(u => u.ArtisanProfile!.ReviewsCount > 0 && u.ArtisanProfile.AverageRating >= 4),
+            AdminUserRating.Low => users.Where(u => u.ArtisanProfile!.ReviewsCount > 0 && u.ArtisanProfile.AverageRating < 3),
+            AdminUserRating.None => users.Where(u => u.ArtisanProfile!.ReviewsCount == 0),
+            _ => users
+        };
+    }
+
+    private IOrderedQueryable<ApplicationUser> Sort(IQueryable<ApplicationUser> users, AdminUserSort sort)
+    {
+        var reported = ReportedUsers();
+        return sort switch
+        {
+            AdminUserSort.MostActive => users.OrderByDescending(u => db.Posts.Count(p => p.AuthorId == u.Id) + db.Listings.Count(l => l.SellerId == u.Id)),
+            AdminUserSort.MostReported => users.OrderByDescending(u => reported.Count(id => id == u.Id)),
+            // Un compte sans avis (note 0) ou sans profil d'artisan passe après.
+            AdminUserSort.BestRated => users.OrderByDescending(u => u.ArtisanProfile!.AverageRating).ThenByDescending(u => u.ArtisanProfile!.ReviewsCount),
+            AdminUserSort.LastSeen => users.OrderByDescending(u => u.LastSeenAt),
+            _ => users.OrderByDescending(u => u.CreatedAt)
+        };
+    }
+
+    /// <summary>Un identifiant par signalement à traiter : le compte visé, ou l'auteur du contenu visé.</summary>
+    private IQueryable<Guid> ReportedUsers()
+    {
+        var open = db.Reports.Where(r => r.Status == ReportStatus.Open);
+        return open.Where(r => r.TargetType == ReportTargetType.User).Select(r => r.TargetId)
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.Post).Join(db.Posts, r => r.TargetId, p => p.Id, (r, p) => p.AuthorId))
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.Comment).Join(db.PostComments, r => r.TargetId, c => c.Id, (r, c) => c.UserId))
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.Listing).Join(db.Listings, r => r.TargetId, l => l.Id, (r, l) => l.SellerId));
+    }
+
+    private async Task<List<AdminUserRowDto>> RowsAsync(IQueryable<ApplicationUser> page, CancellationToken ct)
+    {
+        var users = await AdminUserProjection.ToDtosAsync(db, page, clock.GetUtcNow(), ct);
+        var ids = users.Select(u => u.Id).ToList();
+        var facts = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new
+        {
+            u.Id, Governorate = u.City != null ? u.City.Governorate : null,
+            Verified = u.ArtisanProfile != null && u.ArtisanProfile.IsVerified,
+            Rating = u.ArtisanProfile != null ? u.ArtisanProfile.AverageRating : 0,
+            Reviews = u.ArtisanProfile != null ? u.ArtisanProfile.ReviewsCount : 0,
+            Posts = db.Posts.Count(p => p.AuthorId == u.Id), Listings = db.Listings.Count(l => l.SellerId == u.Id),
+            Warnings = db.AdminActions.Count(a => a.UserId == u.Id && a.Kind == AdminActionKind.UserWarned)
+        }).ToDictionaryAsync(u => u.Id, ct);
+        var trades = (await db.ArtisanTrades.AsNoTracking().Where(t => ids.Contains(t.ArtisanProfileUserId))
+            .Select(t => new { t.ArtisanProfileUserId, t.Trade.Name }).ToListAsync(ct)).ToLookup(t => t.ArtisanProfileUserId, t => t.Name);
+        var reports = (await ReportedUsers().Where(id => ids.Contains(id)).ToListAsync(ct)).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+
+        return users.Select(u => new AdminUserRowDto(u)
+        {
+            Governorate = facts[u.Id].Governorate, Trades = trades[u.Id].Order().ToArray(), IsVerified = facts[u.Id].Verified,
+            Rating = facts[u.Id].Rating, ReviewsCount = facts[u.Id].Reviews, PostsCount = facts[u.Id].Posts,
+            ListingsCount = facts[u.Id].Listings, WarningsCount = facts[u.Id].Warnings, OpenReportsCount = reports.GetValueOrDefault(u.Id)
+        }).ToList();
+    }
+}
+
+internal static class AdminUserProjection
+{
+    /// <summary>Comptes avec leurs rôles et leur suspension en cours, dans l'ordre de la requête.</summary>
+    public static async Task<List<AdminUserDto>> ToDtosAsync(AppDbContext db, IQueryable<ApplicationUser> users, DateTimeOffset now, CancellationToken ct)
+    {
+        var suspensionLimit = ApplicationUser.SuspensionThreshold(now);
+        var page = await users.Select(u => new
             {
                 u.Id, u.FullName, u.Email, u.PhoneNumber, u.AvatarUrl, City = u.City != null ? u.City.Name : null,
                 u.CreatedAt, u.LastSeenAt, Suspended = u.LockoutEnd >= suspensionLimit
@@ -34,11 +150,11 @@ internal sealed class GetAdminUsersHandler(AppDbContext db, TimeProvider clock) 
             .Select(s => new { s.UserId, s.Reason, s.SuspendedAt, By = s.SuspendedBy.FullName }).ToListAsync(ct))
             .GroupBy(s => s.UserId).ToDictionary(g => g.Key, g => g.MaxBy(s => s.SuspendedAt)!);
 
-        return new AdminUsersPageDto(total, page.Select(u =>
+        return page.Select(u =>
         {
             var s = u.Suspended ? suspensions.GetValueOrDefault(u.Id) : null;
             return new AdminUserDto(u.Id, u.FullName, u.Email, u.PhoneNumber, u.AvatarUrl, u.City,
                 roles[u.Id].Order().ToArray(), u.CreatedAt, u.LastSeenAt, u.Suspended, s?.SuspendedAt, s?.Reason, s?.By);
-        }).ToList());
+        }).ToList();
     }
 }

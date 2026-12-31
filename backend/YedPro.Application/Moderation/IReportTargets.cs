@@ -1,5 +1,8 @@
 namespace YedPro.Application.Moderation;
 
+/// <summary>Contenu visé : son auteur et un extrait lisible (titre de l'annonce, début du texte).</summary>
+public sealed record ReportTarget(Guid AuthorId, string? Excerpt);
+
 /// <summary>
 /// Contenus et comptes visés par les signalements (contextes Social, Marketplace et Utilisateurs) : existence, auteur,
 /// et suppression du contenu décidée par l'administrateur.
@@ -11,6 +14,9 @@ public interface IReportTargets
 
     /// <summary>Auteur du contenu, ou l'utilisateur signalé lui-même ; null si le contenu n'existe plus.</summary>
     Task<Guid?> FindAuthorAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default);
+
+    /// <summary>Auteur et extrait du contenu, pour l'historique ; null si le contenu n'existe plus.</summary>
+    Task<ReportTarget?> DescribeAsync(ReportTargetType targetType, Guid targetId, CancellationToken ct = default);
 
     /// <summary>
     /// Supprime la publication si elle existe encore (avec ses partages sans texte) ; appliqué immédiatement,

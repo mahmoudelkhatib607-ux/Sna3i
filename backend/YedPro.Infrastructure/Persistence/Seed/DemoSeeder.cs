@@ -45,12 +45,13 @@ public static class DemoSeeder
         "Plus de dix ans d'expérience au service des particuliers et des entreprises.",
         "Devis gratuit, interventions rapides et travail garanti.",
         "Spécialiste des rénovations et des finitions soignées.",
-        "Disponible sur tout le Grand Tunis pour vos chantiers.",
+        GrandTunisBio,
         "Qualité, ponctualité et prix justes : ma réputation en dépend.",
         "J'accompagne mes clients de la conception à la réalisation.",
         "Savoir-faire traditionnel tunisien et matériaux de qualité."
     };
 
+    internal const string GrandTunisBio = "Disponible sur tout le Grand Tunis pour vos chantiers.";
     internal const string CompanyBio = "Entreprise familiale : une équipe qualifiée, des devis clairs et des délais respectés.";
 
     private static readonly string[] Backgrounds = { "bg1", "bg2", "bg3", "bg4", "bg5", "bg6" };
@@ -221,6 +222,8 @@ public static class DemoSeeder
 
         await DemoShowcase.ApplyAsync(db, sp.GetRequiredService<IConfiguration>());
         await DemoMarketplace.ApplyAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
+        await DemoTunisia.ApplyAsync(db);
+        await DemoMarketplace.AddMoreAsync(db, sp.GetRequiredService<IConfiguration>()["App:FrontendUrl"]);
 
         // Les notes et compteurs tirés ci-dessus ne sont que des cibles : on crée les avis,
         // réactions et commentaires correspondants.

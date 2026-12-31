@@ -11,6 +11,7 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         b.HasIndex(l => new { l.SellerId, l.CreatedAt });
         b.Property(l => l.Title).HasMaxLength(Listing.TitleMaxLength);
         b.Property(l => l.Description).HasMaxLength(Listing.DescriptionMaxLength);
+        b.Property(l => l.WithdrawalReason).HasMaxLength(Listing.WithdrawalReasonMaxLength);
         b.Property(l => l.Price).HasPrecision(18, 2);
         b.Property(l => l.PreviousPrice).HasPrecision(18, 2);
         b.HasOne(l => l.Seller).WithMany()

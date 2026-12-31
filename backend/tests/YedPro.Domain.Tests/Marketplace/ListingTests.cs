@@ -115,4 +115,36 @@ public class ListingTests
 
         Assert.Equal(ConversationErrors.AttachmentNotAllowed, conversation.PostMessage(Buyer, fake, false, false, Now).Error);
     }
+
+    [Fact]
+    public void Une_annonce_retiree_n_est_plus_modifiable_en_statut_ni_contactable()
+    {
+        var listing = Published();
+
+        Assert.True(listing.WithdrawByAdmin("  Photo prise ailleurs ", Now).IsSuccess);
+
+        Assert.Equal((true, "Photo prise ailleurs"), (listing.IsWithdrawn, listing.WithdrawalReason));
+        Assert.Contains(new ListingWithdrawn(listing.Id, Seller, listing.Title, "Photo prise ailleurs", Now), listing.GetDomainEvents());
+        Assert.Equal(ListingErrors.Withdrawn, listing.ChangeStatusBy(Seller, ListingStatus.Sold).Error);
+        Assert.Equal(ListingErrors.Withdrawn, listing.CanBeInquiredBy(Buyer).Error);
+        Assert.Equal(ListingErrors.AlreadyWithdrawn, listing.WithdrawByAdmin("Encore", Now).Error);
+    }
+
+    [Fact]
+    public void Un_retrait_demande_un_motif() =>
+        Assert.Equal(ListingErrors.WithdrawalReasonRequired, Published().WithdrawByAdmin(" ", Now).Error);
+
+    [Fact]
+    public void Une_annonce_remise_en_ligne_retrouve_son_etat()
+    {
+        var listing = Published();
+        Assert.Equal(ListingErrors.NotWithdrawn, listing.RestoreByAdmin(Now).Error);
+        listing.ChangeStatusBy(Seller, ListingStatus.Reserved);
+        listing.WithdrawByAdmin("Doublon", Now);
+
+        Assert.True(listing.RestoreByAdmin(Now).IsSuccess);
+
+        Assert.Equal((false, (string?)null, ListingStatus.Reserved), (listing.IsWithdrawn, listing.WithdrawalReason, listing.Status));
+        Assert.True(listing.CanBeInquiredBy(Buyer).IsSuccess);
+    }
 }

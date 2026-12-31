@@ -165,3 +165,4 @@ Les 24 gouvernorats et leurs délégations sont dans `backend/YedPro.Application
 Après une modification, `npm --prefix frontend run i18n:places` met à jour les traductions du front ; la base est complétée au démarrage.
 Sources : [Wikidata](https://www.wikidata.org) (CC0) et, pour une partie des coordonnées,
 © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
+Contours des gouvernorats (carte de l'administration, `frontend/src/assets/tunisia-map.json`) : © OpenStreetMap (ODbL), via [geoBoundaries](https://www.geoboundaries.org), simplifiés.

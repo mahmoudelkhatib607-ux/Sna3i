@@ -144,4 +144,51 @@ public static class DemoMarketplace
         db.ChangeTracker.Clear();
         if (count > 0) Console.WriteLine($"[DemoMarketplace] {count} annonces ajoutées.");
     }
+
+    /// <summary>
+    /// D'autres artisans de démo, partout dans le pays, ont eux aussi une annonce. Plus anciennes que celles d'<see cref="Ads"/>,
+    /// elles ne prennent pas leur place en haut de la marketplace. Fait une seule fois, après <see cref="DemoTunisia"/>.
+    /// </summary>
+    public static async Task AddMoreAsync(AppDbContext db, string? frontendUrl)
+    {
+        const int most = 320, firstDay = 19, lastDay = 150;
+        var existing = await db.Listings.CountAsync(l => l.Seller.Email!.EndsWith(Domain));
+        if (existing == 0 || existing > Ads.Length + 5) return;
+
+        var free = await db.ArtisanTrades.AsNoTracking()
+            .Where(t => t.ArtisanProfile.User.Email!.EndsWith(Domain) && t.ArtisanProfile.User.CityId != null
+                && !db.Listings.Any(l => l.SellerId == t.ArtisanProfileUserId))
+            .OrderBy(t => t.ArtisanProfileUserId)
+            .Select(t => new { Id = t.ArtisanProfileUserId, Trade = t.Trade.Name, CityId = t.ArtisanProfile.User.CityId!.Value, t.ArtisanProfile.User.CreatedAt })
+            .ToListAsync();
+        // Ni les dons, ni les articles qui parlent d'une seule région.
+        var ads = Ads.Where(a => a.Trade != Client && a.Price > 0 && !a.Text.Contains("Grand Tunis")).ToList();
+        var sellers = free.ToLookup(s => s.Trade);
+        var site = (frontendUrl ?? "http://localhost:4200").TrimEnd('/') + "/demo/articles/";
+        var target = Math.Min(most, free.Select(s => s.Id).Distinct().Count() / 4);
+
+        db.ChangeTracker.Clear();
+        db.ChangeTracker.AutoDetectChangesEnabled = true;
+        var rng = new Random(2032);
+        var now = DateTime.UtcNow;
+        var taken = new HashSet<Guid>();
+        for (var i = 0; taken.Count < target && i < target * 3; i++)
+        {
+            var ad = ads[i % ads.Count];
+            var at = now.AddDays(-rng.Next(firstDay, lastDay)).AddMinutes(-rng.Next(24 * 60));
+            var candidates = sellers[ad.Trade].Where(s => s.CreatedAt < at && !taken.Contains(s.Id)).ToList();
+            if (candidates.Count == 0) continue;
+            var seller = candidates[rng.Next(candidates.Count)];
+            taken.Add(seller.Id);
+            var price = Math.Max(5, Math.Round(ad.Price * (0.85m + rng.Next(31) / 100m) / 5) * 5);
+            var listing = Listing.ForDemo(seller.Id, new ListingContent(ad.Title, price, ad.Category, ad.Condition, seller.CityId, ad.Text,
+                ad.Photos.Select(p => $"{site}{p}.jpg").ToList()), null, at);
+            var state = rng.Next(100);
+            if (state < 22) listing.ChangeStatusBy(seller.Id, state < 16 ? ListingStatus.Sold : ListingStatus.Reserved);
+            db.Listings.Add(listing);
+        }
+        await db.SaveChangesAsync(); // sans l'unité de travail : personne n'est notifié
+        db.ChangeTracker.Clear();
+        if (taken.Count > 0) Console.WriteLine($"[DemoMarketplace] {taken.Count} annonces de plus, une par artisan.");
+    }
 }

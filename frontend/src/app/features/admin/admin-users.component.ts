@@ -1,36 +1,72 @@
-import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
-import { AdminUser } from '../../core/models/models';
+import { ReferenceService } from '../../core/services/reference.service';
+import { AdminUserRow, City, Trade } from '../../core/models/models';
 import { apiError } from '../../core/http/api-error';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
-import { t } from '../../core/i18n/i18n';
+import { list, num, t } from '../../core/i18n/i18n';
+import { AdminBadgesService } from './admin-badges.service';
+import { ARTISAN_ONLY, FILTER_KEYS, UserFilter, moreChoices, noFilters, roleChoice, sortChoice, statusChoice } from './admin-users-filters';
 
 const PAGE = 20;
 
-/** Comptes : recherche, suspension avec motif et réactivation. */
+/** Comptes : recherche, filtres (gardés dans l'adresse), suspension avec motif et réactivation. */
 @Component({
   selector: 'app-admin-users',
   standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, AvatarComponent, IconComponent, I18N],
+  styleUrl: './admin.css',
   template: `
-  <h3>{{ 'Comptes' | t }} @if (total !== null) { <span class="muted small">({{ total }})</span> }</h3>
-  <form class="au-filters" (ngSubmit)="load()">
-    <input name="q" class="au-q" [(ngModel)]="q" [placeholder]="'Nom, e-mail ou téléphone' | t" [attr.aria-label]="'Nom, e-mail ou téléphone' | t" dir="auto" />
-    <select name="role" [(ngModel)]="role" (change)="load()" [attr.aria-label]="'Rôle' | t">
-      <option value="">{{ 'Tous les rôles' | t }}</option>
-      <option value="Artisan">{{ 'Artisans' | t }}</option>
-      <option value="Client">{{ 'Clients' | t }}</option>
-      <option value="Admin">{{ 'Administrateurs' | t }}</option>
-    </select>
-    <label class="au-check"><input type="checkbox" name="suspended" [(ngModel)]="suspended" (change)="load()" /> {{ 'Suspendus seulement' | t }}</label>
-    <button class="btn btn-secondary btn-sm" type="submit">{{ 'Rechercher' | t }}</button>
+  <header class="a-head"><div><h1 class="m-hide">{{ 'Utilisateurs' | t }}</h1><p aria-live="polite">@if (total !== null) { {{ total | tn: '{n} compte' : '{n} comptes' : { n: n(total) } }} }&nbsp;</p></div></header>
+  <form class="card fl" (ngSubmit)="apply()">
+    <div class="fl-top">
+      <input name="q" class="fl-q" [(ngModel)]="f.q" [placeholder]="'Nom, e-mail ou téléphone' | t" [attr.aria-label]="'Nom, e-mail ou téléphone' | t" dir="auto" />
+      <button class="btn btn-secondary" type="submit"><app-icon name="search" [size]="16" /> {{ 'Rechercher' | t }}</button>
+      <button class="btn btn-ghost fl-phone" type="button" [attr.aria-expanded]="open" (click)="toggle()"><app-icon name="filter" [size]="18" /> {{ 'Filtres' | t }}@if (count) { ({{ count }}) }</button>
+    </div>
+    <div class="fl-body" [class.open]="open">
+      <div class="fl-grid">
+        <label><span>{{ role.label }}</span><select name="role" [(ngModel)]="f.role" (ngModelChange)="roleChanged()">
+          <option value="">{{ role.any }}</option>@for (o of role.options; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select></label>
+        <label><span>{{ 'Gouvernorat' | t }}</span><select name="governorate" [(ngModel)]="f.governorate" (ngModelChange)="governorateChanged()">
+          <option value="">{{ 'Toute la Tunisie' | t }}</option>@for (g of governorates; track g) { <option [value]="g">{{ g | t }}</option> }</select></label>
+        @if (f.governorate) {
+          <label><span>{{ 'Ville' | t }}</span><select name="cityId" [(ngModel)]="f.cityId" (ngModelChange)="apply()">
+            <option value="">{{ 'Toutes les villes' | t }}</option>@for (c of towns; track c.id) { <option [value]="'' + c.id">{{ c.name | t }}</option> }</select></label>
+        }
+        @if (artisans) {
+          <label><span>{{ 'Métier' | t }}</span><select name="tradeId" [(ngModel)]="f.tradeId" (ngModelChange)="apply()">
+            <option value="">{{ 'Tous les métiers' | t }}</option>@for (x of trades; track x.id) { <option [value]="'' + x.id">{{ x.name | t }}</option> }</select></label>
+        }
+        @for (c of [status, sort]; track c.key) {
+          <label><span>{{ c.label }}</span><select [name]="c.key" [attr.name]="c.key" [(ngModel)]="f[c.key]" (ngModelChange)="apply()">
+            <option value="">{{ c.any }}</option>@for (o of c.options; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select></label>
+        }
+        @if (more) {
+          @for (c of extras; track c.key) {
+            @if (artisans || !artisanOnly(c.key)) {
+              <label><span>{{ c.label }}</span><select [name]="c.key" [attr.name]="c.key" [(ngModel)]="f[c.key]" (ngModelChange)="apply()">
+                <option value="">{{ c.any }}</option>@for (o of c.options; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select></label>
+            }
+          }
+        }
+      </div>
+      <button class="btn btn-flat btn-sm fl-more" type="button" [attr.aria-expanded]="more" (click)="toggleMore()"><app-icon name="filter" [size]="16" /> {{ (more ? 'Moins de filtres' : 'Plus de filtres') | t }}</button>
+    </div>
+    @if (chips.length) {
+      <div class="chip-row">
+        @for (c of chips; track c.key) { <button type="button" class="chip active" (click)="clear(c.key)" [attr.aria-label]="'Retirer le filtre {name}' | t: { name: c.label }">{{ c.label }} <app-icon name="close" [size]="14" /></button> }
+        <button type="button" class="btn btn-flat btn-sm" (click)="clearAll()">{{ 'Tout effacer' | t }}</button>
+      </div>
+    }
   </form>
 
   @for (u of users; track u.id) {
@@ -39,17 +75,30 @@ const PAGE = 20;
         <app-avatar [name]="u.fullName" [src]="u.avatarUrl" [size]="40" />
         <div class="au-who">
           <strong>
-            @if (isArtisan(u)) { <a [routerLink]="['/artisans', u.id]" target="_blank">{{ u.fullName }}</a> } @else { {{ u.fullName }} }
+            <a [routerLink]="['/admin/utilisateurs', u.id]">{{ u.fullName }}</a>
           </strong>
+          @if (u.isVerified) { <span class="a-st">{{ 'Vérifié' | t }}</span> }
           @if (u.isSuspended) { <span class="au-badge">{{ 'Suspendu' | t }}</span> }
           <div class="muted small"><bdi>{{ u.email }}</bdi>@if (u.phoneNumber) { · <bdi dir="ltr">{{ u.phoneNumber }}</bdi> }</div>
-          <div class="muted small">{{ roles(u) }}@if (u.cityName) { · {{ u.cityName | t }} } · {{ 'inscrit le {date}' | t: { date: (u.createdAt | date:'d MMM y') } }}</div>
+          <div class="muted small">{{ roles(u) }}@if (u.cityName) { · {{ place(u) }} } · {{ 'inscrit le {date}' | t: { date: (u.createdAt | date:'d MMM y') } }}</div>
+          <div class="small au-facts">
+            @if (u.postsCount || u.listingsCount) {
+              @if (u.postsCount) { <span>{{ u.postsCount | tn: '{n} publication' : '{n} publications' }}</span> }
+              @if (u.listingsCount) { <span>{{ u.listingsCount | tn: '{n} annonce' : '{n} annonces' }}</span> }
+            } @else { <span class="muted">{{ 'Rien publié' | t }}</span> }
+            @if (u.reviewsCount) { <span><app-icon name="star" [size]="14" class="au-star" /> {{ rating(u) }} <span class="muted">({{ n(u.reviewsCount) }})</span></span> }
+            @if (u.warningsCount) { <span class="a-st warm">{{ u.warningsCount | tn: '{n} avertissement' : '{n} avertissements' }}</span> }
+            @if (u.openReportsCount) { <span class="a-st red">{{ u.openReportsCount | tn: '{n} signalement à traiter' : '{n} signalements à traiter' }}</span> }
+          </div>
         </div>
+        <div class="a-acts">
+        <a class="btn btn-secondary btn-sm" [routerLink]="['/admin/utilisateurs', u.id]">{{ 'Fiche' | t }}</a>
         @if (u.isSuspended) {
           <button class="btn btn-secondary btn-sm" [disabled]="busy[u.id]" (click)="reactivate(u)"><app-icon name="checkCircle" [size]="16" /> {{ 'Réactiver' | t }}</button>
         } @else if (!isAdmin(u) && target !== u.id) {
           <button class="btn btn-ghost btn-sm" [disabled]="busy[u.id]" (click)="target = u.id; reason = ''">{{ 'Suspendre' | t }}</button>
         }
+        </div>
       </div>
       @if (u.isSuspended && u.suspensionReason) {
         <div class="small au-why">{{ 'Motif :' | t }} <span dir="auto">{{ u.suspensionReason }}</span>
@@ -64,18 +113,26 @@ const PAGE = 20;
       }
     </div>
   }
-  @if (!loading && !users.length) { <p class="muted">{{ 'Aucun compte ne correspond.' | t }}</p> }
+  @if (!loading && !users.length) { <p class="muted">{{ 'Aucun compte ne correspond.' | t }}</p> @if (chips.length) { <button class="btn btn-secondary btn-sm" (click)="clearAll()">{{ 'Tout effacer' | t }}</button> } }
   @if (total !== null && users.length < total) {
     <button class="btn btn-secondary btn-sm" [disabled]="loading" (click)="load(true)">{{ (loading ? 'Chargement…' : 'Afficher plus de comptes') | t }}</button>
   }
   `,
   styles: [`
-    :host { display: block; margin-top: 28px; }
-    .au-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-    .au-q { flex: 1 1 200px; }
-    .au-filters select { flex: 0 1 180px; width: auto; }
-    .au-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
-    .au-check input { width: auto; }
+    :host { display: block; }
+    .fl { padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .fl-top { display: flex; gap: 8px; align-items: stretch; }
+    .fl .chip-row { align-items: center; }
+    .fl-q { flex: 1; min-width: 0; }
+    .fl-phone { display: none; }
+    .fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 10px; }
+    .fl-grid label { margin: 0; min-width: 0; font-weight: 400; }
+    .fl-grid label span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+    .fl-grid select { width: 100%; }
+    .fl-more { margin-top: 6px; }
+    .fl .chip { display: inline-flex; align-items: center; gap: 6px; }
+    .au-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 3px; }
+    .au-star { color: #F7B928; vertical-align: -2px; }
     .au { margin-bottom: 8px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
     .au.off { border-inline-start: 4px solid #E41E3F; }
     .au-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -86,16 +143,41 @@ const PAGE = 20;
     .au-reason input { flex: 1 1 220px; }
     .au-danger { background: #E41E3F; }
     .au-danger:hover:not(:disabled) { background: #C8102E; }
+    @media (max-width: 768px) {
+      .fl-phone { display: inline-flex; }
+      .au-row .a-acts { width: 100%; }
+      .au-row .a-acts .btn { flex: 1; }
+      .fl-top { flex-wrap: wrap; }
+      .fl-q { flex: 1 1 100%; }
+      .fl-top .btn { flex: 1; }
+      .fl-body { display: none; }
+      .fl-body.open { display: block; }
+      .fl-grid { grid-template-columns: 1fr 1fr; }
+    }
   `]
 })
-export class AdminUsersComponent implements OnInit {
-  /** Une suspension a changé : les autres listes du back-office peuvent être à relire. */
-  @Output() changed = new EventEmitter<void>();
+export class AdminUsersComponent {
   private api = inject(ApiService);
   private toast = inject(ToastService);
+  private badges = inject(AdminBadgesService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
-  q = ''; role = ''; suspended = false;
-  users: AdminUser[] = [];
+  readonly role = roleChoice();
+  readonly status = statusChoice();
+  readonly sort = sortChoice();
+  readonly extras = moreChoices();
+  f = noFilters();
+  chips: { key: UserFilter; label: string }[] = [];
+  /** Filtres ouverts sur téléphone. */
+  open = false;
+  /** « Plus de filtres » dépliés. */
+  more = false;
+  governorates: string[] = [];
+  trades: Trade[] = [];
+  private cities: City[] = [];
+
+  users: AdminUserRow[] = [];
   total: number | null = null;
   loading = false;
   target: string | null = null;
@@ -103,37 +185,98 @@ export class AdminUsersComponent implements OnInit {
   busy: Record<string, boolean> = {};
   private request?: Subscription;
 
-  ngOnInit() { this.load(); }
+  constructor() {
+    const ref = inject(ReferenceService);
+    const byName = (a: { name: string }, b: { name: string }) => t(a.name).localeCompare(t(b.name));
+    ref.cities$.pipe(takeUntilDestroyed()).subscribe(c => {
+      this.cities = [...c].sort(byName);
+      this.governorates = [...new Set(c.map(x => x.governorate))].sort((a, b) => t(a).localeCompare(t(b)));
+      this.describe();
+    });
+    ref.trades$.pipe(takeUntilDestroyed()).subscribe(x => { this.trades = [...x].sort(byName); this.describe(); });
+    // Les filtres sont dans l'adresse : on les retrouve en revenant d'une fiche.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      for (const k of FILTER_KEYS) this.f[k] = p.get(k) ?? '';
+      if (this.extras.some(c => this.f[c.key])) this.more = true;
+      this.describe();
+      this.load();
+    });
+  }
+
+  get count() { return this.chips.length; }
+  get towns() { return this.cities.filter(c => c.governorate === this.f.governorate); }
+  /** Les filtres propres aux artisans sont cachés quand on regarde les clients ou les administrateurs. */
+  get artisans() { return !this.f.role || this.f.role === 'Artisan'; }
+  artisanOnly(key: UserFilter) { return ARTISAN_ONLY.includes(key); }
+  toggle() { this.open = !this.open; }
+  toggleMore() { this.more = !this.more; }
+
+  roleChanged() {
+    if (!this.artisans) for (const k of ARTISAN_ONLY) this.f[k] = '';
+    this.apply();
+  }
+  governorateChanged() { this.f.cityId = ''; this.apply(); }
+  clear(key: UserFilter) {
+    this.f[key] = '';
+    if (key === 'governorate') this.f.cityId = '';
+    this.apply();
+  }
+  clearAll() { this.f = noFilters(); this.apply(); }
+
+  apply() {
+    this.f.q = this.f.q.trim();
+    this.router.navigate([], { relativeTo: this.route, queryParams: this.chosen(), replaceUrl: true });
+  }
 
   load(more = false) {
     this.request?.unsubscribe();
     this.loading = true;
     this.target = null;
-    const skip = more ? this.users.length : 0;
-    this.request = this.api.adminUsers({ q: this.q.trim(), role: this.role, suspended: this.suspended, skip, take: PAGE }).subscribe({
+    this.request = this.api.adminUsers(this.chosen(), more ? this.users.length : 0, PAGE).subscribe({
       next: p => { this.total = p.total; this.users = more ? [...this.users, ...p.items] : p.items; this.loading = false; },
       error: e => { this.loading = false; this.toast.show(apiError(e, t('Les comptes n’ont pas pu être chargés.'))); }
     });
   }
 
-  isAdmin(u: AdminUser) { return u.roles.includes('Admin'); }
-  isArtisan(u: AdminUser) { return u.roles.includes('Artisan'); }
-  roles(u: AdminUser) {
+  private chosen(): Record<string, string> {
+    return Object.fromEntries(FILTER_KEYS.filter(k => this.f[k]).map(k => [k, this.f[k]]));
+  }
+
+  /** Une pastille par filtre choisi (le tri n'en est pas un). */
+  private describe() {
+    const name = (key: UserFilter): string => {
+      const v = this.f[key];
+      if (key === 'q') return `« ${v} »`;
+      if (key === 'governorate') return t(v);
+      if (key === 'cityId') return t(this.cities.find(c => `${c.id}` === v)?.name ?? 'Ville');
+      if (key === 'tradeId') return t(this.trades.find(x => `${x.id}` === v)?.name ?? 'Métier');
+      return [this.role, this.status, ...this.extras].find(c => c.key === key)?.options.find(o => o.value === v)?.label ?? v;
+    };
+    this.chips = FILTER_KEYS.filter(k => k !== 'sort' && this.f[k]).map(key => ({ key, label: name(key) }));
+  }
+
+  n(v: number) { return num(v); }
+  rating(u: AdminUserRow) { return num(u.rating, { maximumFractionDigits: 1 }); }
+  place(u: AdminUserRow) { return list([...new Set([u.cityName, u.governorate])].filter(Boolean).map(x => t(x))); }
+  isAdmin(u: AdminUserRow) { return u.roles.includes('Admin'); }
+  roles(u: AdminUserRow) {
     const names: Record<string, string> = { Admin: t('Administrateur'), Artisan: t('Artisan'), Client: t('Client') };
+    // Un artisan est aussi client : son métier suffit.
+    if (u.trades.length) return list(u.trades.map(x => t(x)));
     return u.roles.map(r => names[r] ?? r).join(' · ');
   }
 
-  suspend(u: AdminUser) {
+  suspend(u: AdminUserRow) {
     const reason = this.reason.trim();
     if (!reason) return;
     this.act(u, this.api.adminSuspendUser(u.id, reason), t('Compte suspendu.'));
   }
-  reactivate(u: AdminUser) { this.act(u, this.api.adminReactivateUser(u.id), t('Compte réactivé.')); }
+  reactivate(u: AdminUserRow) { this.act(u, this.api.adminReactivateUser(u.id), t('Compte réactivé.')); }
 
-  private act(u: AdminUser, call: ReturnType<ApiService['adminReactivateUser']>, done: string) {
+  private act(u: AdminUserRow, call: ReturnType<ApiService['adminReactivateUser']>, done: string) {
     this.busy[u.id] = true;
     call.subscribe({
-      next: () => { this.busy[u.id] = false; this.toast.show(done); this.load(); this.changed.emit(); },
+      next: () => { this.busy[u.id] = false; this.toast.show(done); this.load(); this.badges.refresh(); },
       error: e => { this.busy[u.id] = false; this.toast.show(apiError(e, t('Action impossible. Réessayez.'))); }
     });
   }

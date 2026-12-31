@@ -20,7 +20,12 @@ public record ContactSellerDto([Required, MinLength(1), MaxLength(2000)] string 
 
 /// <summary>Annonce dans une grille.</summary>
 public record ListingCardDto(Guid Id, string Title, decimal Price, decimal? PreviousPrice, ListingCategory Category,
-    ListingCondition Condition, ListingStatus Status, string City, string Photo, DateTime CreatedAt, bool Saved, bool IsMine);
+    ListingCondition Condition, ListingStatus Status, string City, string Photo, DateTime CreatedAt, bool Saved, bool IsMine)
+{
+    /// <summary>Retirée par un administrateur (visible par le vendeur seulement), avec le motif.</summary>
+    public bool IsWithdrawn { get; init; }
+    public string? WithdrawalReason { get; init; }
+}
 
 public record ListingSellerDto(Guid Id, string Name, string? AvatarUrl, bool IsArtisan, bool IsVerified, double Rating,
     int ReviewsCount, DateTime MemberSince, int ActiveListings);
@@ -33,6 +38,9 @@ public record ListingDto(Guid Id, string Title, decimal Price, decimal? Previous
 {
     public bool IsMine { get; init; }
     public bool Saved { get; init; }
+    /// <summary>Retirée par un administrateur : visible par le vendeur et les administrateurs, avec le motif.</summary>
+    public bool IsWithdrawn { get; init; }
+    public string? WithdrawalReason { get; init; }
     /// <summary>Discussion où j'ai déjà écrit au vendeur pour cette annonce.</summary>
     public Guid? MyConversationId { get; init; }
 }

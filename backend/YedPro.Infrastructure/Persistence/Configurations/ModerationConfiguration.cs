@@ -29,6 +29,20 @@ internal sealed class VerificationDocumentConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class AdminActionConfiguration : IEntityTypeConfiguration<AdminAction>
+{
+    public void Configure(EntityTypeBuilder<AdminAction> b)
+    {
+        b.Property(a => a.UserName).HasMaxLength(AdminAction.MaxNameLength);
+        b.Property(a => a.Subject).HasMaxLength(AdminAction.MaxSubjectLength);
+        b.Property(a => a.Reason).HasMaxLength(AdminAction.MaxReasonLength);
+        b.HasIndex(a => a.CreatedAt);
+        b.HasIndex(a => new { a.UserId, a.CreatedAt }); // sans clé étrangère : la ligne survit au compte concerné
+        b.HasOne(a => a.Admin).WithMany()
+            .HasForeignKey(a => a.AdminId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
+
 internal sealed class SuspensionConfiguration : IEntityTypeConfiguration<Suspension>
 {
     public void Configure(EntityTypeBuilder<Suspension> b)

@@ -17,6 +17,7 @@ public sealed class Listing : AggregateRoot<Guid>
     public const int TitleMaxLength = 100;
     public const int DescriptionMaxLength = 3000;
     public const decimal MaxPrice = 10_000_000;
+    public const int WithdrawalReasonMaxLength = 300;
 
     private Listing() { } // EF Core
 
@@ -36,6 +37,11 @@ public sealed class Listing : AggregateRoot<Guid>
     public List<string> Photos { get; private set; } = [];
     public ListingStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    /// <summary>Retirée par un administrateur : seul le vendeur la voit encore (dans « Mes annonces »), avec le motif.</summary>
+    public DateTime? WithdrawnAt { get; private set; }
+    public string? WithdrawalReason { get; private set; }
+
+    public bool IsWithdrawn => WithdrawnAt is not null;
 
     /// <summary>
     /// Met un article en vente (ville déjà vérifiée) : une à <see cref="MaxPhotos"/> photos téléversées sur YedPro,
@@ -85,7 +91,33 @@ public sealed class Listing : AggregateRoot<Guid>
     {
         if (!IsSoldBy(sellerId)) return ListingErrors.NotSeller;
         if (!Enum.IsDefined(status)) return ListingErrors.UnknownStatus;
+        if (IsWithdrawn) return ListingErrors.Withdrawn;
         Status = status;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Un administrateur retire l'annonce de la marketplace, avec un motif envoyé au vendeur. Le vendeur peut la corriger,
+    /// mais seul un administrateur la remet en ligne.
+    /// </summary>
+    public Result WithdrawByAdmin(string? reason, DateTime nowUtc)
+    {
+        if (IsWithdrawn) return ListingErrors.AlreadyWithdrawn;
+        var text = reason?.Trim() ?? "";
+        if (text.Length == 0) return ListingErrors.WithdrawalReasonRequired;
+        WithdrawnAt = nowUtc;
+        WithdrawalReason = text.Length > WithdrawalReasonMaxLength ? text[..WithdrawalReasonMaxLength] : text;
+        Raise(new ListingWithdrawn(Id, SellerId, Title, WithdrawalReason, nowUtc));
+        return Result.Success();
+    }
+
+    /// <summary>Un administrateur remet l'annonce en ligne, dans l'état où elle était.</summary>
+    public Result RestoreByAdmin(DateTime nowUtc)
+    {
+        if (!IsWithdrawn) return ListingErrors.NotWithdrawn;
+        WithdrawnAt = null;
+        WithdrawalReason = null;
+        Raise(new ListingRestored(Id, SellerId, Title, nowUtc));
         return Result.Success();
     }
 
@@ -93,6 +125,7 @@ public sealed class Listing : AggregateRoot<Guid>
     public Result CanBeInquiredBy(Guid buyerId)
     {
         if (IsSoldBy(buyerId)) return ListingErrors.CannotContactSelf;
+        if (IsWithdrawn) return ListingErrors.Withdrawn;
         return Status == ListingStatus.Sold ? ListingErrors.AlreadySold : Result.Success();
     }
 

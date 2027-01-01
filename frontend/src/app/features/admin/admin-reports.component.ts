@@ -15,7 +15,7 @@ import { AdminBadgesService } from './admin-badges.service';
 
 interface ReportedReview { id: string; artisanId: string; client: string; rating: number; comment?: string | null; }
 
-/** Signalements ouverts (publications, commentaires, annonces, comptes) et avis signalés. */
+/** Signalements ouverts (publications, commentaires, annonces, demandes, stories, comptes) et avis signalés. */
 @Component({
   selector: 'app-admin-reports',
   standalone: true,
@@ -110,7 +110,7 @@ export class AdminReportsComponent implements OnInit {
     });
     this.api.adminReportedReviews().subscribe({ next: r => this.reported = r, error: () => {} });
   }
-  typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce')][k] ?? t('Contenu'); }
+  typeLabel(k: number) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce'), t('Demande de travaux'), t('Story')][k] ?? t('Contenu'); }
 
   resolve(r: AdminReport, action: 'dismiss' | 'delete') {
     if (action === 'delete' && !confirm(t('Supprimer définitivement ce contenu ?'))) return;

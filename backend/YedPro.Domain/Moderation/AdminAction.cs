@@ -25,7 +25,9 @@ public enum AdminActionKind
     StaffRemoved = 19,
     BannedWordAdded = 20,
     BannedWordRemoved = 21,
-    DataExported = 22
+    DataExported = 22,
+    JobRequestDeleted = 23,
+    StoryDeleted = 24
 }
 
 /// <summary>

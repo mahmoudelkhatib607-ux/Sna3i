@@ -27,7 +27,9 @@ const KINDS: readonly Kind[] = [
   { icon: 'shield', red: true, get full() { return t('{admin} a retiré l’accès de {name}'); }, get short() { return t('Accès retiré'); } },
   { icon: 'eyeOff', get full() { return t('{admin} a ajouté un mot interdit'); }, get short() { return t('Mot ajouté'); } },
   { icon: 'eyeOff', get full() { return t('{admin} a retiré un mot interdit'); }, get short() { return t('Mot retiré'); } },
-  { icon: 'download', get full() { return t('{admin} a téléchargé une liste Excel'); }, get short() { return t('Liste Excel'); } }
+  { icon: 'download', get full() { return t('{admin} a téléchargé une liste Excel'); }, get short() { return t('Liste Excel'); } },
+  { icon: 'trash', red: true, get full() { return t('{admin} a supprimé une demande de travaux de {name}'); }, get short() { return t('Demande supprimée'); } },
+  { icon: 'trash', red: true, get full() { return t('{admin} a supprimé une story de {name}'); }, get short() { return t('Story supprimée'); } }
 ];
 
 export const actionKind = (a: AdminAction): Kind => KINDS[a.kind] ?? { icon: 'info', full: '{admin} — {name}', short: '' };

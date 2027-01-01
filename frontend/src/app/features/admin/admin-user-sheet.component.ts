@@ -248,7 +248,7 @@ export class AdminUserSheetComponent {
   show(tab: Tab) { this.tab = tab; }
   open(ask: Ask) { this.ask = ask; }
   close() { this.ask = null; }
-  target(r: AdminUserReport) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce')][r.targetType]; }
+  target(r: AdminUserReport) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce'), t('Demande de travaux'), t('Story')][r.targetType]; }
   video(url: string) { return /\.(mp4|webm|mov)$/i.test(url); }
   quoteStatus(s: number) { return [t('En attente'), t('Accepté'), t('Refusé'), t('Travaux en cours'), t('Terminé'), t('Annulé')][s]; }
   quoteTone(s: number) { return s === 1 || s === 3 || s === 4 ? '' : s === 0 ? 'warm' : 'gray'; }

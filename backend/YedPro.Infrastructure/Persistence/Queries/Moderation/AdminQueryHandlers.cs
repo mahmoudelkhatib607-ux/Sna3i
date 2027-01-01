@@ -84,6 +84,10 @@ internal sealed class GetOpenReportsHandler(AppDbContext db)
             .Select(c => new { c.Id, AuthorId = c.UserId, Name = c.User.FullName, Text = c.Body }).ToDictionaryAsync(c => c.Id, ct);
         var listings = await db.Listings.AsNoTracking().Where(l => ids.Contains(l.Id))
             .Select(l => new { l.Id, l.SellerId, Name = l.Seller.FullName, Text = l.Title }).ToDictionaryAsync(l => l.Id, ct);
+        var jobs = await db.JobRequests.AsNoTracking().Where(j => ids.Contains(j.Id))
+            .Select(j => new { j.Id, j.ClientId, Name = j.Client.FullName, Text = j.Title + " — " + j.Description }).ToDictionaryAsync(j => j.Id, ct);
+        var stories = await db.Stories.AsNoTracking().Where(s => ids.Contains(s.Id))
+            .Select(s => new { s.Id, s.AuthorId, Name = s.Author.FullName, Text = s.Caption }).ToDictionaryAsync(s => s.Id, ct);
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .Select(u => new { u.Id, u.FullName }).ToDictionaryAsync(u => u.Id, ct);
         var counts = open.GroupBy(r => (r.TargetType, r.TargetId)).ToDictionary(g => g.Key, g => g.Count());
@@ -97,6 +101,8 @@ internal sealed class GetOpenReportsHandler(AppDbContext db)
                 ReportTargetType.Post when posts.TryGetValue(r.TargetId, out var p) => (p.AuthorId, p.Name, Cut(p.Text)),
                 ReportTargetType.Comment when comments.TryGetValue(r.TargetId, out var c) => (c.AuthorId, c.Name, Cut(c.Text)),
                 ReportTargetType.Listing when listings.TryGetValue(r.TargetId, out var l) => (l.SellerId, l.Name, Cut(l.Text)),
+                ReportTargetType.JobRequest when jobs.TryGetValue(r.TargetId, out var j) => (j.ClientId, j.Name, Cut(j.Text)),
+                ReportTargetType.Story when stories.TryGetValue(r.TargetId, out var s) => (s.AuthorId, s.Name, Cut(s.Text)),
                 ReportTargetType.User when users.TryGetValue(r.TargetId, out var u) => (u.Id, u.FullName, null),
                 _ => (null, null, "(contenu déjà supprimé)")
             };

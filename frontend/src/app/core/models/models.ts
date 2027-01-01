@@ -6,7 +6,7 @@ export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 /** 0 J'aime · 1 J'adore · 2 Bravo · 3 Haha · 4 Wouah · 5 Triste */
 export type ReactionType = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 publication · 1 utilisateur · 2 commentaire */
-export type ReportTargetType = 0 | 1 | 2 | 3;
+export type ReportTargetType = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface AuthResponse {
   token: string;

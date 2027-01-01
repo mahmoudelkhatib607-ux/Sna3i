@@ -70,6 +70,15 @@ d'un compte suspendu puis sa réactivation ; une réponse et une modification de
 publiques (texte échappé, pas de coordonnées) ; les limites de requêtes ; le refus de démarrer hors développement sans vraie
 clé ou avec le mot de passe administrateur public. Le scénario du contrat, lui, tourne sans limites de requêtes.
 
+## Contrôle des mots interdits
+
+```powershell
+node words.mjs ..\..\backend\YedPro.Api\bin\Debug\net8.0\YedPro.Api.dll   # après contract.mjs, même DLL
+```
+
+`words.mjs` vérifie qu'une insulte est refusée partout où l'on écrit (messages privés compris) sans rien enregistrer ni signaler,
+et qu'un mot d'arnaque est publié puis signalé à l'administration, sauf dans un message privé.
+
 ## Exécutions en parallèle
 
 Chaque exécution utilise un port et une base de test. Pour en lancer plusieurs à la fois, donnez à chacune

@@ -25,7 +25,6 @@ export function reactionMeta(t: ReactionType | null | undefined): ReactionMeta {
 /** Pastille ronde d'une réaction. */
 @Component({
   selector: 'app-reaction-icon',
-  standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -26,7 +26,6 @@ import { shortNameOf } from '../../shared/names';
 /** Fil d'actualité : assemble la colonne de filtres, les stories, les suggestions et les publications. */
 @Component({
   selector: 'app-feed',
-  standalone: true,
   imports: [RouterLink, PostCardComponent, PostComposerComponent, FeedSidebarComponent, StoriesComponent,
     ArtisanSuggestionsComponent, ReachEndDirective, IconComponent, AvatarComponent, ColorIconComponent, I18N],
   template: `
@@ -154,6 +153,7 @@ import { shortNameOf } from '../../shared/names';
 
   <app-post-composer #composer [trades]="trades" [cities]="cities" (published)="load()" />
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* ---------- Mise en page 3 colonnes pleine largeur ---------- */
     .home {

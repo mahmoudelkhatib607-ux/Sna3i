@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -28,7 +28,6 @@ import { initialsOf, shortNameOf } from '../../shared/names';
 
 @Component({
   selector: 'app-artisan-detail',
-  standalone: true,
   imports: [FormsModule, DatePipe, RouterLink, PostCardComponent, IconComponent, AvatarComponent, BeforeAfterFormComponent, BeforeAfterCardComponent, MediaViewerComponent, BookingComponent, I18N],
   host: { '(document:click)': 'closeMore()' },
   template: `
@@ -280,6 +279,7 @@ import { initialsOf, shortNameOf } from '../../shared/names';
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .pf-urgent { background: #FDE7EA; color: #C4122F; }
     .pf-trust { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 14px; color: var(--muted); }

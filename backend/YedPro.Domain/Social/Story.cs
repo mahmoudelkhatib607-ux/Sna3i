@@ -4,12 +4,13 @@ namespace YedPro.Domain.Social;
 /// Story éphémère (24 h) — style Facebook. Constructeur et setters publics : écrits par le jeu de démo
 /// (<c>DemoSeeder</c>) ; une story se crée par <see cref="Publish"/>.
 /// </summary>
-public class Story
+public class Story : AggregateRoot<Guid>
 {
     /// <summary>Durée de vie d'une story.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
 
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Story() => Id = Guid.NewGuid();
+
     public Guid AuthorId { get; set; }
     public ApplicationUser Author { get; private set; } = null!;
     public string MediaUrl { get; set; } = string.Empty;
@@ -24,14 +25,15 @@ public class Story
     public static Result<Story> Publish(Guid authorId, string? mediaUrl, string? caption, DateTime nowUtc)
     {
         if (string.IsNullOrWhiteSpace(mediaUrl)) return SocialErrors.StoryMediaRequired;
-        return new Story
+        var story = new Story
         {
-            Id = Guid.NewGuid(),
             AuthorId = authorId,
             MediaUrl = mediaUrl,
             Caption = caption,
             CreatedAt = nowUtc,
             ExpiresAt = nowUtc + Lifetime
         };
+        story.Raise(new StoryPublished(story.Id, caption, nowUtc));
+        return story;
     }
 }

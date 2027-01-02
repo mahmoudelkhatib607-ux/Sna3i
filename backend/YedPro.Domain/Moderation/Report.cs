@@ -1,7 +1,7 @@
 namespace YedPro.Domain.Moderation;
 
 /// <summary>
-/// Signalement d'une publication, d'un commentaire, d'une annonce ou d'un utilisateur, traité par un administrateur.
+/// Signalement d'un contenu (publication, commentaire, annonce, demande de travaux, story) ou d'un utilisateur, traité par un administrateur.
 /// Cycle : ouvert → traité (mesure prise : contenu supprimé, compte suspendu) ou rejeté.
 /// Racine de son agrégat : toute modification passe par les méthodes métier.
 /// </summary>
@@ -70,12 +70,12 @@ public sealed class Report : AggregateRoot<Guid>
 
     /// <summary>
     /// Mesure demandée par l'administrateur (dismiss, delete, suspend). La suppression ne vaut que
-    /// pour un contenu (publication, commentaire ou annonce) : sur un compte, ou pour toute autre action, la demande est refusée.
+    /// pour un contenu : sur un compte, ou pour toute autre action, la demande est refusée.
     /// </summary>
     public Result<ReportDecision> Decide(string? action) => action switch
     {
         "dismiss" => ReportDecision.Dismiss,
-        "delete" when TargetType is ReportTargetType.Post or ReportTargetType.Comment or ReportTargetType.Listing => ReportDecision.DeleteContent,
+        "delete" when TargetType != ReportTargetType.User => ReportDecision.DeleteContent,
         "suspend" => ReportDecision.SuspendAuthor,
         _ => ReportErrors.UnknownAction
     };

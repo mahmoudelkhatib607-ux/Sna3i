@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace YedPro.Domain.Messaging;
 
 /// <summary>Nature d'un message, pour les aperçus et les notifications (« X vous a envoyé un message vocal »).</summary>
@@ -39,13 +41,32 @@ public sealed record MessageContent
 
     public bool HasText => !string.IsNullOrWhiteSpace(Body);
 
-    /// <summary>Carte (demande de travaux, annonce) que seule l'application dépose dans une discussion.</summary>
-    public bool IsReservedCard => AttachmentType is AttachmentTypes.JobRequest or AttachmentTypes.Listing;
+    /// <summary>Photo, vocal ou vidéo : l'adresse doit être celle d'un fichier téléversé sur YedPro.</summary>
+    public bool IsMedia => !string.IsNullOrWhiteSpace(AttachmentUrl)
+                           && AttachmentType is null or AttachmentTypes.Image or AttachmentTypes.Audio or AttachmentTypes.Video;
+
+    /// <summary>
+    /// Un participant peut-il envoyer cette pièce jointe ? Les cartes (demande de travaux, annonce, appel) ne sont déposées que
+    /// par l'application, et une position ne contient que des coordonnées.
+    /// </summary>
+    public bool IsAttachmentAllowed => AttachmentType switch
+    {
+        null or AttachmentTypes.Image or AttachmentTypes.Audio or AttachmentTypes.Video or AttachmentTypes.Post => true,
+        AttachmentTypes.Location => IsPosition(AttachmentUrl),
+        _ => false
+    };
 
     public bool IsSharedPost => AttachmentType == AttachmentTypes.Post;
 
     /// <summary>Publication partagée : son identifiant, s'il est bien formé (sinon null).</summary>
     public Guid? SharedPostId => IsSharedPost && Guid.TryParse(AttachmentUrl, out var id) ? id : null;
+
+    /// <summary>« latitude,longitude » en degrés.</summary>
+    private static bool IsPosition(string? text) =>
+        text?.Split(',') is [var lat, var lng]
+        && decimal.TryParse(lat, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var latitude)
+        && decimal.TryParse(lng, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var longitude)
+        && Math.Abs(latitude) <= 90 && Math.Abs(longitude) <= 180 && text.Length <= 40;
 
     /// <summary>Le texte prime ; sinon le type de la pièce jointe (photo par défaut).</summary>
     public MessageKind Kind => HasText

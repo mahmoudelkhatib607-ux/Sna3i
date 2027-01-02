@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -9,7 +9,6 @@ import { apiError } from '../../core/http/api-error';
 /** « Mot de passe oublié » : envoie un lien de réinitialisation par e-mail. */
 @Component({
   selector: 'app-forgot-password',
-  standalone: true,
   imports: [FormsModule, RouterLink, I18N],
   template: `
   <div class="pw-page">
@@ -38,6 +37,7 @@ import { apiError } from '../../core/http/api-error';
     </form>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .pw-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }

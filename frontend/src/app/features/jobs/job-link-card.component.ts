@@ -12,7 +12,6 @@ const cache = new Map<string, Observable<JobRequest | null>>();
 /** Aperçu d'une demande de travaux dans une discussion (carte envoyée quand un artisan y répond). */
 @Component({
   selector: 'app-job-link-card',
-  standalone: true,
   imports: [RouterLink, IconComponent, I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

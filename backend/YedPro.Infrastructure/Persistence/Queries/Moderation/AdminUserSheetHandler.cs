@@ -26,7 +26,9 @@ internal sealed class GetAdminUserSheetHandler(AppDbContext db, TimeProvider clo
             (r.TargetType == ReportTargetType.User && r.TargetId == id)
             || (r.TargetType == ReportTargetType.Post && db.Posts.Any(p => p.Id == r.TargetId && p.AuthorId == id))
             || (r.TargetType == ReportTargetType.Comment && db.PostComments.Any(c => c.Id == r.TargetId && c.UserId == id))
-            || (r.TargetType == ReportTargetType.Listing && db.Listings.Any(l => l.Id == r.TargetId && l.SellerId == id)));
+            || (r.TargetType == ReportTargetType.Listing && db.Listings.Any(l => l.Id == r.TargetId && l.SellerId == id))
+            || (r.TargetType == ReportTargetType.JobRequest && db.JobRequests.Any(j => j.Id == r.TargetId && j.ClientId == id))
+            || (r.TargetType == ReportTargetType.Story && db.Stories.Any(s => s.Id == r.TargetId && s.AuthorId == id)));
 
         var reportRows = await reports.OrderBy(r => r.Status).ThenByDescending(r => r.CreatedAt).Take(ListSize)
             .Select(r => new
@@ -35,6 +37,8 @@ internal sealed class GetAdminUserSheetHandler(AppDbContext db, TimeProvider clo
                 Excerpt = r.TargetType == ReportTargetType.Post ? db.Posts.Where(p => p.Id == r.TargetId).Select(p => p.Description).FirstOrDefault()
                     : r.TargetType == ReportTargetType.Comment ? db.PostComments.Where(c => c.Id == r.TargetId).Select(c => c.Body).FirstOrDefault()
                     : r.TargetType == ReportTargetType.Listing ? db.Listings.Where(l => l.Id == r.TargetId).Select(l => l.Title).FirstOrDefault()
+                    : r.TargetType == ReportTargetType.JobRequest ? db.JobRequests.Where(j => j.Id == r.TargetId).Select(j => j.Title).FirstOrDefault()
+                    : r.TargetType == ReportTargetType.Story ? db.Stories.Where(s => s.Id == r.TargetId).Select(s => s.Caption).FirstOrDefault()
                     : null
             }).ToListAsync(ct);
         var postRows = await posts.OrderByDescending(p => p.CreatedAt).Take(ListSize)

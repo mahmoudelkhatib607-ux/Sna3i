@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { Params, Router } from '@angular/router';
@@ -19,7 +19,6 @@ import { initialsOf } from '../../shared/names';
  */
 @Component({
   selector: 'app-search-bar',
-  standalone: true,
   imports: [BackCloseDirective, FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent, I18N],
   template: `
   <!-- Liste de suggestions, réutilisée en desktop et en mobile -->
@@ -111,6 +110,7 @@ import { initialsOf } from '../../shared/names';
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .sb { position: relative; }
     .sb-box {

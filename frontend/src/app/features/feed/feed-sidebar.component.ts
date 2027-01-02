@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -15,7 +15,6 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
 /** Colonne gauche du fil : raccourcis vers les pages, filtres par métier et par ville. */
 @Component({
   selector: 'app-feed-sidebar',
-  standalone: true,
   imports: [PlacePickerComponent, FormsModule, RouterLink, IconComponent, AvatarComponent, ColorIconComponent, PopularHashtagsComponent, I18N],
   template: `
   <aside class="home-left">
@@ -122,6 +121,7 @@ const TRADE_COLORS = ['#1877F2', '#45BD62', '#F5A623', '#E4405F', '#9360F7', '#2
     <div class="side-foot">{{ 'YedPro · Artisans de Tunisie © 2026' | t }}</div>
   </aside>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* L'élément hôte s'efface : la colonne reste une cellule de la grille du fil. */
     :host { display: contents; }

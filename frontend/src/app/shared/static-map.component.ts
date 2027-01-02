@@ -13,7 +13,6 @@ const TILE = 256;
  */
 @Component({
   selector: 'app-static-map',
-  standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

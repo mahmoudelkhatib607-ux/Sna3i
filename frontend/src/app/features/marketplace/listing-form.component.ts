@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, lastValueFrom, tap } from 'rxjs';
@@ -25,7 +25,6 @@ const MAX_PHOTOS = 10;
 /** Mettre un article en vente, ou modifier son annonce. */
 @Component({
   selector: 'app-listing-form',
-  standalone: true,
   imports: [ReactiveFormsModule, RouterLink, FieldErrorComponent, AvatarComponent, IconComponent, PlacePickerComponent, CameraComponent, I18N],
   template: `
   <div class="lf">
@@ -104,6 +103,7 @@ const MAX_PHOTOS = 10;
   </div>
   @if (camera) { <app-camera (closed)="closeCamera()" (taken)="taken($event)" (native)="nativeCamera()" /> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .lf { max-width: 640px; margin: 20px auto; padding: 0 12px; }
     .lf-back { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin-bottom: 8px; }

@@ -6,7 +6,7 @@ namespace YedPro.Infrastructure.Email;
 public class EmailOptions
 {
     public string From { get; set; } = "YedPro <no-reply@yedpro.tn>";
-    /// <summary>Serveur SMTP. Vide = pas d'envoi réel : les e-mails sont écrits en .eml dans <see cref="PickupDirectory"/>.</summary>
+    /// <summary>Serveur SMTP. Vide = pas d'envoi : en développement, les e-mails sont écrits en .eml dans <see cref="PickupDirectory"/>.</summary>
     public string? SmtpHost { get; set; }
     public int SmtpPort { get; set; } = 587;
     public string? SmtpUser { get; set; }
@@ -26,16 +26,22 @@ public class EmailSender : IEmailSender
     private readonly EmailOptions _opt;
     private readonly ILogger<EmailSender> _log;
     private readonly string _pickup;
+    private readonly bool _development;
+
+    public bool IsAvailable => _development || !string.IsNullOrWhiteSpace(_opt.SmtpHost);
 
     public EmailSender(EmailOptions opt, ILogger<EmailSender> log, IWebHostEnvironment env)
     {
         _opt = opt;
         _log = log;
+        _development = env.IsDevelopment();
         _pickup = Path.Combine(env.ContentRootPath, opt.PickupDirectory);
     }
 
     public async Task SendAsync(string to, string subject, string htmlBody, string? textForLog = null)
     {
+        if (!IsAvailable) return;
+
         using var msg = new MailMessage { Subject = subject, Body = htmlBody, IsBodyHtml = true };
         msg.From = new MailAddress(ParseAddress(_opt.From).address, ParseAddress(_opt.From).name);
         msg.To.Add(to);

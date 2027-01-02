@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -9,7 +9,6 @@ import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [FormsModule, RouterLink, I18N, LangSwitchComponent],
   template: `
   <div class="landing">
@@ -40,6 +39,7 @@ import { apiError } from '../../core/http/api-error';
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .landing { min-height: 100vh; background: var(--bg); display: flex; align-items: center; padding: 40px 16px 80px; }
     .landing-inner {

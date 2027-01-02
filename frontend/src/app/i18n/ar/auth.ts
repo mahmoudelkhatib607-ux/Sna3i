@@ -7,7 +7,7 @@ export default {
   'C’est rapide et facile.': 'إنه سريع وسهل.',
   'Nom complet': 'الاسم الكامل',
   'Téléphone (optionnel)': 'الهاتف (اختياري)',
-  'Nouveau mot de passe (6 caractères min.)': 'كلمة مرور جديدة (6 أحرف على الأقل)',
+  'Mot de passe (8 caractères min.)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
   'Je suis': 'أنا',
   'En cliquant sur S’inscrire, vous acceptez que vos informations de profil soient visibles par les autres membres de YedPro.':
     'بالنقر على «تسجيل»، فإنك توافق على أن تكون معلومات ملفك الشخصي مرئية لأعضاء YedPro الآخرين.',
@@ -40,8 +40,8 @@ export default {
   'Nouveau mot de passe': 'كلمة المرور الجديدة',
   'Afficher': 'إظهار',
   'Confirmez le mot de passe': 'أكّد كلمة المرور',
-  '6 caractères minimum, avec au moins un chiffre, une minuscule et une majuscule.':
-    '6 أحرف على الأقل، تتضمّن رقمًا واحدًا على الأقل وحرفًا لاتينيًا صغيرًا وآخر كبيرًا.',
+  '8 caractères minimum, avec au moins un chiffre, une minuscule et une majuscule.':
+    '8 أحرف على الأقل، تتضمّن رقمًا واحدًا على الأقل وحرفًا لاتينيًا صغيرًا وآخر كبيرًا.',
   'Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.': 'تم تغيير كلمة المرور. يمكنك الآن تسجيل الدخول.',
   'Nouvelle demande': 'طلب جديد',
   'Les deux mots de passe ne correspondent pas.': 'كلمتا المرور غير متطابقتين.',

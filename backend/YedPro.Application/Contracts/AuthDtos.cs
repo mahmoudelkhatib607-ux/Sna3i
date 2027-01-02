@@ -6,8 +6,8 @@ public record RegisterDto
 {
     [Required, EmailAddress] public string Email { get; init; } = "";
     [Phone] public string? Phone { get; init; }
-    [Required, MinLength(6)] public string Password { get; init; } = "";
-    [Required] public string FullName { get; init; } = "";
+    [Required, MinLength(8), MaxLength(200)] public string Password { get; init; } = "";
+    [Required, MaxLength(100)] public string FullName { get; init; } = "";
     public int? CityId { get; init; }
     // Rôles choisis à l'inscription : "Artisan", "Client" (un compte peut cumuler).
     [Required, MinLength(1)] public string[] Roles { get; init; } = Array.Empty<string>();
@@ -27,7 +27,7 @@ public record ResetPasswordDto
 {
     [Required, EmailAddress] public string Email { get; init; } = "";
     [Required] public string Token { get; init; } = "";
-    [Required, MinLength(6)] public string NewPassword { get; init; } = "";
+    [Required, MinLength(8), MaxLength(200)] public string NewPassword { get; init; } = "";
 }
 
 public record AuthResponseDto(

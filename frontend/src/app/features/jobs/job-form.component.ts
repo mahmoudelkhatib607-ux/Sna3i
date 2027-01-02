@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -19,7 +19,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 /** Formulaire « Nouvelle demande » : besoin du client, photos, urgence. */
 @Component({
   selector: 'app-job-form',
-  standalone: true,
   imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, IconComponent, I18N],
   template: `
     <form class="card jb-form" [formGroup]="form" (ngSubmit)="publish()" novalidate [attr.aria-label]="'Publier une demande de travaux' | t">
@@ -78,6 +77,7 @@ const today = () => new Date().toISOString().slice(0, 10);
       </div>
     </form>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .jb-form { margin-bottom: 16px; padding: 16px; }

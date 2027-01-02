@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +21,6 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
 /** Vérifier mon compte : téléphone par SMS, pièces justificatives (artisans), état de l'examen. */
 @Component({
   selector: 'app-verification',
-  standalone: true,
   imports: [FormsModule, DatePipe, IconComponent, I18N],
   template: `
   <div class="vf">
@@ -120,6 +119,7 @@ const DOC_SLOTS = (): { type: DocumentType; label: string; hint: string }[] => [
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .vf { max-width: 680px; margin: 20px auto 40px; padding: 0 12px; }
     .vf-head h1 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 4px; }

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -16,7 +16,6 @@ import { AdminBadgesService } from './admin-badges.service';
 /** Vérification des artisans : pièces à contrôler, badge attribué ou refusé. */
 @Component({
   selector: 'app-admin-verifications',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, IconComponent, AvatarComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -86,6 +85,7 @@ import { AdminBadgesService } from './admin-badges.service';
   </details>
 
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .rp-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }

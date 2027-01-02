@@ -106,10 +106,12 @@ if (-not $runtimeOk) {
 Write-Ok ".NET : $(dotnet --version) (runtime ASP.NET Core 8 présent)"
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    Stop-WithHelp "Node.js est introuvable. Installez Node.js 20 ou 22 (LTS) : https://nodejs.org"
+    Stop-WithHelp "Node.js est introuvable. Installez la version LTS de Node.js : https://nodejs.org"
 }
 $nodeVersion = [version]((node -v).Trim().TrimStart('v'))
-if ($nodeVersion -lt [version]'18.19.1') { Stop-WithHelp "Node.js $nodeVersion est trop ancien pour Angular 18 : installez Node.js 20 ou 22 (LTS)." }
+# Angular 22 : Node 22.22.3, 24.15 ou 26, et les suivantes de chaque série (23 et 25 ne conviennent pas).
+$nodeMinimum = switch ($nodeVersion.Major) { 22 { '22.22.3' } 24 { '24.15.0' } default { '26.0.0' } }
+if ($nodeVersion -lt [version]$nodeMinimum) { Stop-WithHelp "Node.js $nodeVersion ne convient pas à Angular 22 : installez la version LTS de Node.js : https://nodejs.org" }
 Write-Ok "Node.js : $nodeVersion"
 
 # ---------------------------------------------------------------- 2. SQL Server

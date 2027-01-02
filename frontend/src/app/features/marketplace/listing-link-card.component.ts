@@ -12,7 +12,6 @@ const cache = new Map<string, Observable<Listing | null>>();
 /** Annonce dont on parle dans une discussion (carte envoyée quand un acheteur écrit au vendeur). */
 @Component({
   selector: 'app-listing-link-card',
-  standalone: true,
   imports: [RouterLink, IconComponent, I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

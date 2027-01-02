@@ -32,7 +32,6 @@ function hashtagSegs(s: string): Seg[] {
 /** Affiche un texte en transformant les @mentions en liens vers le profil et les #hashtags en liens vers leurs publications. */
 @Component({
   selector: 'app-rich-text',
-  standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@for (s of segs; track $index) {@if (s.link) {<a class="mention" [routerLink]="s.link" (click)="$event.stopPropagation()">{{ s.text }}</a>} @else {<ng-container>{{ s.text }}</ng-container>}}`,

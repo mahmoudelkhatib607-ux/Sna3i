@@ -5,7 +5,7 @@ using YedPro.Application.Moderation;
 namespace YedPro.Infrastructure.Persistence.Repositories.Moderation;
 
 /// <summary>Suspension par verrouillage Identity (sans date de fin, ou jusqu'à <see cref="ApplicationUser.SuspendedUntil"/>) (chaque appel d'Identity enregistre aussitôt).</summary>
-internal sealed class AccountSuspension(UserManager<ApplicationUser> users, ActiveAccounts active, TimeProvider clock) : IAccountSuspension
+internal sealed class AccountSuspension(UserManager<ApplicationUser> users, ActiveAccounts active, LiveConnections connections, TimeProvider clock) : IAccountSuspension
 {
     public async Task<bool> ExistsAsync(Guid userId, CancellationToken ct = default) =>
         await users.FindByIdAsync(userId.ToString()) is not null;
@@ -25,6 +25,7 @@ internal sealed class AccountSuspension(UserManager<ApplicationUser> users, Acti
         await users.SetLockoutEnabledAsync(user, true);
         await users.SetLockoutEndDateAsync(user, end ?? DateTimeOffset.MaxValue);
         active.Forget(userId);
+        connections.Close(userId);
     }
 
     public async Task ReactivateAsync(Guid userId, CancellationToken ct = default)

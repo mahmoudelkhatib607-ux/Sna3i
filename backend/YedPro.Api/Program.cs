@@ -65,13 +65,7 @@ else
     app.UseHsts();
 }
 
-app.Use((ctx, next) =>
-{
-    // Un fichier envoyé par un utilisateur n'est jamais interprété comme une page.
-    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    return next();
-});
+app.UseBrowserProtections(); // règles données au navigateur, taille des envois
 
 app.UseSingleHost(); // site et API à la même adresse, si App:SingleHost
 

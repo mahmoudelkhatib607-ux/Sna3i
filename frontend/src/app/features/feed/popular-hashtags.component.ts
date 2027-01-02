@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { HashtagInfo } from '../../core/models/models';
@@ -7,7 +7,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 /** Hashtags les plus utilisés en ce moment (rien tant qu'il n'y en a pas). */
 @Component({
   selector: 'app-popular-hashtags',
-  standalone: true,
   imports: [RouterLink, I18N],
   template: `
   @if (tags.length) {
@@ -20,6 +19,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .ph { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 8px 12px; }
     .ph-tag {

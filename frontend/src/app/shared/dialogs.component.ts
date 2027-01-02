@@ -1,4 +1,4 @@
-import { Component, HostListener, Injectable, ViewChild, effect, inject, signal, untracked } from '@angular/core';
+import { Component, HostListener, Injectable, ViewChild, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/services/api.service';
@@ -75,7 +75,6 @@ const REASONS: Record<ReportTargetType, string[]> = {
 
 @Component({
   selector: 'app-dialogs',
-  standalone: true,
   imports: [BackCloseDirective, FormsModule, NgTemplateOutlet, AvatarComponent, IconComponent, MentionInputComponent, I18N],
   template: `
   <!-- Signaler -->
@@ -229,6 +228,7 @@ const REASONS: Record<ReportTargetType, string[]> = {
     </button>
   </ng-template>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .dl-body { padding: 12px 16px; overflow-y: auto; }
     .dl-lead { font-size: 17px; font-weight: 600; margin: 4px 0 2px; }

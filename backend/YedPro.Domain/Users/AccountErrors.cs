@@ -17,6 +17,8 @@ public static class AccountErrors
     public const string InvalidResetLinkMessage = "Lien invalide ou expiré. Refaites une demande de réinitialisation.";
     public static readonly Error InvalidResetLink = Error.Validation([InvalidResetLinkMessage]);
 
+    public static readonly Error EmailUnavailable = Error.Validation("L'envoi d'e-mails n'est pas encore disponible. Écrivez-nous depuis la page « Contacter YedPro ».");
+
     public static Error TooManyAttempts(int minutes) => Error.TooManyRequests(
         $"Trop de tentatives. Réessayez dans {minutes} min ou réinitialisez votre mot de passe.");
 }
@@ -26,6 +28,7 @@ public static class PhoneErrors
 {
     public static readonly Error InvalidNumberWithExample = Error.Validation("Numéro invalide. Exemple : 22 123 456.");
     public static readonly Error InvalidNumber = Error.Validation("Numéro invalide.");
+    public static readonly Error SmsUnavailable = Error.Validation("L'envoi de SMS n'est pas encore disponible.");
     public static readonly Error AlreadyVerifiedElsewhere = Error.Conflict("Ce numéro est déjà vérifié sur un autre compte.");
     public static readonly Error TooManyCodeAttempts = Error.Validation("Trop d'essais. Demandez un nouveau code.");
     public static readonly Error InvalidCode = Error.Validation("Code incorrect ou expiré.");

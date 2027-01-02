@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { switchMap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -22,7 +22,6 @@ import { VoiceRecorder } from './voice-recorder';
  */
 @Component({
   selector: 'app-message-composer',
-  standalone: true,
   imports: [FormsModule, CameraComponent, IconComponent, EmojiPanelComponent, I18N],
   template: `
   <div class="m-composer" [class.busy]="busy">
@@ -55,7 +54,7 @@ import { VoiceRecorder } from './voice-recorder';
         <button class="m-tool" (click)="shareLocation()" [title]="'Partager ma position' | t" [disabled]="busy"><app-icon name="place" [size]="22" /></button>
       }
       <div class="m-field">
-        <textarea #field rows="1" dir="auto" [(ngModel)]="draft" (ngModelChange)="onTyping()" (keydown)="onKey($event)" (focus)="emojiOpen = false"
+        <textarea #field rows="1" maxlength="5000" dir="auto" [(ngModel)]="draft" (ngModelChange)="onTyping()" (keydown)="onKey($event)" (focus)="emojiOpen = false"
                   [placeholder]="busy ? ('Envoi du média…' | t) : (view.mobile() ? ('Message' | t) : 'Aa')"></textarea>
         <button class="m-emoji" (click)="toggleEmoji($event)" [attr.aria-label]="'Émojis' | t" [attr.aria-expanded]="emojiOpen"><app-icon name="emoji" [size]="24" /></button>
       </div>
@@ -73,6 +72,7 @@ import { VoiceRecorder } from './voice-recorder';
   @if (cameraOpen) { <app-camera (closed)="cameraOpen = false" (taken)="cameraOpen = false; sendFiles([$event])" (native)="cameraOpen = false; native.click()" /> }
   @if (emojiOpen && !voice.recording) { <app-emoji-panel (click)="$event.stopPropagation()" (pick)="addEmoji($event)" /> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; background: var(--card); }
     .m-composer { display: flex; align-items: flex-end; gap: 4px; padding: 10px 12px; }

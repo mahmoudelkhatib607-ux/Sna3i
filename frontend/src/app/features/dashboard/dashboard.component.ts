@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -16,7 +16,6 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
  */
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
   imports: [DatePipe, RouterLink, IconComponent, I18N],
   template: `
   <div class="db">
@@ -189,6 +188,7 @@ interface Bar { x: number; y: number; w: number; h: number; day: string; count: 
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .db { max-width: 1000px; margin: 20px auto 40px; padding: 0 12px; }
     .db-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }

@@ -1,4 +1,4 @@
-import { Component, Injectable, effect, inject, signal } from '@angular/core';
+import { Component, Injectable, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -46,7 +46,6 @@ export class ChatDockService {
  */
 @Component({
   selector: 'app-chat-dock',
-  standalone: true,
   imports: [ChatPopupComponent, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="dock" [class.with-heads]="showHeads">
@@ -68,6 +67,7 @@ export class ChatDockService {
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .dock {
       position: fixed; inset-inline-end: 16px; bottom: 0; z-index: 900;

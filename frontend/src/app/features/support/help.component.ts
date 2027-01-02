@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
@@ -16,7 +16,6 @@ import { supportTopics } from './support-topics';
 /** « Contacter YedPro » : demander de l'aide et lire les réponses. Sans connexion, on laisse son e-mail. */
 @Component({
   selector: 'app-help',
-  standalone: true,
   imports: [DatePipe, FormsModule, IconComponent, I18N],
   template: `
   <div class="hp">
@@ -59,6 +58,7 @@ import { supportTopics } from './support-topics';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .hp { max-width: 680px; margin: 0 auto; padding: 20px 12px 40px; }
     h1 { font-size: 24px; margin: 0 0 14px; }

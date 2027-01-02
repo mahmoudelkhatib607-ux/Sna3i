@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { Post } from '../../core/models/models';
@@ -13,7 +13,6 @@ import { plainMentions } from '../../shared/rich-text.component';
 /** Lien permanent d'une publication : /publications/:id (commentaires affichés dessous). */
 @Component({
   selector: 'app-post-page',
-  standalone: true,
   imports: [RouterLink, PostCardComponent, IconComponent, I18N],
   template: `
   <div class="pp">
@@ -31,6 +30,7 @@ import { plainMentions } from '../../shared/rich-text.component';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .pp { max-width: 680px; margin: 20px auto; padding: 0 12px; }
     .pp-sk { min-height: 320px; }

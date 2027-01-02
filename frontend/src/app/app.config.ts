@@ -3,7 +3,7 @@ import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import localeArTN from '@angular/common/locales/ar-TN';
 import { RouteReuseStrategy, TitleStrategy, provideRouter, withNavigationErrorHandler } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
@@ -25,7 +25,7 @@ export const appConfig: ApplicationConfig = {
       console.error(e.error);
       inject(ToastService).showOnce(t('La page n’a pas pu s’ouvrir. Vérifiez votre connexion et réessayez.'));
     })),
-    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([errorInterceptor, authInterceptor])),
     { provide: TitleStrategy, useExisting: YedProTitleStrategy },
     { provide: RouteReuseStrategy, useExisting: FeedReuseStrategy },
     { provide: LOCALE_ID, useValue: LANG_INFO.locale },

@@ -7,7 +7,6 @@ import { priceText } from './catalog';
 /** Annonce dans une grille : photo carrée, prix, titre, ville. */
 @Component({
   selector: 'app-listing-card',
-  standalone: true,
   imports: [RouterLink, I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

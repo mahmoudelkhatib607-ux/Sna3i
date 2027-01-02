@@ -2,7 +2,7 @@ using System.Net;
 
 namespace YedPro.Application.Users.Commands;
 
-/// <summary>Mot de passe oublié : envoie un lien par e-mail. Réussit toujours, pour ne pas révéler si un compte existe.</summary>
+/// <summary>Mot de passe oublié : envoie un lien par e-mail. Répond la même chose pour tous, pour ne pas révéler si un compte existe.</summary>
 public sealed record RequestPasswordResetCommand(string Email) : ICommand;
 
 /// <summary>Nouveau mot de passe, avec le jeton reçu par e-mail.</summary>
@@ -14,6 +14,9 @@ internal sealed class RequestPasswordResetHandler(IAccountService accounts, IFro
 {
     public async Task<Result<Unit>> Handle(RequestPasswordResetCommand cmd, CancellationToken ct)
     {
+        // Même réponse pour tous : elle ne dit rien du compte.
+        if (!mail.IsAvailable) return AccountErrors.EmailUnavailable;
+
         var user = await accounts.FindByEmailAsync(cmd.Email);
         if (user is null || string.IsNullOrEmpty(user.Email)) return Unit.Value;
         // Boîte mail inondée par des demandes répétées : au-delà de la limite, on répond pareil mais rien ne part.

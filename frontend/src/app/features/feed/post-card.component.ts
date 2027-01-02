@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, inject } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { ApiService, ReactResult } from '../../core/services/api.service';
@@ -34,7 +34,6 @@ export const POST_BACKGROUNDS: Record<string, string> = {
  */
 @Component({
   selector: 'app-post-card',
-  standalone: true,
   imports: [RouterLink, DatePipe, BackCloseDirective, PostMediaComponent, PostCommentsComponent, IconComponent, AvatarComponent,
     RichTextComponent, ReactionIconComponent, I18N],
   template: `
@@ -229,6 +228,7 @@ export const POST_BACKGROUNDS: Record<string, string> = {
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .post-header { position: relative; }

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -22,7 +22,6 @@ const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeu
 /** Agenda : rendez-vous (client et artisan), confirmation, annulation ; horaires de l'artisan. */
 @Component({
   selector: 'app-agenda',
-  standalone: true,
   imports: [FormsModule, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="ag">
@@ -159,6 +158,7 @@ const DAYS = () => [t('Dimanche'), t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeu
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .ag { max-width: 760px; margin: 20px auto 40px; padding: 0 12px; }
     .ag-head h1 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 4px; }

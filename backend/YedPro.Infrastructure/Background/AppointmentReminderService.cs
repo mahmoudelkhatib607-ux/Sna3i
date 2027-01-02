@@ -48,6 +48,7 @@ internal sealed class AppointmentReminderMailer(AppDbContext db, IEmailSender ma
 {
     public async Task SendDayBeforeAsync(Guid clientId, Guid artisanId, DateTime startAt, string? address, CancellationToken ct = default)
     {
+        if (!mail.IsAvailable) return;
         var people = await db.Users.AsNoTracking()
             .Where(u => u.Id == clientId || u.Id == artisanId)
             .Select(u => new { u.Id, u.Email, u.FullName })

@@ -15,6 +15,8 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
             ReportTargetType.Post => await db.Posts.AnyAsync(p => p.Id == targetId, ct),
             ReportTargetType.Comment => await db.PostComments.AnyAsync(c => c.Id == targetId, ct),
             ReportTargetType.Listing => await db.Listings.AnyAsync(l => l.Id == targetId, ct),
+            ReportTargetType.JobRequest => await db.JobRequests.AnyAsync(j => j.Id == targetId, ct),
+            ReportTargetType.Story => await db.Stories.AnyAsync(s => s.Id == targetId, ct),
             ReportTargetType.User => await db.Users.AnyAsync(u => u.Id == targetId, ct),
             _ => false
         };
@@ -28,6 +30,10 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
                 .Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(ct),
             ReportTargetType.Listing => await db.Listings.Where(l => l.Id == targetId)
                 .Select(l => (Guid?)l.SellerId).FirstOrDefaultAsync(ct),
+            ReportTargetType.JobRequest => await db.JobRequests.Where(j => j.Id == targetId)
+                .Select(j => (Guid?)j.ClientId).FirstOrDefaultAsync(ct),
+            ReportTargetType.Story => await db.Stories.Where(s => s.Id == targetId)
+                .Select(s => (Guid?)s.AuthorId).FirstOrDefaultAsync(ct),
             _ => targetId
         };
 
@@ -41,6 +47,10 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
                 .Select(c => new ReportTarget(c.UserId, c.Body)).FirstOrDefaultAsync(ct),
             ReportTargetType.Listing => await db.Listings.Where(l => l.Id == targetId)
                 .Select(l => new ReportTarget(l.SellerId, l.Title)).FirstOrDefaultAsync(ct),
+            ReportTargetType.JobRequest => await db.JobRequests.Where(j => j.Id == targetId)
+                .Select(j => new ReportTarget(j.ClientId, j.Title)).FirstOrDefaultAsync(ct),
+            ReportTargetType.Story => await db.Stories.Where(s => s.Id == targetId)
+                .Select(s => new ReportTarget(s.AuthorId, s.Caption)).FirstOrDefaultAsync(ct),
             _ => new ReportTarget(targetId, null)
         };
         return target is { Excerpt: { } text } ? target with { Excerpt = SocialRules.Plain(text) } : target;
@@ -55,6 +65,16 @@ internal sealed class ReportTargets(AppDbContext db) : IReportTargets
     public async Task DeleteListingAsync(Guid listingId, CancellationToken ct = default)
     {
         if (await db.Listings.FindAsync([listingId], ct) is { } listing) db.Listings.Remove(listing);
+    }
+
+    public async Task DeleteJobRequestAsync(Guid jobRequestId, CancellationToken ct = default)
+    {
+        if (await db.JobRequests.FindAsync([jobRequestId], ct) is { } job) db.JobRequests.Remove(job);
+    }
+
+    public async Task DeleteStoryAsync(Guid storyId, CancellationToken ct = default)
+    {
+        if (await db.Stories.FindAsync([storyId], ct) is { } story) db.Stories.Remove(story);
     }
 
     public async Task DeleteCommentAsync(Guid commentId, CancellationToken ct = default)

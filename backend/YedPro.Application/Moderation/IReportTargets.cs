@@ -4,7 +4,7 @@ namespace YedPro.Application.Moderation;
 public sealed record ReportTarget(Guid AuthorId, string? Excerpt);
 
 /// <summary>
-/// Contenus et comptes visés par les signalements (contextes Social, Marketplace et Utilisateurs) : existence, auteur,
+/// Contenus et comptes visés par les signalements (contextes Social, Marketplace, Demandes et Utilisateurs) : existence, auteur,
 /// et suppression du contenu décidée par l'administrateur.
 /// </summary>
 public interface IReportTargets
@@ -29,4 +29,10 @@ public interface IReportTargets
 
     /// <summary>Supprime l'annonce si elle existe encore (enregistré avec la commande).</summary>
     Task DeleteListingAsync(Guid listingId, CancellationToken ct = default);
+
+    /// <summary>Supprime la demande de travaux si elle existe encore (enregistré avec la commande) ; les discussions restent.</summary>
+    Task DeleteJobRequestAsync(Guid jobRequestId, CancellationToken ct = default);
+
+    /// <summary>Supprime la story si elle existe encore (enregistré avec la commande).</summary>
+    Task DeleteStoryAsync(Guid storyId, CancellationToken ct = default);
 }

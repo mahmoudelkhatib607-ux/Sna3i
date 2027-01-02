@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -14,7 +14,6 @@ import { t } from '../../core/i18n/i18n';
 /** Équipe : qui a accès à l'administration, et jusqu'où. */
 @Component({
   selector: 'app-admin-team',
-  standalone: true,
   imports: [DatePipe, FormsModule, AvatarComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -44,6 +43,7 @@ import { t } from '../../core/i18n/i18n';
     } @empty { <p class="muted">{{ 'Chargement…' | t }}</p> }
   </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }

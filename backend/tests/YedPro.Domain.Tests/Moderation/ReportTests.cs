@@ -81,6 +81,8 @@ public class ReportTests
     [InlineData(ReportTargetType.Post, "dismiss", ReportDecision.Dismiss)]
     [InlineData(ReportTargetType.Post, "delete", ReportDecision.DeleteContent)]
     [InlineData(ReportTargetType.Comment, "delete", ReportDecision.DeleteContent)]
+    [InlineData(ReportTargetType.JobRequest, "delete", ReportDecision.DeleteContent)]
+    [InlineData(ReportTargetType.Story, "delete", ReportDecision.DeleteContent)]
     [InlineData(ReportTargetType.Comment, "suspend", ReportDecision.SuspendAuthor)]
     [InlineData(ReportTargetType.User, "suspend", ReportDecision.SuspendAuthor)]
     [InlineData(ReportTargetType.User, "dismiss", ReportDecision.Dismiss)]

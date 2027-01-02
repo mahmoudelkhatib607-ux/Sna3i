@@ -2,7 +2,7 @@ namespace YedPro.Domain.JobRequests;
 
 /// <summary>Le client a publié une demande de travaux (les artisans du métier sont prévenus).</summary>
 public sealed record JobRequestPublished(Guid JobRequestId, Guid ClientId, int TradeId, int? CityId, string Title,
-    bool IsUrgent, DateTime OccurredAt) : IDomainEvent;
+    string Description, bool IsUrgent, DateTime OccurredAt) : IDomainEvent;
 
 /// <summary>
 /// Un artisan a répondu à la demande : la conversation avec le client a reçu la carte de la demande

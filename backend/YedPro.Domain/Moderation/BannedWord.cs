@@ -2,13 +2,15 @@ namespace YedPro.Domain.Moderation;
 
 public enum BannedWordKind
 {
+    /// <summary>L'envoi du texte est refusé.</summary>
     Insult = 0,
+    /// <summary>Le contenu est publié, et signalé à l'administration.</summary>
     Scam = 1
 }
 
 /// <summary>
-/// Mot ou expression surveillé : un contenu publié qui le contient est signalé tout seul à l'administration. Rien n'est
-/// supprimé automatiquement.
+/// Mot ou expression surveillé : une insulte empêche l'envoi du texte, une expression d'arnaque le fait signaler tout seul
+/// à l'administration. Rien n'est supprimé automatiquement.
 /// </summary>
 public sealed class BannedWord
 {
@@ -40,4 +42,7 @@ public static class BannedWordErrors
     public static readonly Error TooLong = Error.Validation("Ce texte est trop long.");
     public static readonly Error UnknownKind = Error.Validation("Type inconnu.");
     public static readonly Error AlreadyThere = Error.Conflict("Ce mot est déjà dans la liste.");
+
+    /// <summary>Texte refusé parce qu'il contient une insulte.</summary>
+    public static readonly Error Refused = Error.Validation("Votre texte contient un mot interdit. Modifiez-le pour continuer.");
 }

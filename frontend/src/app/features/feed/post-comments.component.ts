@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -24,7 +24,6 @@ const OPEN_REPLIES = 2;
 /** Commentaires d'une publication et leurs réponses + zone de saisie avec @mentions. */
 @Component({
   selector: 'app-post-comments',
-  standalone: true,
   imports: [DatePipe, NgTemplateOutlet, RouterLink, AvatarComponent, IconComponent, MentionInputComponent, RichTextComponent, I18N],
   template: `
     <ng-template #one let-c let-size="size">
@@ -110,6 +109,7 @@ const OPEN_REPLIES = 2;
       <p class="muted small pc-pad"><a routerLink="/login">{{ 'Connectez-vous' | t }}</a> {{ 'pour commenter.' | t }}</p>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .pc-pad { padding: 6px 0; margin: 0; }

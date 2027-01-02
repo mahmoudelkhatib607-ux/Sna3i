@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -14,7 +14,6 @@ import { apiError } from '../../core/http/api-error';
 /** Prise de rendez-vous : jour, créneau d'une heure (heure de Tunis), adresse et précisions. */
 @Component({
   selector: 'app-booking',
-  standalone: true,
   imports: [BackCloseDirective, FormsModule, DatePipe, RouterLink, IconComponent, I18N],
   template: `
   <div class="bk-backdrop" (click)="closed.emit()" (appBackClose)="closed.emit()">
@@ -80,6 +79,7 @@ import { apiError } from '../../core/http/api-error';
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .bk-backdrop { position: fixed; inset: 0; background: rgba(244,244,244,.8); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .bk { background: #fff; border-radius: 8px; box-shadow: var(--shadow-pop); width: min(540px, 100%); max-height: 92vh; overflow-y: auto; padding: 0 16px 16px; }

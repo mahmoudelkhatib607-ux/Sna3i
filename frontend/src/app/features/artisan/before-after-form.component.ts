@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnDestroy, Output, inject } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, lastValueFrom, tap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -19,7 +19,6 @@ const MAX_PER_SIDE = 10;
 /** L'artisan ajoute une réalisation : photos et vidéos avant, photos et vidéos après, titre. */
 @Component({
   selector: 'app-before-after-form',
-  standalone: true,
   imports: [FormsModule, IconComponent, I18N],
   template: `
   <div class="card bf">
@@ -57,6 +56,7 @@ const MAX_PER_SIDE = 10;
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .bf { padding: 16px; }
     section { margin-bottom: 14px; }

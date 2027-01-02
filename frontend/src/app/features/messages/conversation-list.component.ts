@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
@@ -26,7 +26,6 @@ interface Person { id: string; name: string; avatar?: string | null; sub?: strin
 @Component({
   selector: 'app-conversation-list',
   host: { '(document:click)': 'closeMenu()' },
-  standalone: true,
   imports: [FormsModule, RouterLink, IconComponent, AvatarComponent, WhenPipe, I18N],
   template: `
     @if (view.mobile()) {
@@ -134,6 +133,7 @@ interface Person { id: string; name: string; avatar?: string | null; sub?: strin
     }
     <input #story type="file" accept="image/*" hidden (change)="addStory($event)" />
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .m-list-head { padding: 12px 16px 8px; }
     .m-list-head h2 { margin: 0 0 12px; font-size: 24px; font-weight: 700; }

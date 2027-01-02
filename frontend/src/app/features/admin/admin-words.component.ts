@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -9,14 +9,13 @@ import { ToastService } from '../../shared/toast.service';
 import { I18N } from '../../core/i18n/i18n.pipes';
 import { t } from '../../core/i18n/i18n';
 
-/** Mots interdits : un contenu publié qui en contient un arrive tout seul dans les signalements. */
+/** Mots interdits : une insulte empêche l'envoi ; un mot d'arnaque fait arriver le contenu dans les signalements. */
 @Component({
   selector: 'app-admin-words',
-  standalone: true,
   imports: [FormsModule, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
-  <header class="a-head"><div><h1 class="m-hide">{{ 'Mots interdits' | t }}</h1><p>{{ 'Une publication, un commentaire ou une annonce qui contient un de ces mots arrive dans les signalements. Rien n’est supprimé sans vous.' | t }}</p></div></header>
+  <header class="a-head"><div><h1 class="m-hide">{{ 'Mots interdits' | t }}</h1><p>{{ 'Un texte avec une insulte n’est pas envoyé : la personne doit le corriger. Un contenu public avec un mot d’arnaque est publié, puis arrive dans les signalements.' | t }}</p></div></header>
   <form class="card a-form" (ngSubmit)="add()">
     <h2>{{ 'Ajouter un mot ou une expression' | t }}</h2>
     <div class="line">
@@ -37,6 +36,7 @@ import { t } from '../../core/i18n/i18n';
     </section>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .line { display: flex; flex-wrap: wrap; gap: 8px; }

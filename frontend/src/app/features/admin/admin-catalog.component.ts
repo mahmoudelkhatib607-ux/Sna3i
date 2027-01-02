@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -17,7 +17,6 @@ const ICONS = ['box', 'toolbox', 'layers', 'grid', 'brush', 'drop', 'bulb', 'tre
 /** Métiers des artisans et catégories d'annonces : ajouter, renommer, masquer, supprimer. */
 @Component({
   selector: 'app-admin-catalog',
-  standalone: true,
   imports: [FormsModule, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -61,6 +60,7 @@ const ICONS = ['box', 'toolbox', 'layers', 'grid', 'brush', 'drop', 'bulb', 'tre
     } @empty { <p class="muted">{{ 'Chargement…' | t }}</p> }
   </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .icons { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -7,7 +7,6 @@ import { I18N } from '../core/i18n/i18n.pipes';
  */
 @Component({
   selector: 'app-before-after',
-  standalone: true,
   imports: [I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

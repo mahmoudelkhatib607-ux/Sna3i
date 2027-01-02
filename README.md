@@ -6,7 +6,7 @@ Interface en français, arabe et derja (de droite à gauche), installable sur t�
 
 - **Backend** : ASP.NET Core 8, EF Core 8 (SQL Server), Identity + JWT, SignalR — Clean Architecture, DDD, CQRS
   (voir [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md)).
-- **Frontend** : Angular 18 (composants autonomes).
+- **Frontend** : Angular 22 (composants autonomes).
 
 ## Démarrage rapide (Windows)
 
@@ -15,7 +15,7 @@ Prérequis :
 | Outil | Version | Lien |
 | --- | --- | --- |
 | SDK .NET | 8 (inclut le runtime ASP.NET Core 8) | https://dotnet.microsoft.com/download/dotnet/8.0 |
-| Node.js | 20 ou 22 (LTS) | https://nodejs.org |
+| Node.js | 22.22.3, 24.15 ou 26 (ou plus récent) | https://nodejs.org |
 | SQL Server | Express, Developer ou LocalDB (installé avec Visual Studio) | https://aka.ms/sqlexpress |
 
 Puis :
@@ -83,6 +83,8 @@ En développement, les e-mails et SMS ne partent pas : ils sont écrits dans `ba
 En local, il n'y a rien à régler : la clé de signature des connexions est créée au premier lancement dans
 `backend/YedPro.Api/App_Data/jwt-key.txt` (hors git). La supprimer oblige tout le monde à se reconnecter.
 
+Mots de passe : 8 caractères au moins, et pas un mot courant. En changer ferme la session sur tous les appareils.
+
 Hors développement (`ASPNETCORE_ENVIRONMENT` différent de `Development`), l'API refuse de démarrer sans une vraie clé,
 et le compte administrateur public ci-dessus n'est pas créé. Réglages, en variables d'environnement :
 
@@ -91,6 +93,7 @@ et le compte administrateur public ci-dessus n'est pas créé. Réglages, en var
 | `Jwt__Key` | Obligatoire : clé secrète d'au moins 32 caractères, tirée au hasard. |
 | `Admin__Email`, `Admin__Password` | Premier compte administrateur (le mot de passe public `Admin#2026` est refusé). |
 | `ConnectionStrings__Default` | Base SQL Server. |
+| `Email__SmtpHost`, `Email__SmtpUser`, `Email__SmtpPassword` | Envoi des e-mails. Sans eux, aucun e-mail ne part (« mot de passe oublié » est indisponible). Les SMS n'ont pas encore de fournisseur. |
 | `App__FrontendUrl` | Adresse du site (liens des e-mails, aperçus, plan du site), par exemple `https://yedpro.tn`. |
 | `App__FrontendIndex` | Facultatif : chemin du fichier `index.html` du front, sinon il est lu sur `App__FrontendUrl`. |
 | `Calls__Turn__Urls__0`, `Calls__Turn__Username`, `Calls__Turn__Credential` | Relais des appels (serveur TURN), par exemple `turn:…:443?transport=tcp` (adresses suivantes : `__1`, `__2`…). Sans lui, les appels échouent en 4G et sur beaucoup de réseaux d'entreprise. |
@@ -144,7 +147,7 @@ backend/
   YedPro.Infrastructure/  EF Core et migrations, Identity/JWT, push, e-mail, SMS, fichiers
   YedPro.Api/             contrôleurs, hubs SignalR, Program.cs
   tests/YedPro.Domain.Tests/  tests unitaires du domaine
-frontend/                Angular 18 (fr, ar, derja ; PWA)
+frontend/                Angular 22 (fr, ar, derja ; PWA)
 tests/api-contract/      test de non-régression du contrat HTTP (460 étapes) et contrôle de sécurité
 start.ps1, start.cmd     démarrage local en une commande
 ```

@@ -131,7 +131,9 @@ internal static class AdminUserFilter
         return open.Where(r => r.TargetType == ReportTargetType.User).Select(r => r.TargetId)
             .Concat(open.Where(r => r.TargetType == ReportTargetType.Post).Join(db.Posts, r => r.TargetId, p => p.Id, (r, p) => p.AuthorId))
             .Concat(open.Where(r => r.TargetType == ReportTargetType.Comment).Join(db.PostComments, r => r.TargetId, c => c.Id, (r, c) => c.UserId))
-            .Concat(open.Where(r => r.TargetType == ReportTargetType.Listing).Join(db.Listings, r => r.TargetId, l => l.Id, (r, l) => l.SellerId));
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.Listing).Join(db.Listings, r => r.TargetId, l => l.Id, (r, l) => l.SellerId))
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.JobRequest).Join(db.JobRequests, r => r.TargetId, j => j.Id, (r, j) => j.ClientId))
+            .Concat(open.Where(r => r.TargetType == ReportTargetType.Story).Join(db.Stories, r => r.TargetId, s => s.Id, (r, s) => s.AuthorId));
     }
 }
 

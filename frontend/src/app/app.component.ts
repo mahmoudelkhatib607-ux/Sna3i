@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, HostListener, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, HostListener, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd, NavigationSkipped } from '@angular/router';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { filter } from 'rxjs';
@@ -34,7 +34,6 @@ type Menu = 'apps' | 'notif' | 'account' | null;
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [MobileBarComponent, MobileNavComponent, MobileMenuComponent, RouterOutlet, RouterLink, RouterLinkActive, DatePipe, NgTemplateOutlet, SearchBarComponent, ChatDockComponent, CallOverlayComponent, IconComponent, AvatarComponent, ColorIconComponent, ToastsComponent, DialogsComponent, LangSwitchComponent, ...I18N],
   template: `
   @if (chrome() && view.mobile()) {
@@ -315,6 +314,7 @@ type Menu = 'apps' | 'notif' | 'account' | null;
   </ng-template>
   <app-toasts />
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: var(--topbar-h);

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { Post } from '../../core/models/models';
@@ -9,7 +9,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 /** Publications enregistrées (« Enregistrements »). */
 @Component({
   selector: 'app-saved',
-  standalone: true,
   imports: [RouterLink, PostCardComponent, IconComponent, I18N],
   template: `
   <div class="sv">
@@ -39,6 +38,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .sv { max-width: 680px; margin: 20px auto; padding: 0 12px; }
     .sv-title { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 16px; }

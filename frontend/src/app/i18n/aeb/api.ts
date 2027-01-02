@@ -94,7 +94,7 @@ export default {
 
   // Inscription / mot de passe (AuthController)
   'Adresse e-mail invalide.': 'الإيميل غالط.',
-  'Le mot de passe doit contenir au moins 6 caractères.': 'كلمة السر لازمها 6 حروف على الأقل.',
+  'Le mot de passe doit contenir au moins 8 caractères.': 'كلمة السر لازمها 8 حروف على الأقل.',
   'Le mot de passe doit contenir au moins un caractère spécial.': 'كلمة السر لازم يكون فيها رمز خاص واحد على الأقل.',
   'Le mot de passe doit contenir au moins un chiffre.': 'كلمة السر لازم يكون فيها رقم واحد على الأقل.',
   'Le mot de passe doit contenir au moins une majuscule.': 'كلمة السر لازم يكون فيها حرف كبير (majuscule) على الأقل.',

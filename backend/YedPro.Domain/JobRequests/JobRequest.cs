@@ -64,7 +64,7 @@ public sealed class JobRequest : AggregateRoot<Guid>
         for (var i = 0; i < photoUrls.Count; i++)
             job._photos.Add(JobRequestPhoto.Create(job.Id, photoUrls[i], i));
 
-        job.Raise(new JobRequestPublished(job.Id, clientId, tradeId, cityId, job.Title, isUrgent, nowUtc));
+        job.Raise(new JobRequestPublished(job.Id, clientId, tradeId, cityId, job.Title, job.Description, isUrgent, nowUtc));
         return job;
     }
 

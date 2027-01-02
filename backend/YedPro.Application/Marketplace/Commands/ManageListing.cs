@@ -12,7 +12,7 @@ public sealed record ChangeListingStatusCommand(Guid SellerId, Guid ListingId, L
 /// <summary>Le vendeur supprime son annonce.</summary>
 public sealed record DeleteListingCommand(Guid SellerId, Guid ListingId) : ICommand;
 
-internal sealed class ManageListingHandler(IListingRepository listings, TimeProvider clock)
+internal sealed class ManageListingHandler(IListingRepository listings, IUploadedMedia media, TimeProvider clock)
     : ICommandHandler<PublishListingCommand, Guid>, ICommandHandler<EditListingCommand>,
       ICommandHandler<ChangeListingStatusCommand>, ICommandHandler<DeleteListingCommand>
 {
@@ -20,9 +20,10 @@ internal sealed class ManageListingHandler(IListingRepository listings, TimeProv
     {
         if (!await listings.CityExistsAsync(cmd.Content.CityId, ct)) return ListingErrors.UnknownCity;
         if (!await listings.IsCategoryOpenAsync(cmd.Content.CategoryId, ct)) return ListingErrors.UnknownCategory;
+        if (media.CanonicalAll(cmd.Content.Photos) is not { } photos) return ListingErrors.InvalidPhoto;
         var now = clock.GetUtcNow().UtcDateTime;
         var publishedLast24h = await listings.CountPublishedSinceAsync(cmd.SellerId, now.AddDays(-1), ct);
-        var listing = Listing.Publish(cmd.SellerId, cmd.Content, publishedLast24h, now);
+        var listing = Listing.Publish(cmd.SellerId, cmd.Content with { Photos = photos.ToArray() }, publishedLast24h, now);
         if (listing.IsFailure) return listing.Error;
 
         listings.Add(listing.Value);
@@ -38,7 +39,8 @@ internal sealed class ManageListingHandler(IListingRepository listings, TimeProv
         // Une annonce peut rester dans un rayon masqué depuis.
         if (cmd.Content.CategoryId != listing.CategoryId && !await listings.IsCategoryOpenAsync(cmd.Content.CategoryId, ct))
             return ListingErrors.UnknownCategory;
-        return listing.EditBy(cmd.SellerId, cmd.Content, clock.GetUtcNow().UtcDateTime).ToUnit();
+        if (media.CanonicalAll(cmd.Content.Photos, known: listing.Photos.ToArray()) is not { } photos) return ListingErrors.InvalidPhoto;
+        return listing.EditBy(cmd.SellerId, cmd.Content with { Photos = photos.ToArray() }, clock.GetUtcNow().UtcDateTime).ToUnit();
     }
 
     public async Task<Result<Unit>> Handle(ChangeListingStatusCommand cmd, CancellationToken ct)

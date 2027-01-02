@@ -1,5 +1,5 @@
 import { DatePipe, formatDate } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -15,7 +15,6 @@ const PAGE = 30;
 /** Historique : qui a fait quoi, et quand. Lecture seule, regroupé par jour. */
 @Component({
   selector: 'app-admin-history',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -62,6 +61,7 @@ const PAGE = 30;
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .day { font-size: 15px; margin: 16px 0 0; }

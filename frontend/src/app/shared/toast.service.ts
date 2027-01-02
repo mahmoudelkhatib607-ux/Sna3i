@@ -1,4 +1,4 @@
-import { Component, Injectable, inject, signal } from '@angular/core';
+import { Component, Injectable, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { I18N } from '../core/i18n/i18n.pipes';
 
 /** Texte et libellé d'action déjà traduits par l'appelant (fonction t de core/i18n). */
@@ -24,7 +24,6 @@ export class ToastService {
 
 @Component({
   selector: 'app-toasts',
-  standalone: true,
   imports: [I18N],
   template: `
     <div class="toasts" aria-live="polite">
@@ -37,6 +36,7 @@ export class ToastService {
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .toasts { position: fixed; inset-inline-start: 16px; bottom: 16px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
     .toast {

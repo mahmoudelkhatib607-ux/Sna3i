@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +24,6 @@ const PAGE = 20;
 /** Comptes : recherche, filtres (gardés dans l'adresse), suspension avec motif et réactivation. */
 @Component({
   selector: 'app-admin-users',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, AvatarComponent, IconComponent, ExportButtonComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -120,6 +119,7 @@ const PAGE = 20;
     <button class="btn btn-secondary btn-sm" [disabled]="loading" (click)="load(true)">{{ (loading ? 'Chargement…' : 'Afficher plus de comptes') | t }}</button>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .fl { padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }

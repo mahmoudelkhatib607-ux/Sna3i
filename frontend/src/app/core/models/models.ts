@@ -7,6 +7,8 @@ export type NotificationType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export type ReactionType = 0 | 1 | 2 | 3 | 4 | 5;
 /** 0 publication · 1 utilisateur · 2 commentaire */
 export type ReportTargetType = 0 | 1 | 2 | 3;
+/** Vu par l'administration : aussi les demandes de travaux (4) et les stories (5), signalées automatiquement. */
+export type AdminReportTargetType = ReportTargetType | 4 | 5;
 
 export interface AuthResponse {
   token: string;
@@ -53,7 +55,7 @@ export interface AdminAction {
 export interface AdminActionsPage { total: number; admins: { id: string; name: string }[]; items: AdminAction[]; }
 export type AdminActionGroup = 'All' | 'Suspensions' | 'Warnings' | 'Verifications' | 'Contents' | 'Reports' | 'Settings';
 export interface AdminUserReport {
-  id: string; targetType: ReportTargetType; targetId: string; reason: string; details?: string | null; createdAt: string;
+  id: string; targetType: AdminReportTargetType; targetId: string; reason: string; details?: string | null; createdAt: string;
   status: 0 | 1 | 2; reporterName?: string | null; excerpt?: string | null;
 }
 export interface AdminUserSheet {
@@ -350,7 +352,7 @@ export interface UserLite { id: string; fullName: string; avatarUrl?: string | n
 export interface BlockedUser { id: string; fullName: string; avatarUrl?: string | null; blockedAt: string; }
 
 export interface AdminReport {
-  id: string; targetType: ReportTargetType; targetId: string;
+  id: string; targetType: AdminReportTargetType; targetId: string;
   reason: string; details?: string | null; createdAt: string;
   /** Absents : signalé automatiquement (mot interdit). */
   reporterId?: string | null; reporterName?: string | null;

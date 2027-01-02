@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <!-- Seule dépendance : la classe de base IdentityUser<Guid> de l'utilisateur (abstractions, sans EF Core ni ASP.NET). -->
-    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="8.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="8.0.34" />
   </ItemGroup>
 
 </Project>

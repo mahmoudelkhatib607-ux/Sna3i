@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace YedPro.Infrastructure.Identity;
 
 /// <summary>Comptes gérés par ASP.NET Identity ; les messages d'Identity sont traduits en français.</summary>
-internal sealed class AccountService(UserManager<ApplicationUser> users, AppDbContext db) : IAccountService
+internal sealed class AccountService(UserManager<ApplicationUser> users, AppDbContext db, ActiveAccounts active, LiveConnections connections) : IAccountService
 {
     public Task<ApplicationUser?> FindByEmailAsync(string email) => users.FindByEmailAsync(email);
 
@@ -50,10 +50,23 @@ internal sealed class AccountService(UserManager<ApplicationUser> users, AppDbCo
         catch (FormatException) { return AccountErrors.InvalidResetLink; }
 
         var reset = await users.ResetPasswordAsync(user, decoded, newPassword);
-        return reset.Succeeded
-            ? Result.Success()
-            : Error.Validation(reset.Errors
+        if (!reset.Succeeded)
+            return Error.Validation(reset.Errors
                 .Select(e => e.Code == "InvalidToken" ? AccountErrors.InvalidResetLinkMessage : Fr(e)).ToArray());
+
+        await SignOutEverywhereAsync(user.Id);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Nouveau mot de passe : tous les appareils sont déconnectés, y compris celui d'un voleur. Les anciens jetons ne passent
+    /// plus, le temps réel est coupé et les notifications ne partent plus (le téléphone se réabonne à la reconnexion).
+    /// </summary>
+    private async Task SignOutEverywhereAsync(Guid userId)
+    {
+        active.Forget(userId);
+        connections.Close(userId);
+        await db.WebPushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync();
     }
 
     public Task<string> CreatePhoneCodeAsync(ApplicationUser user, TunisianPhone phone) =>
@@ -68,7 +81,8 @@ internal sealed class AccountService(UserManager<ApplicationUser> users, AppDbCo
     /// <summary>Messages Identity en français (les plus courants).</summary>
     private static string Fr(IdentityError e) => e.Code switch
     {
-        "PasswordTooShort" => "Le mot de passe doit contenir au moins 6 caractères.",
+        "PasswordTooShort" => "Le mot de passe doit contenir au moins 8 caractères.",
+        "PasswordRequiresUniqueChars" or CommonPasswords.Code => "Ce mot de passe est trop facile à deviner.",
         "PasswordRequiresDigit" => "Le mot de passe doit contenir au moins un chiffre.",
         "PasswordRequiresLower" => "Le mot de passe doit contenir au moins une minuscule.",
         "PasswordRequiresUpper" => "Le mot de passe doit contenir au moins une majuscule.",

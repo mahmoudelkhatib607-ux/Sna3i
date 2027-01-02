@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -12,7 +12,6 @@ import { apiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'app-register',
-  standalone: true,
   imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, RouterLink, I18N],
   template: `
   <div class="reg-page">
@@ -39,8 +38,8 @@ import { apiError } from '../../core/http/api-error';
           <app-field-error [control]="form.controls.phone" [text]="'Ce numéro ne semble pas valide.' | t" />
         </div>
         <div>
-          <input formControlName="password" type="password" [placeholder]="'Nouveau mot de passe (6 caractères min.)' | t" [attr.aria-label]="'Nouveau mot de passe (6 caractères min.)' | t" autocomplete="new-password" />
-          <app-field-error [control]="form.controls.password" [text]="'Au moins 6 caractères, avec une majuscule, une minuscule et un chiffre.' | t" />
+          <input formControlName="password" type="password" [placeholder]="'Mot de passe (8 caractères min.)' | t" [attr.aria-label]="'Mot de passe (8 caractères min.)' | t" autocomplete="new-password" />
+          <app-field-error [control]="form.controls.password" [text]="'Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.' | t" />
         </div>
 
         <div class="reg-label">{{ 'Ville' | t }}</div>
@@ -81,6 +80,7 @@ import { apiError } from '../../core/http/api-error';
     </form>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .reg-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 32px 16px 64px; }
     .wordmark {
@@ -122,7 +122,7 @@ export class RegisterComponent implements OnInit {
     email: ['', email],
     phone: ['', Validators.pattern(/^\s*\+?[\d\s().-]{8,20}$/)],
     // Mêmes règles que le serveur.
-    password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/)]],
+    password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/)]],
     cityId: this.fb.control<number | null>(null),
     isClient: true,
     isArtisan: false,

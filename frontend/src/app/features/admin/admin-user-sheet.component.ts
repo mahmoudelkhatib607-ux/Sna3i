@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AdminListing, AdminUserReport, AdminUserSheet } from '../../core/models/models';
@@ -21,7 +21,6 @@ type Ask = { kind: 'warn' | 'suspend' | 'feature' } | { kind: 'withdraw'; listin
 /** Fiche complète d'un compte : ce qu'il publie, ce qu'on lui reproche, ce que l'administration a déjà fait. */
 @Component({
   selector: 'app-admin-user-sheet',
-  standalone: true,
   imports: [DatePipe, RouterLink, AvatarComponent, IconComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -149,6 +148,7 @@ type Ask = { kind: 'warn' | 'suspend' | 'feature' } | { kind: 'withdraw'; listin
     }
   } @else if (!failed) { <p class="muted">{{ 'Chargement…' | t }}</p> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     h2 { font-size: 17px; margin: 0; }
@@ -248,7 +248,7 @@ export class AdminUserSheetComponent {
   show(tab: Tab) { this.tab = tab; }
   open(ask: Ask) { this.ask = ask; }
   close() { this.ask = null; }
-  target(r: AdminUserReport) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce')][r.targetType]; }
+  target(r: AdminUserReport) { return [t('Publication'), t('Profil'), t('Commentaire'), t('Annonce'), t('Demande de travaux'), t('Story')][r.targetType]; }
   video(url: string) { return /\.(mp4|webm|mov)$/i.test(url); }
   quoteStatus(s: number) { return [t('En attente'), t('Accepté'), t('Refusé'), t('Travaux en cours'), t('Terminé'), t('Annulé')][s]; }
   quoteTone(s: number) { return s === 1 || s === 3 || s === 4 ? '' : s === 0 ? 'warm' : 'gray'; }

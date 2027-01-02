@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Message } from '../../core/models/models';
 import { CallKind, CallService } from '../../core/services/call.service';
@@ -16,7 +16,6 @@ import { describeCall } from './call-log';
 /** Un message de la discussion : texte, photo, vidéo, vocal, position, appel, publication, demande ou annonce. */
 @Component({
   selector: 'app-message-bubble',
-  standalone: true,
   imports: [DatePipe, VoiceMessageComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, ListingLinkCardComponent, StaticMapComponent, I18N],
   template: `
     <div class="m-bubble" [class.img-only]="message.attachmentUrl && !message.body" [class.call]="kind === 'call'" [class.emoji]="emojiOnly"
@@ -66,6 +65,7 @@ import { describeCall } from './call-log';
       @if (message.body && kind !== 'call') { <span class="m-text" dir="auto">{{ message.body }}</span> }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* Journal d'appel */
     :host .m-bubble.call, :host(.mine) .m-bubble.call { background: var(--bubble, #E4E6EB); color: var(--ink); padding: 0; }

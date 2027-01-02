@@ -12,6 +12,7 @@ internal sealed class SendPhoneCodeHandler(IAccountService accounts, IPhoneCodeT
     public async Task<Result<Unit>> Handle(SendPhoneCodeCommand cmd, CancellationToken ct)
     {
         if (TunisianPhone.Parse(cmd.Phone) is not { } phone) return PhoneErrors.InvalidNumberWithExample;
+        if (!sms.IsAvailable) return PhoneErrors.SmsUnavailable;
         if (throttle.RemainingDelay(cmd.UserId, clock.GetUtcNow().UtcDateTime) is { } wait) return PhoneErrors.ResendTooSoon(wait);
         if (await accounts.IsPhoneVerifiedByAnotherAsync(cmd.UserId, phone, ct)) return PhoneErrors.AlreadyVerifiedElsewhere;
 

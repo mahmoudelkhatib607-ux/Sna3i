@@ -17,6 +17,8 @@ public static class SocialErrors
     public const int MaxShareTextLength = 5000;
     public static readonly Error ShareTextTooLong = Error.Validation("Texte trop long.");
 
+    public static readonly Error InvalidPhoto = Error.Validation("Photo invalide.");
+
     public const int MaxCommentLength = 2000;
     public static readonly Error EmptyComment = Error.Validation("Commentaire vide.");
     public static readonly Error CommentTooLong = Error.Validation("Commentaire trop long.");
@@ -26,6 +28,8 @@ public static class SocialErrors
     public static readonly Error NoPhotoFile = Error.Validation("Aucun fichier.");
 
     public static readonly Error StoryMediaRequired = Error.Validation("MediaUrl requis.");
+
+    public const int MaxCaptionLength = 500;
 
     public static readonly Error CannotFollowSelf = Error.Validation("Impossible de se suivre soi-même.");
     public static readonly Error ArtisanNotFound = Error.NotFound("Artisan introuvable.");

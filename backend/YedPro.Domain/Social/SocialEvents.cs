@@ -21,5 +21,8 @@ public sealed record PostReacted(Guid PostId, Guid PostAuthorId, Guid UserId, Re
 public sealed record PostCommented(Guid PostId, Guid CommentId, Guid PostAuthorId, Guid CommenterId,
     string Body, Guid? RepliedToUserId, DateTime OccurredAt) : IDomainEvent;
 
+/// <summary>Une story a été publiée.</summary>
+public sealed record StoryPublished(Guid StoryId, string? Caption, DateTime OccurredAt) : IDomainEvent;
+
 /// <summary>Un utilisateur s'est abonné à un artisan.</summary>
 public sealed record ArtisanFollowed(Guid FollowerId, Guid ArtisanId, DateTime OccurredAt) : IDomainEvent;

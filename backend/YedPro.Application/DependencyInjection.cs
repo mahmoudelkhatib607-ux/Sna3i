@@ -7,7 +7,7 @@ namespace YedPro.Application;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Dispatcher, pipeline (journal → validation → unité de travail) et tous les handlers de cette couche,
+    /// Dispatcher, pipeline (journal → validation → insultes refusées → unité de travail) et tous les handlers de cette couche,
     /// trouvés par analyse de l'assembly : ajouter un cas d'utilisation ne demande aucun enregistrement.
     /// </summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
@@ -18,6 +18,7 @@ public static class DependencyInjection
         // L'ordre d'enregistrement est l'ordre du pipeline (le premier est le plus extérieur).
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(Moderation.RefuseInsultsBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));
 
         return services.AddHandlersFromAssembly(typeof(DependencyInjection).Assembly);

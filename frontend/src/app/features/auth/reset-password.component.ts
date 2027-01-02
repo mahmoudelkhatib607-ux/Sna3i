@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -10,7 +10,6 @@ import { apiError } from '../../core/http/api-error';
 /** Page ouverte depuis le lien reçu par e-mail : choix d'un nouveau mot de passe. */
 @Component({
   selector: 'app-reset-password',
-  standalone: true,
   imports: [FormsModule, RouterLink, IconComponent, I18N],
   template: `
   <div class="pw-page">
@@ -25,13 +24,13 @@ import { apiError } from '../../core/http/api-error';
           <!-- Mot de passe : toujours de gauche à droite, même affiché en clair (classe globale .ltr, active en arabe). -->
           <div class="pw-field">
             <input class="ltr" [type]="show ? 'text' : 'password'" name="pw" [(ngModel)]="password" [placeholder]="'Nouveau mot de passe' | t"
-                   autocomplete="new-password" minlength="6" required autofocus />
+                   autocomplete="new-password" minlength="8" required autofocus />
             <button type="button" class="pw-eye" (click)="show = !show" [attr.aria-label]="(show ? 'Masquer' : 'Afficher') | t">
               {{ (show ? 'Masquer' : 'Afficher') | t }}
             </button>
           </div>
           <input class="ltr" [type]="show ? 'text' : 'password'" name="pw2" [(ngModel)]="confirm" [placeholder]="'Confirmez le mot de passe' | t" autocomplete="new-password" required />
-          <p class="muted small">{{ '6 caractères minimum, avec au moins un chiffre, une minuscule et une majuscule.' | t }}</p>
+          <p class="muted small">{{ '8 caractères minimum, avec au moins un chiffre, une minuscule et une majuscule.' | t }}</p>
           @for (e of errors; track e) { <div class="error">{{ e }}</div> }
         } @else {
           <p class="pw-ok"><span class="pw-ok-ic"><app-icon name="check" [size]="22" /></span> {{ 'Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.' | t }}</p>
@@ -49,6 +48,7 @@ import { apiError } from '../../core/http/api-error';
     </form>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .pw-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }
@@ -90,7 +90,7 @@ export class ResetPasswordComponent implements OnInit {
 
   submit() {
     this.errors = [];
-    if (this.password.length < 6) { this.errors = [t('Le mot de passe doit contenir au moins 6 caractères.')]; return; }
+    if (this.password.length < 8) { this.errors = [t('Le mot de passe doit contenir au moins 8 caractères.')]; return; }
     if (this.password !== this.confirm) { this.errors = [t('Les deux mots de passe ne correspondent pas.')]; return; }
     this.loading = true;
     this.api.resetPassword(this.email, this.token, this.password).subscribe({

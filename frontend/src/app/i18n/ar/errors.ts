@@ -13,7 +13,7 @@ export default {
   'Indiquez un nombre d’années entre 0 et 70.': 'أدخل عدد سنوات بين 0 و70.',
   'Indiquez votre nom.': 'أدخل اسمك.',
   'Ce numéro ne semble pas valide.': 'يبدو أن هذا الرقم غير صحيح.',
-  'Au moins 6 caractères, avec une majuscule, une minuscule et un chiffre.': '6 أحرف على الأقل، منها حرف لاتيني كبير وحرف صغير ورقم.',
+  'Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.': '8 أحرف على الأقل، منها حرف لاتيني كبير وحرف صغير ورقم.',
   'Vous avez tout vu.': 'لقد شاهدت كل شيء.',
   'Le fil n’a pas pu être chargé.': 'تعذّر تحميل المنشورات.',
   'Choisissez un métier.': 'اختر مهنة.',

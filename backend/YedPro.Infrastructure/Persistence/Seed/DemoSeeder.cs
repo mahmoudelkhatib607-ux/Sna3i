@@ -201,7 +201,6 @@ public static class DemoSeeder
                 {
                     stories.Add(new Story
                     {
-                        Id = Guid.NewGuid(),
                         AuthorId = id,
                         MediaUrl = DemoShowcase.Placeholder,
                         CreatedAt = DateTime.UtcNow.AddHours(-rng.Next(0, 20)),

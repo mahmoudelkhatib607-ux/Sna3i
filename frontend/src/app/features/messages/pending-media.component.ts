@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MediaOutboxService } from '../../core/services/media-outbox.service';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -6,7 +6,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 /** Photos et vidéos en cours d'envoi, au bas de la discussion : aperçu, avancement, « Réessayer ». */
 @Component({
   selector: 'app-pending-media',
-  standalone: true,
   imports: [IconComponent, I18N],
   template: `
   @for (p of outbox.items(); track p.id) {
@@ -30,6 +29,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     }
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .pd { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 4px; }
     .pd-box { position: relative; width: 240px; max-width: 78%; min-height: 110px; border-radius: 14px; overflow: hidden; background: var(--bubble, #E4E6EB); }

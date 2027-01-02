@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -23,7 +23,6 @@ const STATES: AdminListingState[] = ['All', 'Online', 'Reserved', 'Sold', 'Repor
 /** Toutes les annonces de la marketplace : chercher, voir, retirer (avec un motif) et remettre en ligne. */
 @Component({
   selector: 'app-admin-listings',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, IconComponent, ExportButtonComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -85,6 +84,7 @@ const STATES: AdminListingState[] = ['All', 'Online', 'Reserved', 'Sold', 'Repor
       [confirmLabel]="'Retirer l’annonce' | t" [suggestions]="reasons" [danger]="true" [busy]="busy" (confirmed)="withdraw(l, $event)" (cancel)="close()" />
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .al { display: grid; grid-template-columns: 60px minmax(0, 2fr) 100px minmax(0, 1.2fr) 130px 170px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }

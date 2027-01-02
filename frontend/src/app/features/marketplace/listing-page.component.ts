@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +23,6 @@ import { ListingCardComponent } from './listing-card.component';
 /** Page d'une annonce : photos, prix, message au vendeur, détails, lieu approximatif et vendeur. */
 @Component({
   selector: 'app-listing-page',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, AvatarComponent, IconComponent, MediaViewerComponent, StaticMapComponent, ListingCardComponent, I18N],
   host: { '(document:click)': 'closeMenu()' },
   template: `
@@ -164,6 +163,7 @@ import { ListingCardComponent } from './listing-card.component';
     </div>
   } @else { <p class="muted lp-missing">{{ 'Chargement…' | t }}</p> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .lp { display: flex; height: calc(100vh - var(--topbar-h)); }
     .lp-photos { position: relative; flex: 1; min-width: 0; background: #1C1E21; overflow: hidden; display: flex; flex-direction: column; }

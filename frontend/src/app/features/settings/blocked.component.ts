@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ApiService } from '../../core/services/api.service';
 import { BlockedUser } from '../../core/models/models';
@@ -12,7 +12,6 @@ import { apiError } from '../../core/http/api-error';
 /** Paramètres › Personnes bloquées. */
 @Component({
   selector: 'app-blocked',
-  standalone: true,
   imports: [DatePipe, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="bk">
@@ -37,6 +36,7 @@ import { apiError } from '../../core/http/api-error';
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .bk { max-width: 680px; margin: 20px auto; padding: 0 12px; }
     .bk-card { padding: 16px 20px; }

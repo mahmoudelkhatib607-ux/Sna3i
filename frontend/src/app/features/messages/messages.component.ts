@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -32,7 +32,6 @@ const PAGE = 50;
 
 @Component({
   selector: 'app-messages',
-  standalone: true,
   imports: [RouterLink, PendingMediaComponent, MediaViewerComponent, ConversationListComponent, MessageBubbleComponent, MessageComposerComponent, IconComponent, AvatarComponent,
     QuoteCardComponent, QuoteBuilderComponent, I18N],
   template: `
@@ -142,6 +141,7 @@ const PAGE = 50;
     <app-media-viewer [media]="lightboxMedia" [index]="lightboxMedia.indexOf(lightboxUrl)" (closed)="lightboxUrl = null" />
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .messenger {
       display: grid; grid-template-columns: 360px 1fr;

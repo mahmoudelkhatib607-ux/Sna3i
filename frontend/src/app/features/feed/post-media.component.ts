@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from '../../shared/icon.component';
 import { MediaViewerComponent, isVideoUrl } from '../../shared/media-viewer.component';
 
@@ -8,7 +8,6 @@ import { MediaViewerComponent, isVideoUrl } from '../../shared/media-viewer.comp
  */
 @Component({
   selector: 'app-post-media',
-  standalone: true,
   imports: [IconComponent, MediaViewerComponent],
   template: `
   @if (media.length) {
@@ -33,6 +32,7 @@ import { MediaViewerComponent, isVideoUrl } from '../../shared/media-viewer.comp
     <app-media-viewer [media]="media" [index]="lightboxIndex" (closed)="lightboxIndex = null" />
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .pm-grid {
       display: grid; gap: 3px; border-radius: 10px; overflow: hidden; margin-top: 4px;

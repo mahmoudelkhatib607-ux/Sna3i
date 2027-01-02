@@ -9,14 +9,19 @@ public sealed record PublishPostCommand(
     string? Background,
     IReadOnlyList<string>? PhotoUrls) : ICommand<PostCreatedDto>;
 
-internal sealed class PublishPostHandler(IPostRepository posts, TimeProvider clock)
+internal sealed class PublishPostHandler(IPostRepository posts, IUploadedMedia media, TimeProvider clock)
     : ICommandHandler<PublishPostCommand, PostCreatedDto>
 {
     public Task<Result<PostCreatedDto>> Handle(PublishPostCommand cmd, CancellationToken ct)
     {
+        if (cmd.Description.Length > SocialErrors.MaxShareTextLength) return Refused(SocialErrors.ShareTextTooLong);
+        if (media.CanonicalAll(cmd.PhotoUrls) is not { } photos) return Refused(SocialErrors.InvalidPhoto);
+
         var post = Post.Publish(cmd.AuthorId, cmd.Description, cmd.TradeId, cmd.CityId, cmd.Background,
-            cmd.PhotoUrls, clock.GetUtcNow().UtcDateTime);
+            photos, clock.GetUtcNow().UtcDateTime);
         posts.Add(post);
         return Task.FromResult<Result<PostCreatedDto>>(new PostCreatedDto(post.Id));
     }
+
+    private static Task<Result<PostCreatedDto>> Refused(Error error) => Task.FromResult<Result<PostCreatedDto>>(error);
 }

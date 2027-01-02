@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,7 +25,6 @@ type Tab = 'forYou' | 'mine';
  */
 @Component({
   selector: 'app-jobs',
-  standalone: true,
   imports: [FormsModule, JobFormComponent, PlacePickerComponent, DatePipe, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="jb">
@@ -169,6 +168,7 @@ type Tab = 'forYou' | 'mine';
     @if (loading && !visible.length) { <p class="muted jb-loading">{{ 'Chargement…' | t }}</p> }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .jb { max-width: 680px; margin: 20px auto 40px; padding: 0 12px; }
     .jb-head h1 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 4px; }

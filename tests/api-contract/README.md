@@ -70,6 +70,10 @@ d'un compte suspendu puis sa réactivation ; une réponse et une modification de
 publiques (texte échappé, pas de coordonnées) ; les limites de requêtes ; le refus de démarrer hors développement sans vraie
 clé ou avec le mot de passe administrateur public. Le scénario du contrat, lui, tourne sans limites de requêtes.
 
+`protection.mjs`, lancé de la même façon, vérifie : le contenu réel des fichiers envoyés et le retrait de la position des
+photos et vidéos ; les pièces jointes et images refusées (script, autre site, fausse carte) ; la longueur des messages ; les
+mots de passe faciles ; la fermeture des sessions et du temps réel au changement de mot de passe.
+
 ## Contrôle des mots interdits
 
 ```powershell

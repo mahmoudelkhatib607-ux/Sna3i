@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { I18N } from '../core/i18n/i18n.pipes';
 import { IS_RTL } from '../core/i18n/i18n';
@@ -6,7 +6,6 @@ import { IS_RTL } from '../core/i18n/i18n';
 /** Rangée défilante avec flèches « précédent / suivant » (stories, suggestions). Le contenu est projeté. */
 @Component({
   selector: 'app-scroll-row',
-  standalone: true,
   imports: [IconComponent, I18N],
   template: `
     @if (!atStart()) {
@@ -21,6 +20,7 @@ import { IS_RTL } from '../core/i18n/i18n';
       </button>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; position: relative; }
     .row { display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--row-pad, 0); scrollbar-width: none; scroll-behavior: smooth; }

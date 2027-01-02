@@ -1,5 +1,5 @@
 import { identify } from '../../core/services/image-resize';
-import { Component, EventEmitter, HostListener, Input, Output, ViewChild, inject } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -15,7 +15,6 @@ import { shortNameOf } from '../../shared/names';
 /** Fenêtre « Créer une publication » de l'artisan : texte, fond coloré, photos et vidéos. S'ouvre avec open(). */
 @Component({
   selector: 'app-post-composer',
-  standalone: true,
   imports: [BackCloseDirective, FormsModule, PlacePickerComponent, MentionInputComponent, IconComponent, AvatarComponent, I18N],
   template: `
   @if (composing) {
@@ -107,6 +106,7 @@ import { shortNameOf } from '../../shared/names';
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* ---------- Modale création ---------- */
     .pc-modal { max-width: 500px; }

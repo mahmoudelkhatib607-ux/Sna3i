@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { PortfolioItem } from '../../core/models/models';
 import { BeforeAfterComponent } from '../../shared/before-after.component';
@@ -12,7 +12,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
  */
 @Component({
   selector: 'app-before-after-card',
-  standalone: true,
   imports: [DatePipe, BeforeAfterComponent, MediaViewerComponent, IconComponent, I18N],
   template: `
   <div class="card bc">
@@ -43,6 +42,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
   </div>
   @if (open !== null) { <app-media-viewer [media]="media" [index]="open" (closed)="open = null" /> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .bc { padding: 0; overflow: hidden; }

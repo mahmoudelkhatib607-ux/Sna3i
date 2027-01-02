@@ -18,7 +18,8 @@ public class JwtTokenService : IAccessTokenIssuer
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email ?? ""),
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new("fullName", user.FullName)
+            new("fullName", user.FullName),
+            new(SessionMark.ClaimType, SessionMark.Of(user.Id, user.PasswordHash))
         };
         foreach (var r in roles)
             claims.Add(new Claim(ClaimTypes.Role, r));

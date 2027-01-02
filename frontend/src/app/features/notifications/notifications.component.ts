@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -10,7 +10,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 
 @Component({
   selector: 'app-notifications',
-  standalone: true,
   imports: [DatePipe, IconComponent, I18N],
   template: `
   <div class="np-page">
@@ -48,6 +47,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .np-page { max-width: 680px; margin: 0 auto; padding: 20px 16px 40px; }
     .np-card { padding: 12px 8px; }

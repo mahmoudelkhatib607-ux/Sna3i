@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
@@ -18,7 +18,6 @@ const PAGE = 20;
 /** Demandes d'aide reçues : lire, répondre, fermer. Sans compte, la réponse part par e-mail. */
 @Component({
   selector: 'app-admin-support',
-  standalone: true,
   imports: [DatePipe, FormsModule, RouterLink, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -52,6 +51,7 @@ const PAGE = 20;
   } @empty { <div class="card empty-state"><p>{{ (loading ? 'Chargement…' : 'Aucune demande ici.') | t }}</p></div> }
   @if (items.length < total) { <div class="a-more"><button class="btn btn-secondary" [disabled]="loading" (click)="load(true)">{{ (loading ? 'Chargement…' : 'Afficher la suite') | t }}</button></div> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .who { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; overflow-wrap: anywhere; }

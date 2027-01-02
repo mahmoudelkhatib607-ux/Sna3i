@@ -23,13 +23,15 @@ public static class DependencyInjection
         services
             .AddIdentity<ApplicationUser, IdentityRole<Guid>>(o =>
             {
-                o.Password.RequiredLength = 6;
+                o.Password.RequiredLength = 8;
+                o.Password.RequiredUniqueChars = 4;
                 o.Password.RequireNonAlphanumeric = false;
                 o.User.RequireUniqueEmail = true;
                 o.Lockout.MaxFailedAccessAttempts = 8;
                 o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
             })
             .AddEntityFrameworkStores<AppDbContext>()
+            .AddPasswordValidator<CommonPasswords>()
             .AddDefaultTokenProviders();
         // Liens « mot de passe oublié » valables 2 h.
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
@@ -39,12 +41,14 @@ public static class DependencyInjection
         services.AddScoped<IAccessTokenIssuer, JwtTokenService>();
         services.AddMemoryCache();
         services.AddSingleton<ActiveAccounts>(); // comptes supprimés ou suspendus : leurs jetons ne valent plus rien
+        services.AddSingleton<LiveConnections>(); // temps réel : coupé à la suspension et au changement de mot de passe
         services.AddSingleton<IPasswordResetThrottle, PasswordResetThrottle>(); // limite en mémoire (instance unique)
 
         // ---------- Notifications, fichiers, e-mail, SMS ----------
         services.AddScoped<NotificationService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddSingleton<FileStorageService>();
+        services.AddSingleton<IUploadedMedia>(sp => sp.GetRequiredService<FileStorageService>());
         services.AddSingleton(config.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions());
         services.AddSingleton<IEmailSender, EmailSender>();
         services.AddSingleton<ISmsSender, SmsSender>(); // SMS (dev : App_Data/sms)

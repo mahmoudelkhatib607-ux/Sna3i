@@ -53,18 +53,19 @@ public sealed class Conversation : AggregateRoot<Guid>
     public void RecordActivity(DateTime atUtc) => LastMessageAt = atUtc;
 
     /// <summary>
-    /// Un participant écrit. Règles, dans cet ordre : être participant, message non vide, aucun blocage entre
-    /// les deux, pas de fausse carte (demande de travaux, annonce), publication partagée existante.
-    /// Les faits extérieurs à la conversation (blocage, existence de la publication) sont relevés par l'appelant.
+    /// Un participant écrit. Règles, dans cet ordre : être participant, message non vide et pas trop long, aucun blocage
+    /// entre les deux, pièce jointe permise (pas de fausse carte, fichier de YedPro), publication partagée existante.
+    /// Les faits extérieurs à la conversation (blocage, publication, fichier téléversé) sont relevés par l'appelant.
     /// Le message créé doit être enregistré par le dépôt ; la conversation remonte en tête de liste.
     /// </summary>
     public Result<Message> PostMessage(Guid senderId, MessageContent content, bool blockedEitherWay,
-        bool sharedPostExists, DateTime nowUtc)
+        bool sharedPostExists, DateTime nowUtc, bool mediaUploaded = true)
     {
         if (OtherParticipantOf(senderId) is not { } recipientId) return ConversationErrors.NotParticipant;
         if (content.IsEmpty) return ConversationErrors.EmptyMessage;
+        if (content.Body.Length > ConversationErrors.MaxBodyLength) return ConversationErrors.MessageTooLong;
         if (blockedEitherWay) return ConversationErrors.Blocked;
-        if (content.IsReservedCard) return ConversationErrors.AttachmentNotAllowed;
+        if (!content.IsAttachmentAllowed || (content.IsMedia && !mediaUploaded)) return ConversationErrors.AttachmentNotAllowed;
         if (content.IsSharedPost && !sharedPostExists) return ConversationErrors.SharedPostNotFound;
 
         var message = Message.Create(Id, senderId, content.Body, content.AttachmentUrl, content.AttachmentType, nowUtc);

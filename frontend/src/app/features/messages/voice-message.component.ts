@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { I18N } from '../../core/i18n/i18n.pipes';
 
 /**
@@ -8,7 +8,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
  */
 @Component({
   selector: 'app-voice-message',
-  standalone: true,
   imports: [I18N],
   template: `
   <div class="vm" [class.mine]="mine" dir="ltr">
@@ -32,6 +31,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
            (timeupdate)="onTime()" (loadedmetadata)="onMeta()" (ended)="onEnded()"></audio>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .vm {
       display: inline-flex; align-items: center; gap: 10px;

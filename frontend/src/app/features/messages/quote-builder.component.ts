@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { Quote } from '../../core/models/models';
@@ -53,7 +53,6 @@ function validDays(q: Quote): number {
 /** Formulaire de devis de l'artisan (création ou modification) : lignes quantité × prix unitaire HT, TVA, validité, acompte, conditions. */
 @Component({
   selector: 'app-quote-builder',
-  standalone: true,
   imports: [ReactiveFormsModule, FieldErrorComponent, IconComponent, I18N],
   template: `
   <form class="qb" [formGroup]="form" (ngSubmit)="send()" novalidate [attr.aria-label]="heading">
@@ -133,6 +132,7 @@ function validDays(q: Quote): number {
     @if (error) { <p class="error" role="alert">{{ error }}</p> }
   </form>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; border-top: 1px solid var(--line-soft); background: #F7F8FA; }
     .qb { padding: 10px 16px 12px; max-height: 58vh; overflow-y: auto; }

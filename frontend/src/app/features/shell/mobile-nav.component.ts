@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { RealtimeService } from '../../core/services/realtime.service';
@@ -9,7 +9,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
 /** Barre du bas du téléphone : accueil, demandes, artisans, marketplace, notifications, moi (l'agenda est dans le menu). */
 @Component({
   selector: 'app-mobile-nav',
-  standalone: true,
   imports: [RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <nav class="mn" [attr.aria-label]="'Navigation' | t">
@@ -46,6 +45,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     }
   </nav>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .mn {
       position: fixed; inset-inline: 0; bottom: 0; z-index: 100; display: flex; background: #fff;

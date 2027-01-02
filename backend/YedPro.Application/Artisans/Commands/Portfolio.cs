@@ -5,14 +5,17 @@ public sealed record AddPortfolioItemCommand(Guid ArtisanId, string Title, strin
     IReadOnlyCollection<string>? MoreBefore = null, IReadOnlyCollection<string>? MoreAfter = null)
     : ICommand<PortfolioItemDto>;
 
-internal sealed class AddPortfolioItemHandler(IPortfolioRepository portfolio, TimeProvider clock)
+internal sealed class AddPortfolioItemHandler(IPortfolioRepository portfolio, IUploadedMedia media, TimeProvider clock)
     : ICommandHandler<AddPortfolioItemCommand, PortfolioItemDto>
 {
     public async Task<Result<PortfolioItemDto>> Handle(AddPortfolioItemCommand cmd, CancellationToken ct)
     {
         var existing = await portfolio.CountByArtisanAsync(cmd.ArtisanId, ct);
-        var created = PortfolioItem.Create(cmd.ArtisanId, cmd.Title, cmd.Description, cmd.BeforeUrl, cmd.AfterUrl,
-            existing, clock.GetUtcNow().UtcDateTime, cmd.MoreBefore, cmd.MoreAfter);
+        if (media.CanonicalAll([cmd.BeforeUrl, .. cmd.MoreBefore ?? []]) is not { } before
+            || media.CanonicalAll([cmd.AfterUrl, .. cmd.MoreAfter ?? []]) is not { } after) return ArtisanErrors.InvalidPortfolioPhotos;
+
+        var created = PortfolioItem.Create(cmd.ArtisanId, cmd.Title, cmd.Description, before[0], after[0],
+            existing, clock.GetUtcNow().UtcDateTime, before.Skip(1).ToArray(), after.Skip(1).ToArray());
         if (created.IsFailure) return created.Error;
 
         var item = created.Value;

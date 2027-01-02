@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -16,7 +16,6 @@ export const suspensionDurations = (): Duration[] => [
 /** Demande un motif avant une décision : avertir, suspendre (avec une durée), retirer une annonce. Textes déjà traduits par l'appelant. */
 @Component({
   selector: 'app-reason-dialog',
-  standalone: true,
   imports: [FormsModule, IconComponent, I18N],
   template: `
   <div class="modal-overlay" (click)="cancel.emit()">
@@ -47,6 +46,7 @@ export const suspensionDurations = (): Duration[] => [
     </form>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .rd { width: 500px; max-width: 100%; }
     .rd-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }

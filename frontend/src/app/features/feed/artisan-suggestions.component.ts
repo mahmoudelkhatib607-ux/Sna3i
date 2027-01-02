@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { ArtisanCard } from '../../core/models/models';
@@ -11,7 +11,6 @@ import { list, t } from '../../core/i18n/i18n';
 /** « Artisans que vous pourriez suivre » (utilisateur connecté). */
 @Component({
   selector: 'app-artisan-suggestions',
-  standalone: true,
   imports: [RouterLink, IconComponent, ScrollRowComponent, I18N],
   template: `
   @if (suggestions.length) {
@@ -54,6 +53,7 @@ import { list, t } from '../../core/i18n/i18n';
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* ---------- Suggestions ---------- */
     .sg { margin-bottom: 16px; padding: 12px 0 16px; }

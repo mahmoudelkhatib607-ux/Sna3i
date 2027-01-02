@@ -45,7 +45,6 @@ function isDark(hex: string): boolean {
  */
 @Component({
   selector: 'app-tunisia-map',
-  standalone: true,
   imports: [I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

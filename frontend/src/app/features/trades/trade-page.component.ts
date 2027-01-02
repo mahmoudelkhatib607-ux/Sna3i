@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, map, of, switchMap, tap } from 'rxjs';
@@ -17,7 +17,6 @@ const SHOWN = 30;
 /** Page publique d'un métier : /metiers/plombier (toute la Tunisie) ou /metiers/plombier/sfax. */
 @Component({
   selector: 'app-trade-page',
-  standalone: true,
   imports: [RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="tp">
@@ -70,6 +69,7 @@ const SHOWN = 30;
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .tp { max-width: 680px; margin: 20px auto 40px; padding: 0 12px; }
     .tp-head { padding: 16px; margin-bottom: 12px; }

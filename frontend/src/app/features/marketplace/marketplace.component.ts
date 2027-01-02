@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +23,6 @@ const PAGE = 16;
 /** Marketplace du bâtiment : recherche, rayons, filtres et grille d'annonces. Les filtres sont dans l'adresse de la page. */
 @Component({
   selector: 'app-marketplace',
-  standalone: true,
   imports: [NgTemplateOutlet, FormsModule, RouterLink, BackCloseDirective, ReachEndDirective, PlacePickerComponent, IconComponent, ListingCardComponent, I18N],
   template: `
   <div class="mk">
@@ -135,6 +134,7 @@ const PAGE = 16;
     }
   </ng-template>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .mk { display: flex; align-items: flex-start; }
     .mk-side {

@@ -25,7 +25,6 @@ const STATUS: Record<QuoteStatus, { label: () => string; cls: string }> = {
 /** Carte d'un devis dans la discussion : détail, réponse du client, modification par l'artisan, avancement des travaux, PDF. */
 @Component({
   selector: 'app-quote-card',
-  standalone: true,
   imports: [DatePipe, RouterLink, IconComponent, I18N],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

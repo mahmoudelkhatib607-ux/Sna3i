@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Injector, Input, OnDestroy, OnInit, Output, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Injector, Input, OnDestroy, OnInit, Output, ViewChild, afterNextRender, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -37,7 +37,6 @@ export interface OpenChat {
 /** Fenêtre de chat flottante façon Messenger (texte, photo, vidéo, vocal). */
 @Component({
   selector: 'app-chat-popup',
-  standalone: true,
   imports: [FormsModule, DatePipe, PendingMediaComponent, VoiceMessageComponent, AvatarComponent, IconComponent, PostLinkCardComponent, JobLinkCardComponent, ListingLinkCardComponent, I18N],
   template: `
   <div class="cp" [class.min]="minimized">
@@ -103,7 +102,7 @@ export interface OpenChat {
           <button class="cp-tool" (click)="startRec()" [title]="'Message vocal' | t" [disabled]="sending">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.92V21a1 1 0 0 0 2 0v-3.08A7 7 0 0 0 19 11z"/></svg>
           </button>
-          <input class="cp-input" [(ngModel)]="draft" (keyup.enter)="send()" dir="auto"
+          <input class="cp-input" maxlength="5000" [(ngModel)]="draft" (keyup.enter)="send()" dir="auto"
                  [placeholder]="sending ? ('Envoi…' | t) : 'Aa'" />
           <button class="cp-send" (click)="send()" [disabled]="!draft.trim()" [attr.aria-label]="'Envoyer' | t"><app-icon name="send" [size]="20" class="rtl-flip" /></button>
         }
@@ -112,6 +111,7 @@ export interface OpenChat {
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .cp {
       width: 328px; height: min(455px, calc(100dvh - 72px)); background: #fff; border-radius: 10px 10px 0 0;
@@ -314,7 +314,10 @@ export class ChatPopupComponent implements OnInit, OnDestroy {
     });
   }
 
-  open(url: string) { window.open(url, '_blank'); }
+  /** Une adresse reçue n'est ouverte que si c'est une image du site, jamais un script. */
+  open(url: string) {
+    if (/^(https?|blob):/i.test(url)) window.open(url, '_blank', 'noopener');
+  }
 
   async startRec() {
     if (this.sending) return;

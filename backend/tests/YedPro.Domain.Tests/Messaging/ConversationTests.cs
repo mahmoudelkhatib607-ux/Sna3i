@@ -8,8 +8,8 @@ public class ConversationTests
         Conversation.Open(Guid.NewGuid(), Guid.NewGuid(), Now.AddDays(-3)).Value;
 
     private static Result<Message> Post(Conversation c, Guid sender, string? body = "Bonjour", string? url = null,
-        string? type = null, bool blocked = false, bool postExists = false) =>
-        c.PostMessage(sender, MessageContent.Of(body, url, type), blocked, postExists, Now);
+        string? type = null, bool blocked = false, bool postExists = false, bool uploaded = true) =>
+        c.PostMessage(sender, MessageContent.Of(body, url, type), blocked, postExists, Now, uploaded);
 
     [Fact]
     public void Un_client_ouvre_une_conversation_avec_un_artisan()
@@ -138,6 +138,51 @@ public class ConversationTests
 
         Assert.Equal(ConversationErrors.AttachmentNotAllowed,
             Post(c, c.ClientId, body: "", url: Guid.NewGuid().ToString(), type: AttachmentTypes.JobRequest).Error);
+    }
+
+    [Theory]
+    [InlineData("audio|missed", AttachmentTypes.Call)] // un appel n'est noté que par l'application
+    [InlineData("/uploads/a.png", "html")]
+    [InlineData("javascript:alert(1)", AttachmentTypes.Location)]
+    [InlineData("91,10", AttachmentTypes.Location)]
+    [InlineData("36.8", AttachmentTypes.Location)]
+    public void Une_piece_jointe_inattendue_est_refusee(string url, string type)
+    {
+        var c = NewConversation();
+
+        Assert.Equal(ConversationErrors.AttachmentNotAllowed, Post(c, c.ClientId, body: "", url: url, type: type).Error);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(AttachmentTypes.Image)]
+    [InlineData(AttachmentTypes.Audio)]
+    [InlineData(AttachmentTypes.Video)]
+    public void Une_photo_un_vocal_ou_une_video_doit_etre_un_fichier_de_YedPro(string? type)
+    {
+        var c = NewConversation();
+
+        Assert.Equal(ConversationErrors.AttachmentNotAllowed,
+            Post(c, c.ClientId, body: "", url: "https://exemple.test/a.png", type: type, uploaded: false).Error);
+        Assert.True(Post(c, c.ClientId, body: "", url: "/uploads/a.png", type: type).IsSuccess);
+        Assert.True(Post(c, c.ClientId, body: "Bonjour", type: type, uploaded: false).IsSuccess); // texte seul
+    }
+
+    [Fact]
+    public void Une_position_ne_contient_que_des_coordonnees()
+    {
+        var c = NewConversation();
+
+        Assert.Equal("36.806500,-10.181500", Post(c, c.ClientId, body: "", url: "36.806500,-10.181500", type: AttachmentTypes.Location).Value.AttachmentUrl);
+    }
+
+    [Fact]
+    public void Un_message_geant_est_refuse()
+    {
+        var c = NewConversation();
+
+        Assert.True(Post(c, c.ClientId, body: new string('x', ConversationErrors.MaxBodyLength)).IsSuccess);
+        Assert.Equal(ConversationErrors.MessageTooLong, Post(c, c.ClientId, body: new string('x', ConversationErrors.MaxBodyLength + 1)).Error);
     }
 
     [Fact]

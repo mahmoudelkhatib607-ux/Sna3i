@@ -1,4 +1,4 @@
-import { Component, Directive, ElementRef, Input, OnChanges, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, Directive, ElementRef, Input, OnChanges, ViewChild, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CallService } from '../../core/services/call.service';
 import { ApiService } from '../../core/services/api.service';
 import { AvatarComponent } from '../../shared/avatar.component';
@@ -32,7 +32,6 @@ export class MediaStreamDirective implements OnChanges {
  */
 @Component({
   selector: 'app-call-overlay',
-  standalone: true,
   imports: [AvatarComponent, IconComponent, MediaStreamDirective, I18N],
   template: `
   @if (call.phase() === 'incoming' && call.peer(); as p) {
@@ -194,6 +193,7 @@ export class MediaStreamDirective implements OnChanges {
     }
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* ---------- Appel entrant ---------- */
     .ic-backdrop {

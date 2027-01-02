@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, NgZone, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, NgZone, OnDestroy, OnInit, Output, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { BackCloseDirective } from '../../core/navigation/back-close.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { I18N } from '../../core/i18n/i18n.pipes';
@@ -9,7 +9,6 @@ import { I18N } from '../../core/i18n/i18n.pipes';
  */
 @Component({
   selector: 'app-camera',
-  standalone: true,
   imports: [BackCloseDirective, IconComponent, I18N],
   template: `
   <div class="cam" (appBackClose)="closed.emit()" role="dialog" [attr.aria-label]="'Prendre une photo' | t">
@@ -37,6 +36,7 @@ import { I18N } from '../../core/i18n/i18n.pipes';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .cam { position: fixed; inset: 0; z-index: 1300; background: #000; color: #fff; }
     video, img { width: 100%; height: 100%; object-fit: contain; display: block; }

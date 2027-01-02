@@ -1,4 +1,4 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Location } from '@angular/common';
@@ -20,7 +20,6 @@ const MAP_MAX = 200;
 
 @Component({
   selector: 'app-search',
-  standalone: true,
   imports: [FormsModule, PlacePickerComponent, RouterLink, IconComponent, AvatarComponent, I18N],
   template: `
   <div class="srch">
@@ -195,6 +194,7 @@ const MAP_MAX = 200;
     </section>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .srch { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: calc(100vh - var(--topbar-h)); }
     .srch-side {

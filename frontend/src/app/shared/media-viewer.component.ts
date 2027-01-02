@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BackCloseDirective } from '../core/navigation/back-close.directive';
 import { I18N } from '../core/i18n/i18n.pipes';
 import { IS_RTL } from '../core/i18n/i18n';
@@ -10,7 +10,6 @@ export const isVideoUrl = (url: string) => VIDEO_RE.test(url);
 /** Photos et vidéos en plein écran : on glisse du doigt, ou flèches et clavier, pour passer de l'une à l'autre. */
 @Component({
   selector: 'app-media-viewer',
-  standalone: true,
   imports: [BackCloseDirective, IconComponent, I18N],
   template: `
   <div class="mv" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (appBackClose)="closed.emit()">
@@ -32,6 +31,7 @@ export const isVideoUrl = (url: string) => VIDEO_RE.test(url);
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .mv { position: fixed; inset: 0; z-index: 1200; background: #000; }
     .mv-track {

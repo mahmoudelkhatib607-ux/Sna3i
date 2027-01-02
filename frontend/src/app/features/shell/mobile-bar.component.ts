@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, Output, ViewChild, inject, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -17,7 +17,6 @@ const ROOTS = ['/feed', '/demandes', '/search', '/marketplace', '/agenda', '/not
  */
 @Component({
   selector: 'app-mobile-bar',
-  standalone: true,
   imports: [RouterLink, SearchBarComponent, IconComponent, I18N],
   template: `
   <header class="mb" [class.home]="home" [class.over]="page.cover() && !scrolled()" [class.away]="home && away()">
@@ -54,6 +53,7 @@ const ROOTS = ['/feed', '/demandes', '/search', '/marketplace', '/agenda', '/not
   </header>
   <app-search-bar #search class="mb-search" />
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .mb {
       position: fixed; top: 0; inset-inline: 0; z-index: 100; height: calc(var(--topbar-h) + env(safe-area-inset-top));

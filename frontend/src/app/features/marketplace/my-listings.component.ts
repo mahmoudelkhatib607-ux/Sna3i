@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { ListingCard, ListingStatus } from '../../core/models/models';
@@ -13,7 +13,6 @@ import { ListingCardComponent } from './listing-card.component';
 /** « Mes annonces » (gérer ce que je vends) et « Annonces enregistrées ». */
 @Component({
   selector: 'app-my-listings',
-  standalone: true,
   imports: [RouterLink, IconComponent, ListingCardComponent, I18N],
   template: `
   <div class="ml">
@@ -58,6 +57,7 @@ import { ListingCardComponent } from './listing-card.component';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .ml { max-width: 860px; margin: 20px auto; padding: 0 12px; }
     .ml-back { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin-bottom: 8px; }

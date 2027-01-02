@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -15,7 +15,6 @@ import { t } from '../../core/i18n/i18n';
 /** Publications d'un hashtag : /hashtag/:tag. */
 @Component({
   selector: 'app-hashtag-page',
-  standalone: true,
   imports: [RouterLink, PostCardComponent, IconComponent, ReachEndDirective, I18N],
   template: `
   <div class="ht">
@@ -48,6 +47,7 @@ import { t } from '../../core/i18n/i18n';
     }
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .ht { max-width: 680px; margin: 20px auto; padding: 0 12px; }
     .ht-head { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 16px; }

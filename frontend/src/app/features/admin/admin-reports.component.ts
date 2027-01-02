@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -18,7 +18,6 @@ interface ReportedReview { id: string; artisanId: string; client: string; rating
 /** Signalements ouverts (publications, commentaires, annonces, demandes, stories, comptes) et avis signalés. */
 @Component({
   selector: 'app-admin-reports',
-  standalone: true,
   imports: [DatePipe, RouterLink, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -71,6 +70,7 @@ interface ReportedReview { id: string; artisanId: string; client: string; rating
   }
   @if (!reported.length) { <p class="muted">{{ 'Aucun avis signalé.' | t }}</p> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     h2 { font-size: 20px; margin: 28px 0 10px; }

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AdminListing, AdminUserReport, AdminUserSheet } from '../../core/models/models';
@@ -21,7 +21,6 @@ type Ask = { kind: 'warn' | 'suspend' | 'feature' } | { kind: 'withdraw'; listin
 /** Fiche complète d'un compte : ce qu'il publie, ce qu'on lui reproche, ce que l'administration a déjà fait. */
 @Component({
   selector: 'app-admin-user-sheet',
-  standalone: true,
   imports: [DatePipe, RouterLink, AvatarComponent, IconComponent, ReasonDialogComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -149,6 +148,7 @@ type Ask = { kind: 'warn' | 'suspend' | 'feature' } | { kind: 'withdraw'; listin
     }
   } @else if (!failed) { <p class="muted">{{ 'Chargement…' | t }}</p> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     h2 { font-size: 17px; margin: 0; }

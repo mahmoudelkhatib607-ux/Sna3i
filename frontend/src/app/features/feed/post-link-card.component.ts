@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, inject } from '@angular/core';
+import { Component, Input, OnChanges, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { Post } from '../../core/models/models';
@@ -15,7 +15,6 @@ const VIDEO_RE = /\.(mp4|mov|m4v|webm)(\?.*)?$/i;
 /** Aperçu cliquable d'une publication partagée dans une conversation. */
 @Component({
   selector: 'app-post-link-card',
-  standalone: true,
   imports: [RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
     <a class="plc" [routerLink]="['/publications', postId]" [class.compact]="compact">
@@ -42,6 +41,7 @@ const VIDEO_RE = /\.(mp4|mov|m4v|webm)(\?.*)?$/i;
       }
     </a>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .plc {

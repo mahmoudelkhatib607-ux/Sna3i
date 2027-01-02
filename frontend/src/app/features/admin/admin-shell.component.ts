@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -15,7 +15,6 @@ const TABS = 5;
 /** Cadre de l'administration : menu à gauche (sur téléphone : onglets toujours visibles en haut, et « Plus ») et page choisie. */
 @Component({
   selector: 'app-admin',
-  standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent, I18N],
   template: `
   <div class="ad">
@@ -39,6 +38,7 @@ const TABS = 5;
     <section class="ad-page"><router-outlet /></section>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .ad { display: flex; align-items: flex-start; }
     .ad-nav { position: sticky; top: var(--topbar-h); width: 270px; flex: none; height: calc(100vh - var(--topbar-h)); overflow: auto; background: #fff; padding: 14px 8px; border-inline-end: 1px solid var(--line-soft); }

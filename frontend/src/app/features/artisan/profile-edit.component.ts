@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -14,7 +14,6 @@ import { initialsOf } from '../../shared/names';
 
 @Component({
   selector: 'app-profile-edit',
-  standalone: true,
   imports: [ReactiveFormsModule, FieldErrorComponent, PlacePickerComponent, RouterLink, AvatarComponent, IconComponent, I18N],
   template: `
   <div class="pf-page">
@@ -130,6 +129,7 @@ import { initialsOf } from '../../shared/names';
     </div>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .pf-page { max-width: 760px; margin: 0 auto; }
     .pf-cover {

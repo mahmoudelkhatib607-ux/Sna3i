@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -16,7 +16,6 @@ interface StoryGroup { authorId: string; authorName: string; stories: Story[]; }
 /** Rangée de stories en haut du fil et visionneuse plein écran. */
 @Component({
   selector: 'app-stories',
-  standalone: true,
   imports: [DatePipe, BackCloseDirective, IconComponent, AvatarComponent, ScrollRowComponent, I18N],
   template: `
   <app-scroll-row>
@@ -97,6 +96,7 @@ interface StoryGroup { authorId: string; authorName: string; stories: Story[]; }
     </div>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     /* ---------- Stories ---------- */
     :host { display: block; margin-bottom: 16px; }

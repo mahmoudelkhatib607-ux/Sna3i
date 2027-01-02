@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { City } from '../core/models/models';
 import { I18N } from '../core/i18n/i18n.pipes';
@@ -21,7 +21,6 @@ export function areaName(area: Area, cities: City[]): string {
  */
 @Component({
   selector: 'app-place-picker',
-  standalone: true,
   imports: [FormsModule, I18N],
   template: `
     <select class="pp-gov" [ngModel]="governorate" [ngModelOptions]="{ standalone: true }" (ngModelChange)="pickGovernorate($event)"
@@ -42,6 +41,7 @@ export function areaName(area: Area, cities: City[]): string {
     select { flex: 1 1 205px; min-width: 0; width: auto; }
     select.missing { border-color: var(--red); }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: PlacePickerComponent, multi: true },
     { provide: NG_VALIDATORS, useExisting: PlacePickerComponent, multi: true }

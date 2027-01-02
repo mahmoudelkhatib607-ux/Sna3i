@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -17,7 +17,6 @@ const empty = () => ({ title: '', body: '', titleAr: '', bodyAr: '', role: '', t
 /** Message à tous : on choisit à qui, on voit combien de personnes le recevront, puis on envoie. */
 @Component({
   selector: 'app-admin-broadcast',
-  standalone: true,
   imports: [DatePipe, FormsModule, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -61,6 +60,7 @@ const empty = () => ({ title: '', body: '', titleAr: '', bodyAr: '', role: '', t
     } @empty { <p class="muted">{{ (loaded ? 'Aucun message envoyé.' : 'Chargement…') | t }}</p> }
   </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .count { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--blue-soft); color: var(--blue-text); font-weight: 600; }

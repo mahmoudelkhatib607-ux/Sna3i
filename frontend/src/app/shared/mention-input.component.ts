@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ApiService } from '../core/services/api.service';
@@ -17,7 +17,6 @@ type Suggestion = { key: string } & ({ user: UserLite; tag?: undefined } | { tag
  */
 @Component({
   selector: 'app-mention-input',
-  standalone: true,
   imports: [FormsModule, AvatarComponent, I18N],
   template: `
     <div class="mi">
@@ -35,7 +34,7 @@ type Suggestion = { key: string } & ({ user: UserLite; tag?: undefined } | { tag
                 @if (u.isArtisan) { <small>{{ 'Artisan' | t }}</small> }
               } @else {
                 <span class="mi-name"><bdi>#{{ s.tag?.label }}</bdi></span>
-                <small>{{ s.tag?.postsCount | tn: '{n} publication' : '{n} publications' }}</small>
+                <small>{{ (s.tag?.postsCount ?? 0) | tn: '{n} publication' : '{n} publications' }}</small>
               }
             </button>
           }
@@ -43,6 +42,7 @@ type Suggestion = { key: string } & ({ user: UserLite; tag?: undefined } | { tag
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; flex: 1; min-width: 0; }
     .mi { position: relative; }

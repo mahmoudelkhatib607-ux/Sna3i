@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -12,7 +12,6 @@ import { t } from '../../core/i18n/i18n';
 /** Mots interdits : une insulte empêche l'envoi ; un mot d'arnaque fait arriver le contenu dans les signalements. */
 @Component({
   selector: 'app-admin-words',
-  standalone: true,
   imports: [FormsModule, IconComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -37,6 +36,7 @@ import { t } from '../../core/i18n/i18n';
     </section>
   }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     .line { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ChatThemeService } from '../../core/services/chat-theme.service';
@@ -16,7 +16,6 @@ interface Shortcut { icon: string; label: string; link: string; }
 /** Menu plein écran du téléphone : profil, raccourcis, réglages. Se ferme seul au changement de page. */
 @Component({
   selector: 'app-mobile-menu',
-  standalone: true,
   imports: [RouterLink, BackCloseDirective, AvatarComponent, ColorIconComponent, IconComponent, LangSwitchComponent, I18N],
   template: `
   <div class="mm" (appBackClose)="closed.emit()" role="dialog" [attr.aria-label]="'Menu' | t">
@@ -80,6 +79,7 @@ interface Shortcut { icon: string; label: string; link: string; }
     <p class="mm-foot">{{ 'YedPro · Artisans de Tunisie © 2026' | t }}</p>
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .mm {
       position: fixed; inset: 0; z-index: 950; background: var(--bg); overflow-y: auto; overscroll-behavior: contain;

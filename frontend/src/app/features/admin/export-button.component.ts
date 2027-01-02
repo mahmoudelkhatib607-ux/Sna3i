@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { apiError } from '../../core/http/api-error';
@@ -12,8 +12,8 @@ const NAMES = { users: 'utilisateurs', quotes: 'devis', listings: 'annonces' };
 /** « Excel » : télécharge une liste. Réservé à l'administrateur ; chaque export est noté dans l'historique. */
 @Component({
   selector: 'app-export-button',
-  standalone: true,
   imports: [IconComponent, I18N],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `@if (auth.isAdmin) {
     <button type="button" class="btn btn-ghost" [disabled]="busy" (click)="save()"><app-icon name="download" [size]="18" /> {{ busy ? ('Préparation…' | t) : label }}</button>
   }`

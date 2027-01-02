@@ -200,7 +200,7 @@ export class PushService {
   }
 }
 
-function fromB64Url(s: string): Uint8Array {
+function fromB64Url(s: string): Uint8Array<ArrayBuffer> {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
   return Uint8Array.from(bin, c => c.charCodeAt(0));

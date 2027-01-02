@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -23,7 +23,6 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
 
 @Component({
   selector: 'app-admin-dashboard',
-  standalone: true,
   imports: [DatePipe, RouterLink, IconComponent, TunisiaMapComponent, TrendChartComponent, ExportButtonComponent, I18N],
   styleUrl: './admin.css',
   template: `
@@ -157,6 +156,7 @@ const SHORTAGE = [{ upTo: .7, color: '#519ced' }, { upTo: .9, color: '#b6d5f8' }
     }
   } @else if (loading) { <p class="muted" style="padding: 0 12px">{{ 'Chargement…' | t }}</p> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; }
     h2 { font-size: 18px; margin: 0; }

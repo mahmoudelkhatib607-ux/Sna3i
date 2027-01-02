@@ -42,6 +42,7 @@ GET /hashtags
 GET /hashtags/{tag}
 GET /job-requests/mine
 GET /job-requests/open
+GET /job-requests/nearby
 GET /job-requests/{id}
 GET /notifications
 GET /notifications/unread-count
@@ -454,6 +455,8 @@ export async function runScenario({ api, out, apiDir, windowStart = Date.now() -
   const J1 = idOf(await call('Demande de travaux', 'POST', '/job-requests', { as: tok.C, json: job, expect: 200 }));
   await call('Demandes ouvertes (artisan)', 'GET', '/job-requests/open', { as: tok.A, expect: 200 });
   await call('Demandes ouvertes filtrées', 'GET', '/job-requests/open?tradeId=5&cityId=1&urgent=true', { as: tok.A, expect: 200 });
+  await call('Demandes près de chez moi (artisan)', 'GET', '/job-requests/nearby', { as: tok.A, expect: 200 });
+  await call('Demandes près de chez moi par un client', 'GET', '/job-requests/nearby', { as: tok.C, expect: 403 });
   await call('Demandes ouvertes par un client', 'GET', '/job-requests/open', { as: tok.C, expect: 403 });
   await call('Détail de la demande (artisan)', 'GET', `/job-requests/${J1}`, { as: tok.A, expect: 200 });
   await call('Détail de la demande (autre client)', 'GET', `/job-requests/${J1}`, { as: tok.S1, expect: 404 });

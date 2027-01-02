@@ -136,6 +136,8 @@ export class ApiService {
     if (f.urgent) p = p.set('urgent', true);
     return this.http.get<JobRequest[]>(`${this.api}/job-requests/open`, { params: p });
   }
+  /** Demandes à montrer dans le fil de l'artisan (ses métiers, son gouvernorat). */
+  nearbyJobRequests() { return this.http.get<JobRequest[]>(`${this.api}/job-requests/nearby`, { context: background() }); }
   getJobRequest(id: string) { return this.http.get<JobRequest>(`${this.api}/job-requests/${id}`); }
   respondJobRequest(id: string, message: string) {
     return this.http.post<{ conversationId: string; already: boolean }>(`${this.api}/job-requests/${id}/respond`, { message });

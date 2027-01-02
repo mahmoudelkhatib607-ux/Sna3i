@@ -3,7 +3,11 @@ namespace YedPro.Application.Social.Queries;
 // Lectures du réseau social (handlers dans Infrastructure/Persistence/Queries/Social).
 // ViewerId null = visiteur anonyme (aucun filtre de blocage ni de masquage).
 
-/// <summary>Fil d'actualité, du plus récent au plus ancien, filtrable par métier, ville et hashtag (hors publications masquées).</summary>
+/// <summary>
+/// Fil d'actualité, filtrable par métier, ville et hashtag (hors publications masquées). Connecté : parmi les publications
+/// récentes, artisans suivis d'abord, puis ma délégation, puis mon gouvernorat, en alternant les auteurs (<see cref="FeedOrder"/>).
+/// Visiteur ou hashtag : la plus récente d'abord.
+/// </summary>
 public sealed record GetFeedQuery(Guid? ViewerId, int? TradeId, int? CityId, string? Governorate, int Page, int Size, string? Hashtag = null) : IQuery<IReadOnlyList<PostDto>>;
 
 /// <summary>Une publication visible (lien permanent).</summary>

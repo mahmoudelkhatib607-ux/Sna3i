@@ -3,8 +3,14 @@ using YedPro.Application.Social.Queries;
 
 namespace YedPro.Infrastructure.Persistence.Queries.Social;
 
-internal sealed class GetFeedHandler(AppDbContext db) : IQueryHandler<GetFeedQuery, IReadOnlyList<PostDto>>
+internal sealed class GetFeedHandler(AppDbContext db, TimeProvider clock) : IQueryHandler<GetFeedQuery, IReadOnlyList<PostDto>>
 {
+    /// <summary>Durée pendant laquelle une publication proche du lecteur passe devant les autres.</summary>
+    private const int PriorityDays = 3;
+
+    /// <summary>Publications récentes classées au plus (les dernières parues) ; au-delà, l'ordre des dates.</summary>
+    private const int MaxRanked = 500;
+
     public async Task<Result<IReadOnlyList<PostDto>>> Handle(GetFeedQuery query, CancellationToken ct)
     {
         var me = query.ViewerId;
@@ -24,10 +30,39 @@ internal sealed class GetFeedHandler(AppDbContext db) : IQueryHandler<GetFeedQue
             posts = posts.Where(p => p.Hashtags.Any(h => h.Tag == tag));
         }
 
-        var dtos = await PostProjection.ToDtosAsync(db, posts
-            .OrderByDescending(p => p.CreatedAt)
-            .Skip((Math.Max(query.Page, 1) - 1) * size).Take(size), me);
-        return Result.Success<IReadOnlyList<PostDto>>(dtos);
+        var offset = (Math.Max(query.Page, 1) - 1) * size;
+        var byDate = posts.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id);
+
+        // Un visiteur et la page d'un hashtag gardent l'ordre des dates.
+        if (me is not { } reader || !string.IsNullOrWhiteSpace(query.Hashtag))
+            return Result.Success<IReadOnlyList<PostDto>>(await PostProjection.ToDtosAsync(db, byDate.Skip(offset).Take(size), me));
+
+        // Les publications classées sont les premières par date : la suite du fil reprend juste après elles.
+        var ranked = await RankRecentAsync(byDate, reader, ct);
+        var ids = ranked.Skip(offset).Take(size).ToList();
+        if (ids.Count < size)
+            ids.AddRange(await byDate.Skip(Math.Max(offset, ranked.Count)).Take(size - ids.Count).Select(p => p.Id).ToListAsync(ct));
+
+        var dtos = await PostProjection.ToDtosAsync(db, db.Posts.Where(p => ids.Contains(p.Id)), me);
+        return Result.Success<IReadOnlyList<PostDto>>(dtos.OrderBy(d => ids.IndexOf(d.Id)).ToList());
+    }
+
+    /// <summary>Publications récentes dans l'ordre du fil de ce lecteur (<see cref="FeedOrder"/>).</summary>
+    private async Task<IReadOnlyList<Guid>> RankRecentAsync(IQueryable<Post> byDate, Guid me, CancellationToken ct)
+    {
+        var home = await db.Users.Where(u => u.Id == me && u.City != null)
+            .Select(u => new { u.City!.Id, u.City.Governorate }).FirstOrDefaultAsync(ct);
+        var homeCityId = home?.Id;
+        var homeGovernorate = home?.Governorate;
+        var since = clock.GetUtcNow().UtcDateTime.AddDays(-PriorityDays);
+
+        var recent = await byDate.Where(p => p.CreatedAt >= since).Take(MaxRanked)
+            .Select(p => new FeedCandidate(p.Id, p.AuthorId,
+                p.AuthorId == me || db.Follows.Any(f => f.FollowerId == me && f.ArtisanId == p.AuthorId) ? FeedProximity.Followed
+                : p.CityId == homeCityId ? FeedProximity.City
+                : p.City.Governorate == homeGovernorate ? FeedProximity.Governorate : FeedProximity.Elsewhere))
+            .ToListAsync(ct);
+        return FeedOrder.Arrange(recent);
     }
 }
 

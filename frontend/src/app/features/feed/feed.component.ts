@@ -13,6 +13,7 @@ import { PostComposerComponent } from './post-composer.component';
 import { FeedSidebarComponent } from './feed-sidebar.component';
 import { StoriesComponent } from './stories.component';
 import { ArtisanSuggestionsComponent } from './artisan-suggestions.component';
+import { NearbyJobsComponent } from './nearby-jobs.component';
 import { ReachEndDirective } from '../../shared/reach-end.directive';
 import { ToastService } from '../../shared/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -27,7 +28,7 @@ import { shortNameOf } from '../../shared/names';
 @Component({
   selector: 'app-feed',
   imports: [RouterLink, PostCardComponent, PostComposerComponent, FeedSidebarComponent, StoriesComponent,
-    ArtisanSuggestionsComponent, ReachEndDirective, IconComponent, AvatarComponent, ColorIconComponent, I18N],
+    ArtisanSuggestionsComponent, NearbyJobsComponent, ReachEndDirective, IconComponent, AvatarComponent, ColorIconComponent, I18N],
   template: `
   <div class="home">
     <app-feed-sidebar [trades]="trades" [cities]="cities" [tradeId]="tradeId" [area]="area"
@@ -97,6 +98,9 @@ import { shortNameOf } from '../../shared/names';
         }
 
         <app-stories />
+
+        <!-- Artisan : demandes de clients de ses métiers, près de chez lui -->
+        @if (auth.isArtisan && tradeId === null && !areaLabel) { <app-nearby-jobs /> }
 
         @if (auth.isLoggedIn() && !view.mobile()) { <app-artisan-suggestions #sugg /> }
 

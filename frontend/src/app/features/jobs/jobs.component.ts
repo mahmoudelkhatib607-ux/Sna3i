@@ -276,7 +276,14 @@ export class JobsComponent implements OnInit {
       this.focusError = false;
       return this.focus ? this.api.getJobRequest(this.focus) : of(null);
     })).subscribe({
-      next: j => { this.focusJob = j; if (!this.focus) this.loadLists(); else this.loading = false; },
+      next: j => {
+        this.focusJob = j;
+        if (!this.focus) { this.loadLists(); return; }
+        this.loading = false;
+        // « Répondre » depuis le fil : le message est prêt à être envoyé.
+        if (j && this.route.snapshot.queryParamMap.has('reponse') && this.auth.isArtisan && !j.isMine && !j.respondedByMe && j.status === 0)
+          this.startReply(j);
+      },
       error: () => { this.focusError = true; this.loading = false; }
     });
     if (this.route.snapshot.queryParamMap.get('nouvelle')) this.composing = true;

@@ -6,6 +6,7 @@ export default {
   // Colonne de gauche du fil
   'Trouver un artisan': 'لوّج على صنايعي',
   'Demandes de travaux': 'طلبات الخدمة',
+  'Demandes de clients près de chez vous': 'طلبات حرفاء قراب ليك',
   'Agenda': 'الأجندة',
   'Tableau de bord': 'لوحة التحكم',
   'Profil professionnel': 'البروفيل المهني',

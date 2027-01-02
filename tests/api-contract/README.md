@@ -5,7 +5,7 @@ Filet de non-régression pour la refactorisation du backend (DDD / Clean Archite
 restaurée à neuf, et on vérifie que les réponses sont **identiques** (codes HTTP, types de contenu,
 corps JSON ou texte, ordre des listes compris).
 
-Le scénario (`run.mjs`, 588 étapes) appelle les **158 endpoints HTTP** au moins une fois, avec les cas
+Le scénario (`run.mjs`, 590 étapes) appelle les **159 endpoints HTTP** au moins une fois, avec les cas
 nominaux et les erreurs significatives (401, 403, 400 de validation, 404, 409, 429) : inscription,
 conversation, messages, demande de travaux, devis (TVA, acceptation, travaux démarrés/terminés), avis,
 agenda (disponibilités, créneaux, rendez-vous), publications, stories, abonnements, blocages, marketplace,
@@ -105,3 +105,11 @@ Rien n'est trié : l'ordre renvoyé par l'API fait partie du contrat. Si une dif
 l'ordre d'éléments à égalité de critère de tri (ex. artisans de même note), il s'agit d'un ordre que
 l'API ne spécifie pas : à juger au cas par cas.
 
+## Contrôle du fil d'actualité
+
+```powershell
+node feed.mjs ..\..\backend\YedPro.Api\bin\Debug\net8.0\YedPro.Api.dll   # après contract.mjs, même DLL
+```
+
+`feed.mjs` vérifie l'ordre des publications (artisans suivis, délégation, gouvernorat, autres, en alternant les auteurs, puis plus de 3 jours ; par date
+pour un visiteur) et les demandes de clients montrées dans le fil des artisans (`/job-requests/nearby`).

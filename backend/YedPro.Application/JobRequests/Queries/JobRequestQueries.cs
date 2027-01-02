@@ -11,6 +11,12 @@ public sealed record GetOpenJobRequestsQuery(Guid ArtisanId, int? TradeId, int? 
     : IQuery<IReadOnlyList<JobRequestDto>>;
 
 /// <summary>
+/// Demandes à montrer dans le fil de l'artisan : ouvertes, de ses métiers, de son gouvernorat (ou sans ville), auxquelles il
+/// n'a pas répondu ; urgentes d'abord, puis les plus récentes (10 au plus). Sans ville sur son profil : toute la Tunisie.
+/// </summary>
+public sealed record GetNearbyJobRequestsQuery(Guid ArtisanId) : IQuery<IReadOnlyList<JobRequestDto>>;
+
+/// <summary>
 /// Détail d'une demande : visible de son auteur, des artisans qui y ont répondu et, tant qu'elle est ouverte,
 /// des artisans (<paramref name="IsArtisan"/>) ; jamais à travers un blocage.
 /// </summary>

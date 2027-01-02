@@ -42,6 +42,11 @@ public class JobRequestsController : ApiControllerBase
         [FromQuery] bool urgent = false, [FromQuery] string? governorate = null) =>
         Send(new GetOpenJobRequestsQuery(CurrentUserId, tradeId, cityId, governorate, urgent));
 
+    /// <summary>GET /job-requests/nearby — demandes de ses métiers et de son gouvernorat, pour le fil de l'artisan.</summary>
+    [Authorize(Roles = Roles.Artisan)]
+    [HttpGet("nearby")]
+    public Task<ActionResult<IReadOnlyList<JobRequestDto>>> Nearby() => Send(new GetNearbyJobRequestsQuery(CurrentUserId));
+
     /// <summary>GET /job-requests/{id} — détail (auteur, artisans tant qu'elle est ouverte ou s'ils ont répondu).</summary>
     [HttpGet("{id:guid}")]
     public Task<ActionResult<JobRequestDto>> Get(Guid id) =>
